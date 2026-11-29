@@ -7,35 +7,12 @@ import { avatarSrc, pastSponsors, sponsorTiers } from '../../sponsors/data'
 
 const tiers = sponsorTiers()
 
-// The top tiers get a named card each, with rank marked by size: special
-// sponsors take a full row each, while the tiers below share tier-weighted
-// grid columns. Everything below joins the avatar wall, where a larger avatar
-// still marks the higher tier. Specials span 0 columns because col-span-full
-// takes them out of the shared-column math.
-const highlightCard = (level: number) =>
-  level >= 5
-    ? { li: 'col-span-full', link: 'gap-4 p-4', avatar: 'size-14', avatarPx: 56, span: 0 }
-    : level >= 4
-      ? { li: 'lg:col-span-3', link: 'gap-4 p-4', avatar: 'size-12', avatarPx: 48, span: 3 }
-      : { li: 'lg:col-span-2', link: 'gap-3 p-3', avatar: 'size-10', avatarPx: 40, span: 2 }
-
-const highlights = tiers
-  .filter(tier => tier.level >= 3)
-  .flatMap(tier => tier.sponsors.map(sponsor => ({
-    ...sponsor,
-    // The narrow low-tier cards can't fit labels like "Organization Sponsor",
-    // and every card here is a sponsor anyway.
-    tier: tier.level >= 4 ? tier.title : tier.title.replace(/ sponsor$/i, ''),
-    card: highlightCard(tier.level),
-  })))
-
+// Each tier lays itself out, so sponsors joining or leaving one tier never
+// reflow another. The top tiers get cards that share their row evenly, the
+// next tier wraps as compact chips, and everyone else joins the avatar wall.
+const cardTiers = tiers.filter(tier => tier.level >= 4)
+const chipTiers = tiers.filter(tier => tier.level === 3)
 const wall = tiers.filter(tier => tier.level < 3).flatMap(tier => tier.sponsors)
-
-// The shared row's column count is the sum of its members' spans, so the row
-// always fills exactly as sponsors come and go. Capped to keep cards from
-// getting too narrow once enough sponsors join (extras wrap), floored at 1 so
-// `repeat()` stays valid when only specials exist.
-const highlightCols = Math.min(Math.max(highlights.reduce((total, { card }) => total + card.span, 0), 1), 12)
 
 const past = pastSponsors()
 ---
@@ -63,88 +40,116 @@ const past = pastSponsors()
           </a>
         </div>
 
-        {highlights.length > 0 && (
-          <ul
-            class="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(var(--highlight-cols),minmax(0,1fr))]"
-            style={`--highlight-cols: ${highlightCols}`}
-          >
-            {highlights.map(sponsor => (
-              <li class={sponsor.card.li}>
-                <a
-                  class:list={[
-                    'flex h-full items-center rounded-blume border border-border transition-colors hover:bg-muted',
-                    sponsor.card.link,
-                  ]}
-                  href={sponsor.link}
-                  rel={relAttribute(sponsor.rel)}
-                  target="_blank"
-                >
-                  <img
-                    alt=""
-                    class:list={['flex-none rounded-blume object-cover', sponsor.card.avatar]}
-                    data-monogram={sponsor.name}
-                    data-no-zoom
-                    height={sponsor.card.avatarPx}
-                    loading="lazy"
-                    src={avatarSrc(sponsor.avatar, sponsor.card.avatarPx)}
-                    width={sponsor.card.avatarPx}
-                  />
-                  <span class="min-w-0">
-                    <span class="font-display block truncate text-sm font-semibold tracking-tight">
-                      {sponsor.name}
-                    </span>
-                    <span class="mt-1 block truncate text-xs text-muted-foreground">
-                      {sponsor.tier}
-                    </span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div class="mt-12 flex flex-col gap-10">
+          {cardTiers.map(tier => {
+            const px = tier.level >= 5 ? 56 : 48
 
-        {wall.length > 0 && (
-          <div class="mt-3 rounded-blume border border-border p-6">
-            <p
-              class="font-mono text-[0.6875rem] tracking-[0.18em] text-muted-foreground uppercase"
-              id="sponsor-wall"
-            >
-              Sponsors and backers
-            </p>
-            <ul aria-labelledby="sponsor-wall" class="mt-5 flex flex-wrap items-center gap-2">
-              {wall.map(sponsor => (
-                <li>
-                  {/* The name is the link's accessible name and its hover tooltip;
-                      the avatar itself carries nothing extra to announce. */}
-                  <a
-                    aria-label={sponsor.name}
-                    href={sponsor.link}
-                    rel={relAttribute(sponsor.rel)}
-                    target="_blank"
-                    title={sponsor.name}
-                  >
-                    <img
-                      alt=""
-                      class:list={[
-                        'rounded-full object-cover ring-1 ring-border transition hover:ring-foreground/40',
-                        sponsor.tierLevel >= 2 ? 'size-12' : 'size-10',
-                      ]}
-                      data-monogram={sponsor.name}
-                      data-no-zoom
-                      height={sponsor.tierLevel >= 2 ? 48 : 40}
-                      loading="lazy"
-                      src={avatarSrc(sponsor.avatar, sponsor.tierLevel >= 2 ? 48 : 40)}
-                      width={sponsor.tierLevel >= 2 ? 48 : 40}
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+            return (
+              <div>
+                <p class="font-mono text-[0.6875rem] tracking-[0.18em] text-muted-foreground uppercase" id={`sponsor-tier-${tier.level}`}>{tier.title}s</p>
+                {/* auto-fit drops empty columns, so the cards always fill the row. */}
+                <ul
+                  aria-labelledby={`sponsor-tier-${tier.level}`}
+                  class="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,var(--card-min)),1fr))] gap-3"
+                  style={`--card-min: ${tier.level >= 5 ? '20rem' : '15rem'}`}
+                >
+                  {tier.sponsors.map(sponsor => (
+                    <li>
+                      <a
+                        class="flex h-full items-center gap-4 rounded-blume border border-border p-4 transition-colors hover:bg-muted"
+                        href={sponsor.link}
+                        rel={relAttribute(sponsor.rel)}
+                        target="_blank"
+                      >
+                        <img
+                          alt=""
+                          class:list={['flex-none rounded-blume object-cover', tier.level >= 5 ? 'size-14' : 'size-12']}
+                          data-monogram={sponsor.name}
+                          data-no-zoom
+                          height={px}
+                          loading="lazy"
+                          src={avatarSrc(sponsor.avatar, px)}
+                          width={px}
+                        />
+                        <span class="font-display min-w-0 truncate text-base font-semibold tracking-tight">
+                          {sponsor.name}
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
+
+          {chipTiers.map(tier => (
+            <div>
+              <p class="font-mono text-[0.6875rem] tracking-[0.18em] text-muted-foreground uppercase" id={`sponsor-tier-${tier.level}`}>{tier.title}s</p>
+              <ul aria-labelledby={`sponsor-tier-${tier.level}`} class="mt-4 flex flex-wrap gap-2">
+                {tier.sponsors.map(sponsor => (
+                  <li>
+                    <a
+                      class="flex items-center gap-2.5 rounded-blume border border-border py-2 pr-4 pl-2 transition-colors hover:bg-muted"
+                      href={sponsor.link}
+                      rel={relAttribute(sponsor.rel)}
+                      target="_blank"
+                    >
+                      <img
+                        alt=""
+                        class="size-8 flex-none rounded-md object-cover"
+                        data-monogram={sponsor.name}
+                        data-no-zoom
+                        height={32}
+                        loading="lazy"
+                        src={avatarSrc(sponsor.avatar, 32)}
+                        width={32}
+                      />
+                      <span class="text-sm font-medium">{sponsor.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          {wall.length > 0 && (
+            <div>
+              <p class="font-mono text-[0.6875rem] tracking-[0.18em] text-muted-foreground uppercase" id="sponsor-wall">Sponsors and backers</p>
+              <ul aria-labelledby="sponsor-wall" class="mt-4 flex flex-wrap items-center gap-2">
+                {wall.map(sponsor => (
+                  <li>
+                    {/* The name is the link's accessible name and its hover tooltip;
+                        the avatar itself carries nothing extra to announce. */}
+                    <a
+                      aria-label={sponsor.name}
+                      href={sponsor.link}
+                      rel={relAttribute(sponsor.rel)}
+                      target="_blank"
+                      title={sponsor.name}
+                    >
+                      <img
+                        alt=""
+                        class:list={[
+                          'rounded-full object-cover ring-1 ring-border transition hover:ring-foreground/40',
+                          sponsor.tierLevel >= 2 ? 'size-12' : 'size-10',
+                        ]}
+                        data-monogram={sponsor.name}
+                        data-no-zoom
+                        height={sponsor.tierLevel >= 2 ? 48 : 40}
+                        loading="lazy"
+                        src={avatarSrc(sponsor.avatar, sponsor.tierLevel >= 2 ? 48 : 40)}
+                        width={sponsor.tierLevel >= 2 ? 48 : 40}
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
 
         {past.length > 0 && (
-          <p class="mt-6 text-sm text-muted-foreground">
+          <p class="mt-10 text-sm text-muted-foreground">
             With thanks to{' '}
             <a
               class="underline underline-offset-4 transition-colors hover:text-foreground"
