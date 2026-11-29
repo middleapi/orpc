@@ -9,7 +9,7 @@ import type { AnyRouter } from '@orpc/server'
 import { RPCHandler } from '@orpc/server/fetch'
 import type { ResponseHeadersHandlerPluginContext } from '@orpc/server/plugins'
 import { ResponseHeadersHandlerPlugin } from '@orpc/server/plugins'
-import { http, HttpResponse } from 'msw'
+import { getResponse, http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import * as z from 'zod'
 
@@ -63,7 +63,7 @@ describe('handler', () => {
     expect(planet.discoveredAt).toBeInstanceOf(Date)
   })
 
-  it('exposes msw resolver info through the context option', async () => {
+  it('exposes msw request info through the context option', async () => {
     const fn = vi.fn(({ input }: { input: { id: number } }) => ({
       id: input.id,
       name: 'Earth',
@@ -74,18 +74,59 @@ describe('handler', () => {
       origin: 'http://localhost:3000',
       prefix: '/rpc',
       // clone so the raw body stays readable after input deserialization
-      context: (info) => ({ request: info.request.clone(), requestId: info.requestId }),
+      context: (info) => ({ request: info.request.clone(), cookies: info.cookies }),
       handler: (router) => new RPCHandler(router),
     })
 
     server.use(infoORPC.planet.find.handler(fn))
-    await client.planet.find({ id: 1 })
+    await fetch('http://localhost:3000/rpc/planet/find', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cookie': 'session=abc' },
+      body: JSON.stringify({ json: { id: 1 } }),
+    })
 
     const { context } = fn.mock.calls[0]![0] as any
     expect(context.request).toBeInstanceOf(Request)
     expect(context.request.url).toBe('http://localhost:3000/rpc/planet/find')
-    expect(context.requestId).toBeTypeOf('string')
+    expect(context.cookies).toEqual({ session: 'abc' })
     await expect(context.request.json()).resolves.toEqual({ json: { id: 1 } })
+  })
+
+  it('responds with a response thrown from the context option', async () => {
+    const throwingORPC = createHTTPUtils(contract, {
+      origin: 'http://localhost:3000',
+      prefix: '/rpc',
+      context: () => {
+        throw HttpResponse.text('denied', { status: 401 })
+      },
+      handler: (router) => new RPCHandler(router),
+    })
+
+    const response = await getResponse(
+      [throwingORPC.planet.list.handler(() => [])],
+      new Request('http://localhost:3000/rpc/planet/list', { method: 'POST' }),
+    )
+
+    expect(response?.status).toBe(401)
+    await expect(response?.text()).resolves.toBe('denied')
+  })
+
+  it('rethrows other errors thrown from the context option', async () => {
+    const throwingORPC = createHTTPUtils(contract, {
+      origin: 'http://localhost:3000',
+      prefix: '/rpc',
+      context: () => {
+        throw new Error('context failed')
+      },
+      handler: (router) => new RPCHandler(router),
+    })
+
+    await expect(
+      getResponse(
+        [throwingORPC.planet.list.handler(() => [])],
+        new Request('http://localhost:3000/rpc/planet/list', { method: 'POST' }),
+      ),
+    ).rejects.toThrow('context failed')
   })
 
   it('validates input like the real rpc handler', async () => {
@@ -282,6 +323,26 @@ describe('handler', () => {
     await expect(response.text()).resolves.toBe('fallback')
   })
 
+  it('resolves a relative origin against the msw base url', async () => {
+    const relativeORPC = createHTTPUtils(contract, {
+      origin: '',
+      prefix: '/rpc',
+      handler: (router) => new RPCHandler(router),
+    })
+
+    const response = await getResponse(
+      [relativeORPC.planet.list.handler(() => [])],
+      new Request('http://localhost:3000/rpc/planet/list', { method: 'POST' }),
+      { baseUrl: 'http://localhost:3000' },
+    )
+
+    await expect(response?.json()).resolves.toEqual({ json: [] })
+  })
+
+  it('labels the handler with its url pattern', () => {
+    expect(orpc.planet.list.handler(() => []).info.header).toContain('http://localhost:3000/rpc/*')
+  })
+
   it('leaves unmatched requests to other msw handlers', async () => {
     server.use(
       orpc.planet.list.handler(() => []),
@@ -292,6 +353,20 @@ describe('handler', () => {
     const response = await fetch('http://localhost:3000/rpc/planet/list', { method: 'GET' })
 
     await expect(response.text()).resolves.toBe('fallback')
+  })
+
+  it('leaves requests for other procedures unhandled', async () => {
+    const onUnhandled = vi.fn()
+    server.events.on('request:unhandled', onUnhandled)
+
+    try {
+      server.use(orpc.planet.list.handler(() => []))
+
+      await expect(client.planet.find({ id: 1 })).rejects.toThrow()
+      expect(onUnhandled).toHaveBeenCalledTimes(1)
+    } finally {
+      server.events.removeListener('request:unhandled', onUnhandled)
+    }
   })
 })
 
@@ -336,33 +411,28 @@ describe('passthrough', () => {
       })
 
       server.use(
-        realORPC.planet.list.passthrough(),
-        realORPC.planet.find.handler(({ input }) => ({
-          id: input.id,
-          name: 'Earth',
-          discoveredAt: new Date('2020-01-01'),
-        })),
+        realORPC.planet.find.passthrough(),
+        realORPC.planet.list.handler(() => [{ id: 1, name: 'Mars' }]),
       )
 
-      // the body must survive the matching attempt to reach the real server
-      const response = await fetch(`http://localhost:${port}/rpc/planet/list`, {
+      // matching reads the body to decode input, so it must not consume the original
+      const body = JSON.stringify({ json: { id: 1 } })
+      const response = await fetch(`http://localhost:${port}/rpc/planet/find`, {
         method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+      })
+
+      await expect(response.text()).resolves.toBe(`real:${body}`)
+
+      // other procedures fall through the passthrough handler and stay mocked
+      const mocked = await fetch(`http://localhost:${port}/rpc/planet/list`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
         body: '{}',
       })
 
-      await expect(response.text()).resolves.toBe('real:{}')
-
-      // other procedures fall through the passthrough handler and stay mocked
-      const mocked = await fetch(`http://localhost:${port}/rpc/planet/find`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ json: { id: 1 } }),
-      })
-
-      await expect(mocked.json()).resolves.toEqual({
-        json: { id: 1, name: 'Earth', discoveredAt: '2020-01-01T00:00:00.000Z' },
-        meta: [['date', 'discoveredAt']],
-      })
+      await expect(mocked.json()).resolves.toEqual({ json: [{ id: 1, name: 'Mars' }] })
     } finally {
       realServer.close()
     }

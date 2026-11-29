@@ -12,8 +12,8 @@ import { implement } from '@orpc/server'
 import type { FetchHandler, FetchHandlerHandleResult } from '@orpc/server/fetch'
 import type { Promisable, Value } from '@orpc/shared'
 import { listenAbort, value } from '@orpc/shared'
-import type { HttpHandler, HttpRequestResolverExtras, PathParams, ResponseResolverInfo } from 'msw'
-import { http, passthrough } from 'msw'
+import type { HttpCustomPredicate, PathParams } from 'msw'
+import { HttpHandler, passthrough } from 'msw'
 
 export type HTTPProcedureUtilsOptions<TContext extends Context> = ProcedureConfig & {
   /**
@@ -36,7 +36,8 @@ export type HTTPProcedureUtilsOptions<TContext extends Context> = ProcedureConfi
    * matched entirely by the created handler, so any protocol works.
    *
    * The router passed in contains only the procedure being mocked. Requests
-   * the created handler does not match fall through to other MSW handlers.
+   * the created handler does not match fall through to other MSW handlers,
+   * or are reported as unhandled.
    *
    * @see {@link https://orpc.dev/docs/integrations/msw#advanced-configuration | MSW Integration - Advanced Configuration}
    */
@@ -45,7 +46,7 @@ export type HTTPProcedureUtilsOptions<TContext extends Context> = ProcedureConfi
     ? {
         /**
          * The context passed to the created handler for each request, resolved
-         * with the MSW resolver information. Mock handlers receive it as
+         * with the MSW request information. Mock handlers receive it as
          * `context`, enabling context-driven behaviors such as the Response
          * Headers Plugin.
          *
@@ -55,16 +56,13 @@ export type HTTPProcedureUtilsOptions<TContext extends Context> = ProcedureConfi
          * @see {@link https://orpc.dev/docs/integrations/msw#advanced-configuration | MSW Integration - Advanced Configuration}
          */
         context?:
-          | Value<
-              Promisable<TContext>,
-              [info: ResponseResolverInfo<HttpRequestResolverExtras<PathParams>>]
-            >
+          | Value<Promisable<TContext>, [info: Parameters<HttpCustomPredicate<PathParams>>[0]]>
           | undefined
       }
     : {
         /**
          * The context passed to the created handler for each request, resolved
-         * with the MSW resolver information. Mock handlers receive it as
+         * with the MSW request information. Mock handlers receive it as
          * `context`, enabling context-driven behaviors such as the Response
          * Headers Plugin.
          *
@@ -73,10 +71,7 @@ export type HTTPProcedureUtilsOptions<TContext extends Context> = ProcedureConfi
          *
          * @see {@link https://orpc.dev/docs/integrations/msw#advanced-configuration | MSW Integration - Advanced Configuration}
          */
-        context: Value<
-          Promisable<TContext>,
-          [info: ResponseResolverInfo<HttpRequestResolverExtras<PathParams>>]
-        >
+        context: Value<Promisable<TContext>, [info: Parameters<HttpCustomPredicate<PathParams>>[0]]>
       })
 
 /**
@@ -92,11 +87,7 @@ export class HTTPProcedureUtils<
   TOutputSchema extends AnySchema,
   TErrorMap extends ErrorMap,
 > {
-  /**
-   * Matches every request under `origin` + `prefix`, the created fetch
-   * handler decides whether a request targets this procedure.
-   */
-  private readonly mswPathPredicate: string
+  private readonly urlPattern: string
 
   private readonly prefix: `/${string}` | undefined
 
@@ -112,7 +103,7 @@ export class HTTPProcedureUtils<
         : `/${this.options.prefix.replace(/\/+$/, '').slice(1)}`
 
     const base = `${origin}${this.prefix === undefined || this.prefix === '/' ? '' : this.prefix}`
-    this.mswPathPredicate = base === '*' ? '*' : `${base}/*`
+    this.urlPattern = base === '*' ? '*' : `${base}/*`
   }
 
   /**
@@ -175,10 +166,6 @@ export class HTTPProcedureUtils<
    * @see {@link https://orpc.dev/docs/integrations/msw#passthrough | MSW Integration - Passthrough}
    */
   passthrough(): HttpHandler {
-    /**
-     * A no-op implementation used purely to decide whether the request
-     * targets this procedure, its response is discarded.
-     */
     const procedure = implement(this.contract, {
       disableInputValidation: true,
       disableOutputValidation: true,
@@ -198,10 +185,6 @@ export class HTTPProcedureUtils<
   private toMSWHandler(
     procedure: Router<TContext>,
     resolve: (result: FetchHandlerHandleResult) => Response | undefined,
-    /**
-     * Passthrough re-sends the original request to the real server, so the
-     * matching attempt must consume a clone instead of the original.
-     */
     cloneRequest = false,
   ): HttpHandler {
     const router = this.path.reduceRight<Router<TContext>>(
@@ -211,14 +194,9 @@ export class HTTPProcedureUtils<
 
     const fetchHandler = this.options.handler(router)
 
-    return http.all(this.mswPathPredicate, async (info) => {
+    return new ProcedureHttpHandler(this.urlPattern, async (info) => {
       const context = ((await value(this.options.context, info)) ?? {}) as TContext
 
-      /**
-       * Matching never reads the body, so unmatched requests fall through
-       * intact. Serving a matched request consumes the body like any MSW
-       * resolver, clone the request in `context` if you need to read it.
-       */
       const result = await fetchHandler.handle(cloneRequest ? info.request.clone() : info.request, {
         prefix: this.prefix,
         context,
@@ -226,5 +204,49 @@ export class HTTPProcedureUtils<
 
       return resolve(result)
     })
+  }
+}
+
+/**
+ * Runs the fetch handler during MSW matching, so unmatched requests fall
+ * through to other handlers or are reported as unhandled.
+ */
+class ProcedureHttpHandler extends HttpHandler {
+  private readonly responses = new WeakMap<Request, Response>()
+
+  constructor(
+    path: string,
+    private readonly serve: (
+      info: Parameters<HttpCustomPredicate<PathParams>>[0],
+    ) => Promise<Response | undefined>,
+  ) {
+    super(/.+/, path, ({ request }) => this.responses.get(request))
+  }
+
+  override async predicate(args: Parameters<HttpHandler['predicate']>[0]): Promise<boolean> {
+    if (!(await super.predicate(args))) {
+      return false
+    }
+
+    /**
+     * Like MSW resolvers, a thrown `Response` is used as the response.
+     */
+    const response = await this.serve({
+      request: args.request,
+      cookies: args.parsedResult.cookies,
+    }).catch((error) => {
+      if (error instanceof Response) {
+        return error
+      }
+
+      throw error
+    })
+
+    if (response === undefined) {
+      return false
+    }
+
+    this.responses.set(args.request, response)
+    return true
   }
 }
