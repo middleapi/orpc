@@ -1,12 +1,12 @@
 import type { Client, ClientContext } from '@orpc/client'
-import type { AnySchema, ErrorFromErrorMap, ErrorMap, InferSchemaInput, InferSchemaOutput, Meta, SchemaIssue } from '@orpc/contract'
+import type { AnySchema, ErrorFromErrorMap, ErrorMap, InferSchemaInput, InferSchemaOutput, Meta } from '@orpc/contract'
 import type { Interceptor, MaybeOptionalOptions, Promisable, PromiseWithError, Value } from '@orpc/shared'
 import type { Context } from './context'
 import type { ORPCErrorConstructorMap } from './error'
 import type { Lazyable } from './lazy'
 import type { AnyProcedure, Procedure, ProcedureHandlerOptions } from './procedure'
 import { mapEventIterator, ORPCError } from '@orpc/client'
-import { validateORPCError, ValidationError } from '@orpc/contract'
+import { toPublicSchemaIssue, validateORPCError, ValidationError } from '@orpc/contract'
 import { asyncIteratorWithSpan, intercept, isAsyncIteratorObject, overlayProxy, resolveMaybeOptionalOptions, runWithSpan, toArray, value } from '@orpc/shared'
 import { HibernationEventIterator } from '@orpc/standard-server'
 import { mergeCurrentContext } from './context'
@@ -164,23 +164,6 @@ export function createProcedureClient<
   }
 }
 
-function toPublicIssue(issue: SchemaIssue): SchemaIssue {
-  const fields: Record<string, unknown> = {}
-
-  for (const [key, value] of Object.entries(issue)) {
-    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-      fields[key] = value
-    }
-  }
-
-  return {
-    ...fields,
-    // Some libraries (e.g. ArkType) define `message` as a getter, which `Object.entries` skips.
-    message: issue.message,
-    path: issue.path?.map(segment => typeof segment === 'object' && segment !== null ? { key: segment.key } : segment),
-  }
-}
-
 async function validateInput(procedure: AnyProcedure, input: unknown): Promise<any> {
   const schema = procedure['~orpc'].inputSchema
 
@@ -197,7 +180,7 @@ async function validateInput(procedure: AnyProcedure, input: unknown): Promise<a
         throw new ORPCError('BAD_REQUEST', {
           message: 'Input validation failed',
           data: {
-            issues: result.issues.map(toPublicIssue),
+            issues: result.issues.map(toPublicSchemaIssue),
           },
           cause: new ValidationError({
             message: 'Input validation failed',

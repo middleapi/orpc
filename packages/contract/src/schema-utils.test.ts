@@ -1,7 +1,7 @@
 import { type } from 'arktype'
 import * as v from 'valibot'
 import * as z from 'zod'
-import { isSchemaIssue } from './schema-utils'
+import { isSchemaIssue, toPublicSchemaIssue } from './schema-utils'
 
 describe('isSchemaIssue', async () => {
   it('works', () => {
@@ -24,5 +24,38 @@ describe('isSchemaIssue', async () => {
   ])('with schema: $0', async (name, schema) => {
     const { issues } = await schema['~standard'].validate({ a: 'invalid' })
     expect(issues?.every(isSchemaIssue)).toBe(true)
+  })
+})
+
+describe('toPublicSchemaIssue', () => {
+  it('drops object and array fields and keeps primitives', async () => {
+    const schema = v.object({ name: v.string(), id: v.union([v.string(), v.number()]) })
+    const result = await schema['~standard'].validate({ name: { nested: 'value' }, id: true })
+
+    expect(result.issues?.map(toPublicSchemaIssue)).toEqual([
+      {
+        kind: 'schema',
+        type: 'string',
+        expected: 'string',
+        received: 'Object',
+        message: 'Invalid type: Expected string but received Object',
+        path: [{ key: 'name' }],
+      },
+      {
+        kind: 'schema',
+        type: 'union',
+        input: true,
+        expected: '(string | number)',
+        received: 'true',
+        message: 'Invalid type: Expected (string | number) but received true',
+        path: [{ key: 'id' }],
+      },
+    ])
+  })
+
+  it('reduces object path segments to { key }', () => {
+    const issue = { message: 'invalid', path: ['a', { key: 1, input: [1, 2] }] }
+
+    expect(toPublicSchemaIssue(issue)).toEqual({ message: 'invalid', path: ['a', { key: 1 }] })
   })
 })
