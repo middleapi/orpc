@@ -111,6 +111,24 @@ describe('handler', () => {
     await expect(response?.text()).resolves.toBe('denied')
   })
 
+  it('rethrows other errors thrown from the context option', async () => {
+    const throwingORPC = createHTTPUtils(contract, {
+      origin: 'http://localhost:3000',
+      prefix: '/rpc',
+      context: () => {
+        throw new Error('context failed')
+      },
+      handler: (router) => new RPCHandler(router),
+    })
+
+    await expect(
+      getResponse(
+        [throwingORPC.planet.list.handler(() => [])],
+        new Request('http://localhost:3000/rpc/planet/list', { method: 'POST' }),
+      ),
+    ).rejects.toThrow('context failed')
+  })
+
   it('validates input like the real rpc handler', async () => {
     server.use(
       orpc.planet.find.handler(({ input }) => ({
