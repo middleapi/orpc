@@ -36,7 +36,8 @@ export type HTTPProcedureUtilsOptions<TContext extends Context> = ProcedureConfi
    * matched entirely by the created handler, so any protocol works.
    *
    * The router passed in contains only the procedure being mocked. Requests
-   * the created handler does not match fall through to other MSW handlers.
+   * the created handler does not match fall through to other MSW handlers,
+   * or are reported as unhandled.
    *
    * @see {@link https://orpc.dev/docs/integrations/msw#advanced-configuration | MSW Integration - Advanced Configuration}
    */
