@@ -2,6 +2,7 @@ import { ORPCError } from '@orpc/client'
 import { validateORPCError } from '@orpc/contract'
 import * as Shared from '@orpc/shared'
 import { HibernationEventIterator } from '@orpc/standard-server'
+import * as v from 'valibot'
 import * as z from 'zod'
 import { createORPCErrorConstructorMap } from './error'
 import { isLazy, lazy, unlazy } from './lazy'
@@ -669,4 +670,59 @@ it('support disable input/output validation by setting validation index to NaN',
   const client = createProcedureClient(procedure)
 
   await expect(client('invalid' as any)).resolves.toEqual('invalid')
+})
+
+describe('input validation issues', () => {
+  async function getIssues(schema: any, input: unknown): Promise<any> {
+    const procedure = new Procedure({
+      inputSchema: schema,
+      outputSchema: undefined,
+      errorMap: {},
+      route: {},
+      meta: {},
+      handler: ({ input }) => input,
+      middlewares: [],
+      inputValidationIndex: 0,
+      outputValidationIndex: 0,
+    })
+
+    const error = await createProcedureClient(procedure)(input).catch(e => e)
+    return error.data.issues
+  }
+
+  it('drops object and array fields and keeps primitives', async () => {
+    const schema = v.object({ name: v.string(), id: v.union([v.string(), v.number()]) })
+
+    expect(await getIssues(schema, { name: { nested: 'value' }, id: true })).toEqual([
+      {
+        kind: 'schema',
+        type: 'string',
+        expected: 'string',
+        received: 'Object',
+        message: 'Invalid type: Expected string but received Object',
+        path: [{ key: 'name' }],
+      },
+      {
+        kind: 'schema',
+        type: 'union',
+        input: true,
+        expected: '(string | number)',
+        received: 'true',
+        message: 'Invalid type: Expected (string | number) but received true',
+        path: [{ key: 'id' }],
+      },
+    ])
+  })
+
+  it('reduces object path segments to { key }', async () => {
+    const schema = {
+      '~standard': {
+        version: 1,
+        vendor: 'custom',
+        validate: () => ({ issues: [{ message: 'invalid', path: ['a', { key: 1, input: [1, 2] }] }] }),
+      },
+    }
+
+    expect(await getIssues(schema, 'anything')).toEqual([{ message: 'invalid', path: ['a', { key: 1 }] }])
+  })
 })
