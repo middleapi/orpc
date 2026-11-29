@@ -228,7 +228,19 @@ class ProcedureHttpHandler extends HttpHandler {
       return false
     }
 
-    const response = await this.serve({ request: args.request, cookies: args.parsedResult.cookies })
+    /**
+     * Like MSW resolvers, a thrown `Response` is used as the response.
+     */
+    const response = await this.serve({
+      request: args.request,
+      cookies: args.parsedResult.cookies,
+    }).catch((error) => {
+      if (error instanceof Response) {
+        return error
+      }
+
+      throw error
+    })
 
     if (response === undefined) {
       return false

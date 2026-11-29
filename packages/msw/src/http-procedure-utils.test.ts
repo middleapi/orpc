@@ -92,6 +92,25 @@ describe('handler', () => {
     await expect(context.request.json()).resolves.toEqual({ json: { id: 1 } })
   })
 
+  it('responds with a response thrown from the context option', async () => {
+    const throwingORPC = createHTTPUtils(contract, {
+      origin: 'http://localhost:3000',
+      prefix: '/rpc',
+      context: () => {
+        throw HttpResponse.text('denied', { status: 401 })
+      },
+      handler: (router) => new RPCHandler(router),
+    })
+
+    const response = await getResponse(
+      [throwingORPC.planet.list.handler(() => [])],
+      new Request('http://localhost:3000/rpc/planet/list', { method: 'POST' }),
+    )
+
+    expect(response?.status).toBe(401)
+    await expect(response?.text()).resolves.toBe('denied')
+  })
+
   it('validates input like the real rpc handler', async () => {
     server.use(
       orpc.planet.find.handler(({ input }) => ({
