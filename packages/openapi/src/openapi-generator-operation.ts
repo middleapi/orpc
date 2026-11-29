@@ -34,10 +34,8 @@ import {
 import type { OpenAPIMeta } from './meta'
 import type { OpenAPIComponentRegistry } from './openapi-generator-components'
 import type { OpenAPIV3_2 } from './types'
-import type { getDynamicPathParams } from './utils'
+import type { DynamicPathParam } from './utils'
 import { isBodylessMethod } from './utils'
-
-export type DynamicPathParam = NonNullable<ReturnType<typeof getDynamicPathParams>>[number]
 
 export class OpenAPIGeneratorError extends TypeError {}
 

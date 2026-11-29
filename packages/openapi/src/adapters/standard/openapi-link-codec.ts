@@ -40,6 +40,7 @@ import {
 import type { OpenAPIMeta } from '../../meta'
 import { getOpenAPIMeta } from '../../meta'
 import { OpenAPISerializer } from '../../openapi-serializer'
+import type { DynamicPathParam } from '../../utils'
 import { getDynamicPathParams, isBodylessMethod } from '../../utils'
 import { serializeHeaders } from './utils'
 
@@ -97,33 +98,28 @@ export interface OpenAPILinkCodecOptions<T extends ClientContext> {
 const DOT_SEGMENT_REGEX = /(?:^|\/)\.{1,2}(?:\/|$)/
 
 /**
- * Puts the encoded value of `params[index]` in its place in `pathname`. A server
- * reads params in one segment left to right, each as short as it can be, so a
- * value that runs into the text after it would be read back cut short.
+ * Puts the encoded value of `param` in its place in `pathname`. A server reads
+ * params in one segment left to right, each as short as it can be, so a value
+ * that runs into the text before `next` would be read back cut short.
  */
 function fillPathParam(
   pathname: `/${string}`,
-  params: NonNullable<ReturnType<typeof getDynamicPathParams>>,
-  index: number,
+  param: DynamicPathParam,
+  next: DynamicPathParam | undefined,
   encoded: string,
   path: string[],
 ): `/${string}` {
-  const param = params[index]!
   const end = param.startIndex + param.segment.length
-  const next = params[index + 1]
+  const between = next && pathname.slice(end, next.startIndex)
 
-  if (next !== undefined) {
-    const between = pathname.slice(end, next.startIndex)
+  if (between !== undefined && !between.includes('/')) {
+    const text = safeDecodeURIComponent(between)
+    const value = safeDecodeURIComponent(encoded)
 
-    if (!between.includes('/')) {
-      const text = safeDecodeURIComponent(between)
-      const value = safeDecodeURIComponent(encoded)
-
-      if ((value + text).indexOf(text, 1) < value.length) {
-        throw new TypeError(
-          `Path param "${param.parameterName}" would be read back cut short at "${text}", the text after it in the path, in call to procedure (${path.join('.')}).`,
-        )
-      }
+    if ((value + text).indexOf(text, 1) < value.length) {
+      throw new TypeError(
+        `Path param "${param.parameterName}" would be read back cut short at "${text}", the text after it in the path, in call to procedure (${path.join('.')}).`,
+      )
     }
   }
 
@@ -196,7 +192,7 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
             meta?.paramsStyles?.[param.parameterName],
             path,
           )
-          pathname = fillPathParam(pathname, dynamicParams, i, encoded, path)
+          pathname = fillPathParam(pathname, param, dynamicParams[i + 1], encoded, path)
           delete remaining[param.parameterName]
         }
 
@@ -260,7 +256,7 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
           meta?.paramsStyles?.[param.parameterName],
           path,
         )
-        pathname = fillPathParam(pathname, dynamicParams, i, encoded, path)
+        pathname = fillPathParam(pathname, param, dynamicParams[i + 1], encoded, path)
       }
     }
 

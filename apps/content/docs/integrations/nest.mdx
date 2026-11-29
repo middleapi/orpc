@@ -47,7 +47,7 @@ const contract = populateRouterContractOpenAPIPaths({
 ```
 
 :::info
-NestJS matches paths with its platform's router. A param with literal text around it works when the text after it starts with a character like `.` or `-`, as in `/files/{name}.json`, but not `/apps/{id}:publish` or `/files/{name}json`, and how `/{name}-{version}.zip` splits depends on the platform.
+NestJS matches paths with its platform's router. A param with literal text after it works only when that text starts with a character like `.` or `-`: `/files/{name}.json` works, `/apps/{id}:publish` and `/files/{name}json` do not. How `/{name}-{version}.zip` splits depends on the platform.
 :::
 
 ## Implement Your Contract
