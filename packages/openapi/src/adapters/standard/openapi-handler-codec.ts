@@ -197,6 +197,17 @@ export class OpenAPIHandlerCodecCore<T extends Context> {
       if (hint === 'primitive') {
         parsedValue = values.at(-1)
       } else if (hint === 'array') {
+        // Bracket notation (`status[]=failed`, `status[0]=failed`) has already been decoded into
+        // `parsed[key]` above, so only fall back to `values` (`['a']` or `[]` when absent) when the
+        // decoded value is not already an array or bracketed object.
+        if (
+          Array.isArray(parsed[key]) ||
+          isPlainObject(parsed[key]) ||
+          (values.length === 0 && Object.hasOwn(parsed, key))
+        ) {
+          return
+        }
+
         parsedValue = values
       } else if (hint === 'comma-delimited-array') {
         parsedValue = decodeDelimitedArray(values.at(-1), ',')

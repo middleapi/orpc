@@ -844,6 +844,35 @@ describe('openAPIHandlerCodec', () => {
           tags: ['red', 'blue'],
         })
       })
+
+      it.each([
+        ['/?status[]=failed', ['failed']],
+        ['/?status[0]=failed', ['failed']],
+        ['/?status[]=queued&status[]=failed', ['queued', 'failed']],
+        ['/?status=queued&status[]=failed', { 0: 'queued', '': 'failed' }],
+        ['/?status[]=queued&status=failed', ['queued', 'failed']],
+        ['/?status=queued&status=failed', ['queued', 'failed']],
+        ['/?status[bad]=failed', { bad: 'failed' }],
+        ['/?status=queued&status[bad]=failed', { 0: 'queued', bad: 'failed' }],
+      ] as const)(
+        'preserves bracket-notation array query params when queryStyles sets array: %s',
+        async (url, expectedStatus) => {
+          const codec = new OpenAPIHandlerCodec(
+            os.meta(openapi({ method: 'GET', queryStyles: { status: 'array' } })).handler(vi.fn()),
+          )
+
+          const result = await codec.resolveProcedure(
+            createRequest({ method: 'GET', url }),
+            options as any,
+          )
+
+          expect(result).toBeDefined()
+
+          await expect(result!.decodeInput()).resolves.toEqual({
+            status: expectedStatus,
+          })
+        },
+      )
     })
   })
 
