@@ -43,7 +43,7 @@ export class RequestValidationPlugin<T extends ClientContext> implements Standar
           throw new ORPCError('BAD_REQUEST', {
             message: 'Input validation failed',
             data: {
-              issues: result.issues.map(toPublicSchemaIssue),
+              issues: Array.from(result.issues, toPublicSchemaIssue),
             },
             cause: new ValidationError({
               message: 'Input validation failed',

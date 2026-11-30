@@ -180,7 +180,7 @@ async function validateInput(procedure: AnyProcedure, input: unknown): Promise<a
         throw new ORPCError('BAD_REQUEST', {
           message: 'Input validation failed',
           data: {
-            issues: result.issues.map(toPublicSchemaIssue),
+            issues: Array.from(result.issues, toPublicSchemaIssue),
           },
           cause: new ValidationError({
             message: 'Input validation failed',
