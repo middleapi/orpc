@@ -209,4 +209,28 @@ describe('requestValidationLinkPlugin', () => {
     expect(codec.encodeInput).not.toHaveBeenCalled()
     expect(transport.send).not.toHaveBeenCalled()
   })
+
+  it('keeps only message and path of issues, with object path segments as { key }', async () => {
+    const issues = [
+      { message: 'a', path: [{ key: 'tags', input: '__input__' }, 1], input: '__input__' },
+    ]
+    const procedure = new ProcedureContract({
+      inputSchemas: [
+        { '~standard': { version: 1, vendor: 'test', validate: () => ({ issues }) } } as any,
+      ],
+      outputSchemas: [],
+      errorMap: {},
+      meta: {},
+    })
+    const link = new StandardLink(codec, transport, {
+      plugins: [new RequestValidationLinkPlugin({ procedure })],
+    })
+
+    await expect(link.call(['procedure'], '__input__', { context: {} })).rejects.toSatisfy(
+      (error: any) => {
+        expect(error.data.issues).toEqual([{ message: 'a', path: [{ key: 'tags' }, 1] }])
+        return true
+      },
+    )
+  })
 })

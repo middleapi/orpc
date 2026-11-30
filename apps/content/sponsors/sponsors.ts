@@ -470,6 +470,18 @@ export default [
     "type": "User"
   },
   {
+    "name": "Laduni",
+    "login": "laduni",
+    "avatar": "https://images.opencollective.com/laduni/avatar/460.png",
+    "link": "https://opencollective.com/laduni?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
+    "rel": "sponsored",
+    "tierTitle": "Backer",
+    "tierLevel": 1,
+    "amount": 5,
+    "createdAt": "2026-09-28T14:22:45.552Z",
+    "type": "User"
+  },
+  {
     "name": "UsageRail",
     "login": "usagerail",
     "avatar": "https://avatars.githubusercontent.com/u/347653714?v=4",
@@ -972,18 +984,6 @@ export default [
     "amount": -1,
     "createdAt": "2026-09-21T17:06:10Z",
     "type": "Organization"
-  },
-  {
-    "name": "Laduni",
-    "login": "laduni",
-    "avatar": "https://images.opencollective.com/laduni/avatar/460.png",
-    "link": "https://opencollective.com/laduni?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
-    "rel": "sponsored",
-    "tierTitle": "Past Sponsor",
-    "tierLevel": 0,
-    "amount": -1,
-    "createdAt": "2026-09-28T14:22:45.552Z",
-    "type": "User"
   },
   {
     "name": "Shotaro Nakamura",
