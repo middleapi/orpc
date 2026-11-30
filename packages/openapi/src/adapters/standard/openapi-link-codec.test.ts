@@ -884,12 +884,10 @@ describe('openAPILinkCodec', () => {
 
         expect(request.url).toBe('/api/items/.../.well-known/a..b/v1.2/.../%252e%252e')
 
-        // a leading slash is encoded, so `%2F..` is not a dot segment
         expect(
           (await codec.encodeInput({ id: 'a', rest: '/../a' }, ['item'], { context: {} })).url,
         ).toBe('/api/items/a/%2F../a')
 
-        // the whole segment, not the param alone, is checked
         expect((await codec.encodeInput({ name: '.' }, ['file'], { context: {} })).url).toBe(
           '/api/files/..json',
         )

@@ -39,7 +39,8 @@ import {
 import type { OpenAPIMeta } from '../../meta'
 import { getOpenAPIMeta } from '../../meta'
 import { OpenAPISerializer } from '../../openapi-serializer'
-import { getDynamicPathParams, isBodylessMethod } from '../../utils'
+import type { DynamicPathParam } from '../../utils'
+import { fillDynamicPathParams, getDynamicPathParams, isBodylessMethod } from '../../utils'
 import { serializeHeaders } from './utils'
 
 export interface OpenAPILinkCodecOptions<T extends ClientContext> {
@@ -151,22 +152,13 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
           )
         }
 
+        pathname = this.fillPathname(pathname, dynamicParams, input, meta, path)
+
         const remaining = { ...input }
 
-        for (let i = dynamicParams.length - 1; i >= 0; i--) {
-          const param = dynamicParams[i]!
-          const encoded = this.encodePathParam(
-            input[param.parameterName],
-            param,
-            meta?.paramsStyles?.[param.parameterName],
-            path,
-          )
-          pathname =
-            `${pathname.slice(0, param.startIndex)}${encoded}${pathname.slice(param.startIndex + param.segment.length)}` as `/${string}`
+        for (const param of dynamicParams) {
           delete remaining[param.parameterName]
         }
-
-        this.assertNoDotSegments(pathname, path)
 
         data = Object.keys(remaining).length > 0 ? remaining : undefined
       }
@@ -219,20 +211,7 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
         )
       }
 
-      for (let i = dynamicParams.length - 1; i >= 0; i--) {
-        const param = dynamicParams[i]!
-        const val = input.params[param.parameterName]
-        const encoded = this.encodePathParam(
-          val,
-          param,
-          meta?.paramsStyles?.[param.parameterName],
-          path,
-        )
-        pathname =
-          `${pathname.slice(0, param.startIndex)}${encoded}${pathname.slice(param.startIndex + param.segment.length)}` as `/${string}`
-      }
-
-      this.assertNoDotSegments(pathname, path)
+      pathname = this.fillPathname(pathname, dynamicParams, input.params, meta, path)
     }
 
     if (input?.headers) {
@@ -263,18 +242,35 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
     }
   }
 
-  // URL parsing (e.g. in fetch) resolves "." and ".." segments, which would send the request to a different endpoint
-  private assertNoDotSegments(pathname: string, path: string[]): void {
-    if (DOT_SEGMENT_REGEX.test(pathname)) {
+  private fillPathname(
+    pathname: `/${string}`,
+    params: DynamicPathParam[],
+    values: Record<PropertyKey, unknown>,
+    meta: OpenAPIMeta | undefined,
+    path: string[],
+  ): `/${string}` {
+    const filled = fillDynamicPathParams(pathname, params, (param) =>
+      this.encodePathParam(
+        values[param.parameterName],
+        param,
+        meta?.paramsStyles?.[param.parameterName],
+        path,
+      ),
+    )
+
+    // URL parsing (e.g. in fetch) resolves "." and ".." segments, which would send the request to a different endpoint
+    if (DOT_SEGMENT_REGEX.test(filled)) {
       throw new TypeError(
         `Path params cannot form "." or ".." segments in call to procedure (${path.join('.')}).`,
       )
     }
+
+    return filled
   }
 
   private encodePathParam(
     val: unknown,
-    param: { parameterName: string; allowsSlash: boolean; segment: string },
+    param: DynamicPathParam,
     style: Exclude<OpenAPIMeta['paramsStyles'], undefined>[string],
     path: string[],
   ): string {

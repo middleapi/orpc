@@ -166,7 +166,7 @@ export class OpenAPIGenerator {
     const errors: string[] = []
     const routeOwners = new Map<string, string>()
     const operationIdOwners = new Map<string, string>()
-    const routes = new Router<string>()
+    const routes = new Router<undefined>()
 
     await walkProcedureContractsAsync(router, (contract, path) => {
       if (value(options.filter, contract, path) === false) {
@@ -193,7 +193,7 @@ export class OpenAPIGenerator {
         const httpPath = meta?.prefix ? mergeHttpPath(meta.prefix, postPath) : postPath
 
         try {
-          routes.add(method.toUpperCase(), httpPath, procedurePath)
+          routes.add(method.toUpperCase(), httpPath, undefined)
         } catch (e) {
           throw new OpenAPIGeneratorError(
             `${(e as Error).message}\n  The OpenAPI handler can't route it. Fix: change the path.`,
