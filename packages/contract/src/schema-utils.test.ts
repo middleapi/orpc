@@ -2,7 +2,7 @@ import * as arktype from 'arktype'
 import * as v from 'valibot'
 import * as z from 'zod'
 
-import { isSchemaIssue, type } from './schema-utils'
+import { isSchemaIssue, toPublicSchemaIssue, type } from './schema-utils'
 
 describe('type', async () => {
   it('without map', async () => {
@@ -42,4 +42,15 @@ describe('isSchemaIssue', async () => {
     const { issues } = await schema['~standard'].validate({ a: 'invalid' })
     expect(issues?.every(isSchemaIssue)).toBe(true)
   })
+})
+
+it('toPublicSchemaIssue', () => {
+  expect(
+    toPublicSchemaIssue({
+      message: 'a',
+      path: [{ key: 'tags', input: '__input__' } as any, 1],
+      input: '__input__',
+    } as any),
+  ).toEqual({ message: 'a', path: [{ key: 'tags' }, 1] })
+  expect(toPublicSchemaIssue({ message: 'b' })).toEqual({ message: 'b' })
 })

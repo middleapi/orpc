@@ -6,6 +6,7 @@ import { mergeTwoLevels, toArray } from '@orpc/shared'
 import { ValidationError } from '../error'
 import type { RouterContract } from '../router'
 import { getProcedureContractOrThrow } from '../router-utils'
+import { toPublicSchemaIssue } from '../schema-utils'
 
 export interface RequestValidationLinkPluginOptions<_T extends ClientContext> {
   /**
@@ -60,12 +61,7 @@ export class RequestValidationLinkPlugin<T extends ClientContext> implements Sta
               throw new ORPCError('BAD_REQUEST', {
                 message: 'Input validation failed',
                 data: {
-                  issues: result.issues.map((issue) => ({
-                    message: issue.message,
-                    path: issue.path?.map((segment) =>
-                      typeof segment === 'object' ? { key: segment.key } : segment,
-                    ),
-                  })),
+                  issues: result.issues.map(toPublicSchemaIssue),
                 },
                 cause: new ValidationError({
                   message: 'Input validation failed',

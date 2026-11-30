@@ -8,7 +8,12 @@ import type {
   ORPCErrorConstructorMap,
   ORPCErrorFromErrorMap,
 } from '@orpc/contract'
-import { createORPCErrorConstructorMap, reconcileORPCError, ValidationError } from '@orpc/contract'
+import {
+  createORPCErrorConstructorMap,
+  reconcileORPCError,
+  toPublicSchemaIssue,
+  ValidationError,
+} from '@orpc/contract'
 import type {
   Interceptor,
   MaybeOptionalOptions,
@@ -167,12 +172,7 @@ async function validateInput(i: number, schema: AnySchema, input: unknown): Prom
       throw new ORPCError('BAD_REQUEST', {
         message: 'Input validation failed',
         data: {
-          issues: result.issues.map((issue) => ({
-            message: issue.message,
-            path: issue.path?.map((segment) =>
-              typeof segment === 'object' ? { key: segment.key } : segment,
-            ),
-          })),
+          issues: result.issues.map(toPublicSchemaIssue),
         },
         cause: new ValidationError({
           message: 'Input validation failed',

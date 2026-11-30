@@ -684,22 +684,10 @@ describe('createProcedureClient', () => {
     })
   })
 
-  it('keeps only message and path of input issues', async () => {
-    const issues = [{ message: 'a', path: ['name'], input: '__input__' }, { message: 'b' }]
-    const client = createProcedureClient(
-      os
-        .input({ '~standard': { version: 1, vendor: 'test', validate: () => ({ issues }) } } as any)
-        .handler(() => {}),
-    )
-
-    await expect(client('__input__')).rejects.toSatisfy((error: any) => {
-      expect(error.data.issues).toEqual([{ message: 'a', path: ['name'] }, { message: 'b' }])
-      return true
-    })
-  })
-
-  it('keeps only key of object path segments', async () => {
-    const issues = [{ message: 'a', path: [{ key: 'tags', input: '__input__' }, 1] }]
+  it('sends only public fields of input issues', async () => {
+    const issues = [
+      { message: 'a', path: [{ key: 'tags', input: '__input__' }, 1], input: '__input__' },
+    ]
     const client = createProcedureClient(
       os
         .input({ '~standard': { version: 1, vendor: 'test', validate: () => ({ issues }) } } as any)
@@ -708,6 +696,7 @@ describe('createProcedureClient', () => {
 
     await expect(client('__input__')).rejects.toSatisfy((error: any) => {
       expect(error.data.issues).toEqual([{ message: 'a', path: [{ key: 'tags' }, 1] }])
+      expect(error.cause.issues).toBe(issues)
       return true
     })
   })
