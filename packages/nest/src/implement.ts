@@ -537,14 +537,22 @@ function toNestPattern(path: `/${string}`): `/${string}` {
     return path
   }
 
+  let pattern = path
+
   for (let i = params.length - 1; i >= 0; i--) {
     const param = params[i]!
-    const pattern = param.allowsSlash ? `*` : `:${param.parameterName}`
-    path =
-      path.slice(0, param.startIndex) +
-      pattern +
-      path.slice(param.startIndex + param.segment.length)
+    const next = path[param.startIndex + param.segment.length]
+
+    // NestJS platforms read a letter, digit or `:` right after a param as part of its name
+    if (next !== undefined && next !== '/' && next !== '.' && next !== '-') {
+      throw new TypeError(
+        `NestJS can't route the OpenAPI path "${path}": a param must be followed by "/", "." or "-", or end the path.`,
+      )
+    }
+
+    pattern =
+      `${pattern.slice(0, param.startIndex)}${param.allowsSlash ? '*' : `:${param.parameterName}`}${pattern.slice(param.startIndex + param.segment.length)}` as `/${string}`
   }
 
-  return path
+  return pattern
 }

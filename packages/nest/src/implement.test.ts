@@ -64,6 +64,26 @@ describe('requirements', () => {
     }).toThrow(/openapi\.path/)
   })
 
+  it('should throw if a param is followed by text NestJS reads as part of its name', () => {
+    for (const path of ['/files/{name}json', '/apps/{id}:publish', '/p/{a}{b}'] as const) {
+      const contract = oc.meta(openapi({ method: 'GET', path }))
+
+      expect(() => {
+        @Controller()
+        class ImplController {
+          @Implement(contract)
+          procedure() {
+            return implement(contract).handler(() => {})
+          }
+        }
+
+        void ImplController
+      }).toThrow(
+        `NestJS can't route the OpenAPI path "${path}": a param must be followed by "/", "." or "-", or end the path.`,
+      )
+    }
+  })
+
   it('should throw if @Implement uses the QUERY HTTP method when QueryMethod is not available (NestJS < 11.2)', async () => {
     vi.resetModules()
     vi.doMock('@nestjs/common', async (importOriginal) => {
