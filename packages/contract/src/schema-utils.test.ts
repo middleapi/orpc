@@ -42,4 +42,27 @@ describe('toPublicSchemaIssue', () => {
 
     expect(toPublicSchemaIssue(issue)).toEqual({ message: 'invalid', path: ['a', { key: 1 }] })
   })
+
+  it('keeps path undefined when the issue has none', () => {
+    expect(toPublicSchemaIssue({ message: 'invalid' })).toEqual({ message: 'invalid' })
+  })
+
+  it.each([[{ key: [[1]] }], [{ key: { a: 1 } }], [{ key: null }], [null], [[1]]])('cuts the path at segment: %j', (segment) => {
+    const issue = { message: 'invalid', path: ['a', { key: 'b' }, segment as any, 'c'] }
+
+    expect(toPublicSchemaIssue(issue)).toEqual({ message: 'invalid', path: ['a', { key: 'b' }] })
+  })
+
+  it('cuts the path at valibot map and set keys', async () => {
+    const schema = v.object({
+      map: v.map(v.string(), v.number()),
+      set: v.set(v.string()),
+    })
+    const result = await schema['~standard'].validate({ map: new Map([[[1], 1]]), set: new Set([1]) })
+
+    expect(result.issues?.map(toPublicSchemaIssue)).toEqual([
+      { message: expect.any(String), path: [{ key: 'map' }] },
+      { message: expect.any(String), path: [{ key: 'set' }] },
+    ])
+  })
 })
