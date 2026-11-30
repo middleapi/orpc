@@ -465,10 +465,6 @@ const notFound = new ORPCError('NOT_FOUND', { defined: true, data: { id: 123 } }
 
 </CodeGroup>
 
-### Validation issues keep only `message` and `path`
-
-On input validation errors, `data.issues` now keeps only the `message` and `path` of each issue. The full issues are still on `error.cause.issues` on the server, see [Validation Customization](/docs/recipes/validation-customization).
-
 ### `safe` result changed
 
 The third element of the `safe` result is now the typed error itself (or `null`) instead of a boolean, and a fourth `isSuccess` element was added. See [Client Error Handling](/docs/client/error-handling).

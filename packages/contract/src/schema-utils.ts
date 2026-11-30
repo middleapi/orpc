@@ -62,3 +62,16 @@ export function isSchemaIssue(issue: unknown): issue is SchemaIssue {
 
   return true
 }
+
+/**
+ * Keep only `message` and `path` of an issue (object path segments become `{ key }`),
+ * so it never echoes the input back to the client.
+ */
+export function toPublicSchemaIssue(issue: SchemaIssue): SchemaIssue {
+  return {
+    message: issue.message,
+    path: issue.path?.map((segment) =>
+      typeof segment === 'object' ? { key: segment.key } : segment,
+    ),
+  }
+}
