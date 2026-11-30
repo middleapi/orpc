@@ -574,6 +574,17 @@ describe('openAPIGenerator', () => {
     )
   })
 
+  it('reports a path the router rejects per procedure', async () => {
+    await expect(
+      generator.generate(
+        { ok: brokenRouter.ok.meta(openapi({ path: '/p/{name}-{version}.zip' })) },
+        { source: { file: fixture('broken.ts') } },
+      ),
+    ).rejects.toThrow(
+      'Procedure at ok: OpenAPI path "/p/{name}-{version}.zip" has more than one param in a segment',
+    )
+  })
+
   it('documents an operation given whole by a spec object without its types', async () => {
     const spec = { operationId: 'upload', responses: { 200: { description: 'Uploaded' } } }
     const withSpec = {

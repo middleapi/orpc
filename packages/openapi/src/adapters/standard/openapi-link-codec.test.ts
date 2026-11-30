@@ -712,31 +712,38 @@ describe('openAPILinkCodec', () => {
         expect(request.url).toBe('/api/items/a%2Fb/docs/v1/read%20me')
       })
 
-      it('fills params with literal text around them in a segment, and throws for a value read back cut short', async () => {
+      it('fills params with literal text around them in a segment', async () => {
         const codec = new OpenAPILinkCodec(
           {
-            item: oc.meta(openapi({ path: '/p/{name}-{version}.zip/{a}:{b}/{c}aa{d}' })),
+            publish: oc.meta(openapi({ path: '/apps/{id}:publish' })),
+            download: oc.meta(
+              openapi({ path: '/v{version}/{name}.zip', inputStructure: 'detailed' }),
+            ),
+            split: oc.meta(openapi({ path: '/p/{name}-{version}.zip' })),
           },
           { url: '/api', serializer },
         )
 
-        const valid = { name: 'n', version: 'v-1', a: 'a', b: 'b:c', c: 'ax', d: 'd' }
-
-        await expect(codec.encodeInput(valid, ['item'], { context: {} })).resolves.toMatchObject({
-          url: '/api/p/n-v-1.zip/a:b%3Ac/axaad',
+        const publish = await codec.encodeInput({ id: 'a:b', draft: true }, ['publish'], {
+          context: {},
         })
 
-        for (const [name, value, text] of [
-          ['name', 'a-b', '-'],
-          ['a', 'x:y', ':'],
-          ['c', 'xa', 'aa'],
-        ] as const) {
-          await expect(
-            codec.encodeInput({ ...valid, [name]: value }, ['item'], { context: {} }),
-          ).rejects.toThrow(
-            `Path param "${name}" would be read back cut short at "${text}", the text after it in the path, in call to procedure (item).`,
-          )
-        }
+        expect(publish.url).toBe('/api/apps/a%3Ab:publish')
+        expect(publish.body).toEqual({ draft: true })
+
+        const download = await codec.encodeInput(
+          { params: { version: '2', name: 'a-b' } },
+          ['download'],
+          { context: {} },
+        )
+
+        expect(download.url).toBe('/api/v2/a-b.zip')
+
+        await expect(
+          codec.encodeInput({ name: 'a', version: '1' }, ['split'], { context: {} }),
+        ).rejects.toThrow(
+          'OpenAPI path "/p/{name}-{version}.zip" has more than one param in a segment, but only one is supported per segment.',
+        )
       })
 
       it('treats scalar values as primitive for array/object params', async () => {

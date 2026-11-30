@@ -213,7 +213,7 @@ describe('openAPIMatcher', () => {
         .meta(openapi({ method: 'GET', path: '/items:batchGet' }))
         .handler(() => 'batch')
       const braces = os
-        .meta(openapi({ method: 'GET', path: '/a/{a}{b}.json' }))
+        .meta(openapi({ method: 'GET', path: '/a/{+id}.json' }))
         .handler(() => 'braces')
       const question = os.meta(openapi({ method: 'GET', path: '/what?' })).handler(() => 'question')
 
@@ -256,10 +256,8 @@ describe('openAPIMatcher', () => {
       })
       await expect(matcher.match('GET', '/itemsfoo', undefined)).resolves.toBeUndefined()
 
-      // params that touch in a segment are literal text
-      await expect(
-        matcher.match('GET', '/a/%7Ba%7D%7Bb%7D.json', undefined),
-      ).resolves.toMatchObject({
+      // `{+name}` is a catch-all param only as a whole segment
+      await expect(matcher.match('GET', '/a/%7B%2Bid%7D.json', undefined)).resolves.toMatchObject({
         procedure: braces,
         params: undefined,
       })
@@ -473,6 +471,14 @@ describe('openAPIMatcher', () => {
           params: undefined,
         })
       }
+    })
+
+    it('throws for a path with more than one param in a segment', () => {
+      const procedure = os.meta(openapi({ path: '/p/{name}-{version}.zip' })).handler(() => 'ok')
+
+      expect(() => new OpenAPIMatcher({ procedure })).toThrow(
+        'OpenAPI path "/p/{name}-{version}.zip" has more than one param in a segment',
+      )
     })
 
     it('matches params with literal text around them in a segment, also in lazy prefixes', async () => {

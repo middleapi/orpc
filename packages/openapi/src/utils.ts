@@ -7,6 +7,8 @@ export function isBodylessMethod(method: string): boolean {
 }
 
 const PARAMETER_NAME_REGEX = /^[\w-]+$/
+const PARAMETER_REGEX = /\{([\w-]+)\}/
+const TWO_IN_SEGMENT_REGEX = /\{[\w-]+\}[^/]*\{[\w-]+\}/
 
 export interface DynamicPathParam {
   /** The param's own text, as in `{id}` for `/apps/{id}:publish`. */
@@ -19,11 +21,19 @@ export interface DynamicPathParam {
 /**
  * The `{name}` and `{+name}` params of a path, in path order, the way
  * `@openapi-spec/router` reads them. `{name}` can have literal text around it
- * in its segment, unless it touches another param, as in `{a}{b}`.
+ * in its segment, as in `{id}.json`.
+ *
+ * @throws {TypeError} if a segment has more than one param, which the router rejects
  */
 export function getDynamicPathParams(path: `/${string}`): DynamicPathParam[] | undefined {
   if (!path.includes('{')) {
     return undefined
+  }
+
+  if (TWO_IN_SEGMENT_REGEX.test(path)) {
+    throw new TypeError(
+      `OpenAPI path "${path}" has more than one param in a segment, but only one is supported per segment.`,
+    )
   }
 
   const len = path.length
@@ -37,50 +47,39 @@ export function getDynamicPathParams(path: `/${string}`): DynamicPathParam[] | u
     const segmentEnd = slashPos === -1 ? len : slashPos
     index = segmentEnd + 1
 
-    if (path.startsWith('{+', segmentStart) && path.charCodeAt(segmentEnd - 1) === 125) {
-      const parameterName = path.slice(segmentStart + 2, segmentEnd - 1)
+    const open = path.indexOf('{', segmentStart)
+
+    if (open === -1) {
+      break
+    }
+
+    if (open >= segmentEnd) {
+      continue
+    }
+
+    const segment = path.slice(segmentStart, segmentEnd)
+
+    if (open === segmentStart && path.charCodeAt(segmentEnd - 1) === 125) {
+      const allowsSlash = path.charCodeAt(open + 1) === 43
+      const parameterName = segment.slice(allowsSlash ? 2 : 1, -1)
 
       if (PARAMETER_NAME_REGEX.test(parameterName)) {
         params ??= []
-        params.push({
-          segment: path.slice(segmentStart, segmentEnd),
-          startIndex: segmentStart,
-          parameterName,
-          allowsSlash: true,
-        })
+        params.push({ segment, startIndex: segmentStart, parameterName, allowsSlash })
         continue
       }
     }
 
-    let segmentParams: DynamicPathParam[] | undefined
-    let touching = false
-    let lastEnd = -1
-    let open = path.indexOf('{', segmentStart)
+    const match = PARAMETER_REGEX.exec(segment)
 
-    while (open !== -1 && open < segmentEnd) {
-      const close = path.indexOf('}', open)
-      const parameterName = close === -1 ? '' : path.slice(open + 1, close)
-
-      if (!PARAMETER_NAME_REGEX.test(parameterName)) {
-        open = path.indexOf('{', open + 1)
-        continue
-      }
-
-      touching ||= open === lastEnd
-      lastEnd = close + 1
-      segmentParams ??= []
-      segmentParams.push({
-        segment: path.slice(open, lastEnd),
-        startIndex: open,
-        parameterName,
+    if (match) {
+      params ??= []
+      params.push({
+        segment: match[0],
+        startIndex: segmentStart + match.index,
+        parameterName: match[1]!,
         allowsSlash: false,
       })
-      open = path.indexOf('{', lastEnd)
-    }
-
-    if (segmentParams && !touching) {
-      params ??= []
-      params.push(...segmentParams)
     }
   }
 

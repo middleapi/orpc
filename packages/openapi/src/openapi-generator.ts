@@ -1,4 +1,5 @@
 import { downgradeSpecV31ToV30, downgradeSpecV32ToV31 } from '@openapi-spec/downgrader'
+import { Router } from '@openapi-spec/router'
 import { COMMON_ERROR_STATUS_MAP } from '@orpc/client'
 import type { AnyProcedureContract, AnySchema, RouterContract } from '@orpc/contract'
 import type {
@@ -165,6 +166,8 @@ export class OpenAPIGenerator {
     const errors: string[] = []
     const routeOwners = new Map<string, string>()
     const operationIdOwners = new Map<string, string>()
+    // the router the OpenAPI handler uses, to report paths it rejects
+    const routes = new Router<string>()
 
     await walkProcedureContractsAsync(router, (contract, path) => {
       if (value(options.filter, contract, path) === false) {
@@ -189,6 +192,15 @@ export class OpenAPIGenerator {
 
         const postPath = meta?.path ?? pathToHttpPath(path)
         const httpPath = meta?.prefix ? mergeHttpPath(meta.prefix, postPath) : postPath
+
+        try {
+          routes.add(method.toUpperCase(), httpPath, procedurePath)
+        } catch (e) {
+          throw new OpenAPIGeneratorError(
+            `${(e as Error).message}\n  The OpenAPI handler can't route it. Fix: change the path.`,
+          )
+        }
+
         const dynamicPathParams = getDynamicPathParams(httpPath)
         const openApiPath = toOpenAPIPath(httpPath, dynamicPathParams)
 

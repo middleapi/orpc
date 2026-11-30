@@ -633,6 +633,28 @@ describe('openAPIGenerator basic & options', () => {
     ])
   })
 
+  it('reports paths the router rejects', async () => {
+    const result = generator.generate({
+      split: oc.meta(openapi({ path: '/p/{name}-{version}.zip' })),
+      lazy: oc.meta(openapi({ prefix: '/{a}{b}' })).router({
+        ping: oc.meta(openapi({ path: '/ping' })),
+      }),
+      catchAlls: oc.meta(openapi({ path: '/{+a}/{+b}' })),
+    })
+
+    await expect(result).rejects.toThrow('(3 errors)')
+    await expect(result).rejects.toThrow(
+      'Procedure at split: OpenAPI path "/p/{name}-{version}.zip" has more than one param in a segment, but only one is supported per segment.\n' +
+        "  The OpenAPI handler can't route it. Fix: change the path.",
+    )
+    await expect(result).rejects.toThrow(
+      'Procedure at lazy.ping: OpenAPI path "/{a}{b}/ping" has more than one param in a segment',
+    )
+    await expect(result).rejects.toThrow(
+      'Procedure at catchAlls: OpenAPI path "/{+a}/{+b}" has more than one catch-all param ({+name}), but only one is supported per path.',
+    )
+  })
+
   it('does not report collisions for filtered-out procedures', async () => {
     const doc = await generator.generate(
       {

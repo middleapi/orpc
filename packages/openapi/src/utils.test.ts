@@ -51,23 +51,26 @@ describe('getDynamicPathParams', () => {
       { segment: '{id}', parameterName: 'id', startIndex: 6, allowsSlash: false },
       { segment: '{+rest}', parameterName: 'rest', startIndex: 19, allowsSlash: true },
     ])
-    expect(getDynamicPathParams('/v{version}/p/{name}-{version}.zip')).toEqual([
+    expect(getDynamicPathParams('/v{version}/{x}.{a.b}/{+a}{b}')).toEqual([
       { segment: '{version}', parameterName: 'version', startIndex: 2, allowsSlash: false },
-      { segment: '{name}', parameterName: 'name', startIndex: 14, allowsSlash: false },
-      { segment: '{version}', parameterName: 'version', startIndex: 21, allowsSlash: false },
+      { segment: '{x}', parameterName: 'x', startIndex: 12, allowsSlash: false },
+      { segment: '{b}', parameterName: 'b', startIndex: 26, allowsSlash: false },
     ])
     expect(getDynamicPathParams('/orgs/{{name}}')).toEqual([
       { segment: '{name}', parameterName: 'name', startIndex: 7, allowsSlash: false },
     ])
   })
 
-  it('treat params that touch in a segment as static', () => {
-    expect(getDynamicPathParams('/orgs/{a}{b}')).toEqual(undefined)
-    expect(getDynamicPathParams('/orgs/x{a}{b}.json')).toEqual(undefined)
-
-    expect(getDynamicPathParams('/orgs/{a}{b}/{id}')).toEqual([
-      { segment: '{id}', parameterName: 'id', startIndex: 13, allowsSlash: false },
-    ])
+  it('throws for more than one param in a segment', () => {
+    for (const path of [
+      '/p/{name}-{version}.zip',
+      '/orgs/{a}{b}',
+      '/orgs/x{a}x{b}/{id}',
+    ] as const) {
+      expect(() => getDynamicPathParams(path)).toThrow(
+        `OpenAPI path "${path}" has more than one param in a segment, but only one is supported per segment.`,
+      )
+    }
   })
 
   it('treat unsupported params patterns as static', () => {
