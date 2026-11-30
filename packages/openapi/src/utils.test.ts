@@ -61,16 +61,11 @@ describe('getDynamicPathParams', () => {
     ])
   })
 
-  it('throws for more than one param in a segment', () => {
-    for (const path of [
-      '/p/{name}-{version}.zip',
-      '/orgs/{a}{b}',
-      '/orgs/x{a}x{b}/{id}',
-    ] as const) {
-      expect(() => getDynamicPathParams(path)).toThrow(
-        `OpenAPI path "${path}" has more than one param in a segment, but only one is supported per segment.`,
-      )
-    }
+  it('reads every param in a segment', () => {
+    expect(getDynamicPathParams('/p/{name}-{version}.zip')).toEqual([
+      { segment: '{name}', parameterName: 'name', startIndex: 3, allowsSlash: false },
+      { segment: '{version}', parameterName: 'version', startIndex: 10, allowsSlash: false },
+    ])
   })
 
   it('treat unsupported params patterns as static', () => {

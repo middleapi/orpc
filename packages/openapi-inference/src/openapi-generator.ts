@@ -621,15 +621,6 @@ function walkProcedure(
   return { contract, path, whole: false, resolved, assigned, implemented }
 }
 
-function getPathParameterNames(path: string): string[] {
-  try {
-    return getDynamicPathParams(path as `/${string}`)?.map((p) => p.parameterName) ?? []
-  } catch {
-    // the stock generator reports a path the router rejects
-    return []
-  }
-}
-
 /**
  * How the input and output of a procedure are converted, as the stock generator documents them.
  */
@@ -645,7 +636,10 @@ function getConvertOptions(meta: OpenAPIMeta | undefined): {
   const bodiless = meta?.method === 'GET' || meta?.method === 'HEAD'
   // the stock generator reads only parameters from these inputs, the fields of an object
   const parametersOnly = inputDetailed || bodiless
-  const pathParameters = getPathParameterNames(`${meta?.prefix ?? ''}${meta?.path ?? ''}`)
+  const pathParameters =
+    getDynamicPathParams(`${meta?.prefix ?? ''}${meta?.path ?? ''}` as `/${string}`)?.map(
+      (p) => p.parameterName,
+    ) ?? []
   const inline: Record<JsonSchemaConverterDirection, TypeToJsonSchemaConverterConvertOptions> = {
     input: {
       inlineRoot: parametersOnly || pathParameters.length > 0,

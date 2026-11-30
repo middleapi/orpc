@@ -7,8 +7,7 @@ export function isBodylessMethod(method: string): boolean {
 }
 
 const CATCH_ALL_REGEX = /^\{\+([\w-]+)\}$/
-const PARAMETER_REGEX = /\{([\w-]+)\}/
-const TWO_IN_SEGMENT_REGEX = /\{[\w-]+\}[^/]*\{[\w-]+\}/
+const PARAMETER_REGEX = /\{([\w-]+)\}/g
 
 export interface DynamicPathParam {
   /** The param's own text, as in `{id}` for `/apps/{id}:publish`. */
@@ -19,20 +18,11 @@ export interface DynamicPathParam {
 }
 
 /**
- * The `{name}` and `{+name}` params of a path, in path order, as
- * `@openapi-spec/router` reads them.
- *
- * @throws {TypeError} if a segment has more than one param
+ * The `{name}` and `{+name}` params of a path, in path order.
  */
 export function getDynamicPathParams(path: `/${string}`): DynamicPathParam[] | undefined {
   if (!path.includes('{')) {
     return undefined
-  }
-
-  if (TWO_IN_SEGMENT_REGEX.test(path)) {
-    throw new TypeError(
-      `OpenAPI path "${path}" has more than one param in a segment, but only one is supported per segment.`,
-    )
   }
 
   const len = path.length
@@ -71,9 +61,7 @@ export function getDynamicPathParams(path: `/${string}`): DynamicPathParam[] | u
       continue
     }
 
-    const match = PARAMETER_REGEX.exec(segment)
-
-    if (match) {
+    for (const match of segment.matchAll(PARAMETER_REGEX)) {
       params ??= []
       params.push({
         segment: match[0],
