@@ -214,6 +214,41 @@ describe('standardHandler', () => {
     })
   })
 
+  it('on error encoding failure, falls back to INTERNAL_SERVER_ERROR', async () => {
+    matcher.match.mockResolvedValue({
+      path: ['ping'],
+      procedure: ping,
+      params: { id: '__id__' },
+    })
+
+    const error = new ORPCError('BAD_GATEWAY')
+    const client = vi.fn().mockRejectedValueOnce(error)
+    vi.mocked(createProcedureClient).mockReturnValueOnce(client)
+
+    codec.decode.mockReturnValueOnce('__input__')
+
+    const encodeError = new RangeError('Maximum call stack size exceeded')
+    codec.encodeError.mockImplementationOnce(() => {
+      throw encodeError
+    })
+    codec.encodeError.mockReturnValueOnce(response)
+
+    const result = await handler.handle(request, {
+      context: { db: 'postgres' },
+      prefix: '/api/v1',
+    })
+
+    expect(result).toEqual({ matched: true, response })
+
+    expect(codec.encodeError).toHaveBeenCalledTimes(2)
+    expect(codec.encodeError).toHaveBeenNthCalledWith(1, error)
+    expect(codec.encodeError).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      code: 'INTERNAL_SERVER_ERROR',
+      data: undefined,
+      cause: encodeError,
+    }))
+  })
+
   it('on decode error, converts to BAD_REQUEST before interceptors see it', async () => {
     matcher.match.mockResolvedValue({
       path: ['ping'],
