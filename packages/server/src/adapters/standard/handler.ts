@@ -255,6 +255,7 @@ export class StandardHandler<T extends Context> {
               prefix,
             })
           } catch (cause) {
+            recordSpanError(span, cause)
             response = await this.codec.encodeError(
               new ORPCError('INTERNAL_SERVER_ERROR', { cause }),
               procedure,
