@@ -54,3 +54,27 @@ it('toPublicSchemaIssue', () => {
   ).toEqual({ message: 'a', path: [{ key: 'tags' }, 1] })
   expect(toPublicSchemaIssue({ message: 'b' })).toEqual({ message: 'b' })
 })
+
+describe('toPublicSchemaIssue cuts the path at a non-property key', () => {
+  it.each([[{ key: [[1]] }], [{ key: { a: 1 } }], [{ key: null }], [null], [[1]]])(
+    'segment: %j',
+    (segment) => {
+      expect(
+        toPublicSchemaIssue({ message: 'a', path: ['a', { key: 'b' }, segment as any, 'c'] }),
+      ).toEqual({ message: 'a', path: ['a', { key: 'b' }] })
+    },
+  )
+
+  it('valibot map and set keys', async () => {
+    const schema = v.object({ map: v.map(v.string(), v.number()), set: v.set(v.string()) })
+    const { issues } = await schema['~standard'].validate({
+      map: new Map([[[1], 1]]),
+      set: new Set([1]),
+    })
+
+    expect(issues?.map(toPublicSchemaIssue)).toEqual([
+      { message: expect.any(String), path: [{ key: 'map' }] },
+      { message: expect.any(String), path: [{ key: 'set' }] },
+    ])
+  })
+})

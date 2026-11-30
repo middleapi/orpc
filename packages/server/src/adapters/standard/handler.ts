@@ -247,10 +247,21 @@ export class StandardHandler<T extends Context> {
             ? error
             : await reconcileORPCError(procedure['~orpc'].errorMap, error)
 
-          const response = await this.codec.encodeError(reconciled, procedure, path, {
-            context,
-            prefix,
-          })
+          let response: StandardResponse
+
+          try {
+            response = await this.codec.encodeError(reconciled, procedure, path, {
+              context,
+              prefix,
+            })
+          } catch (cause) {
+            response = await this.codec.encodeError(
+              new ORPCError('INTERNAL_SERVER_ERROR', { cause }),
+              procedure,
+              path,
+              { context, prefix },
+            )
+          }
 
           return { matched: true, response }
         }
