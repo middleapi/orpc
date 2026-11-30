@@ -166,6 +166,8 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
           delete remaining[param.parameterName]
         }
 
+        this.assertNoDotSegments(pathname, path)
+
         data = Object.keys(remaining).length > 0 ? remaining : undefined
       }
 
@@ -229,6 +231,8 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
         pathname =
           `${pathname.slice(0, param.startIndex)}${encoded}${pathname.slice(param.startIndex + param.segment.length)}` as `/${string}`
       }
+
+      this.assertNoDotSegments(pathname, path)
     }
 
     if (input?.headers) {
@@ -256,6 +260,15 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
       headers,
       body: this.serializer.serialize(input?.body),
       signal: options.signal,
+    }
+  }
+
+  // URL parsing (e.g. in fetch) resolves "." and ".." segments, which would send the request to a different endpoint
+  private assertNoDotSegments(pathname: string, path: string[]): void {
+    if (DOT_SEGMENT_REGEX.test(pathname)) {
+      throw new TypeError(
+        `Path params cannot form "." or ".." segments in call to procedure (${path.join('.')}).`,
+      )
     }
   }
 
@@ -300,13 +313,6 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
     if (!encoded) {
       throw new TypeError(
         `Path param "${param.parameterName}" cannot be empty in call to procedure (${path.join('.')}).`,
-      )
-    }
-
-    // URL parsing (e.g. in fetch) resolves "." and ".." segments, which would send the request to a different endpoint
-    if (DOT_SEGMENT_REGEX.test(encoded)) {
-      throw new TypeError(
-        `Path param "${param.parameterName}" cannot contain "." or ".." segments in call to procedure (${path.join('.')}).`,
       )
     }
 

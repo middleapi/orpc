@@ -833,7 +833,7 @@ describe('openAPILinkCodec', () => {
           await expect(
             codec.encodeInput({ ...valid, id }, ['item'], { context: {} }),
           ).rejects.toThrow(
-            'Path param "id" cannot contain "." or ".." segments in call to procedure (item).',
+            'Path params cannot form "." or ".." segments in call to procedure (item).',
           )
         }
 
@@ -841,27 +841,26 @@ describe('openAPILinkCodec', () => {
           await expect(
             codec.encodeInput({ ...valid, ids }, ['item'], { context: {} }),
           ).rejects.toThrow(
-            'Path param "ids" cannot contain "." or ".." segments in call to procedure (item).',
+            'Path params cannot form "." or ".." segments in call to procedure (item).',
           )
         }
 
-        for (const rest of [
-          '.',
-          '..',
-          './a',
-          '../a',
-          'a/.',
-          'a/..',
-          'a/./b',
-          'a/../../admin',
-          '/../a',
-        ]) {
+        for (const rest of ['.', '..', './a', '../a', 'a/.', 'a/..', 'a/./b', 'a/../../admin']) {
           await expect(
             codec.encodeInput({ ...valid, rest }, ['item'], { context: {} }),
           ).rejects.toThrow(
-            'Path param "rest" cannot contain "." or ".." segments in call to procedure (item).',
+            'Path params cannot form "." or ".." segments in call to procedure (item).',
           )
         }
+
+        const dotted = new OpenAPILinkCodec(
+          { item: oc.meta(openapi({ path: '/x/.{name}' })) },
+          { url: '/api', serializer },
+        )
+
+        await expect(dotted.encodeInput({ name: '.' }, ['item'], { context: {} })).rejects.toThrow(
+          'Path params cannot form "." or ".." segments in call to procedure (item).',
+        )
       })
 
       it('allows path params that only contain dots within a segment', async () => {
@@ -872,6 +871,7 @@ describe('openAPILinkCodec', () => {
                 path: '/items/{id}/{+rest}',
               }),
             ),
+            file: oc.meta(openapi({ path: '/files/{name}.json' })),
           },
           { url: '/api', serializer },
         )
@@ -883,6 +883,16 @@ describe('openAPILinkCodec', () => {
         )
 
         expect(request.url).toBe('/api/items/.../.well-known/a..b/v1.2/.../%252e%252e')
+
+        // a leading slash is encoded, so `%2F..` is not a dot segment
+        expect(
+          (await codec.encodeInput({ id: 'a', rest: '/../a' }, ['item'], { context: {} })).url,
+        ).toBe('/api/items/a/%2F../a')
+
+        // the whole segment, not the param alone, is checked
+        expect((await codec.encodeInput({ name: '.' }, ['file'], { context: {} })).url).toBe(
+          '/api/files/..json',
+        )
       })
 
       it('encodes a leading slash in catch-all path params so the url is never protocol-relative', async () => {
