@@ -106,7 +106,7 @@ describe('requestValidationPlugin', () => {
         ],
       })
 
-      const error = await link.call(['procedure'], { value: 'not a number' }, { context: {} }).catch(e => e)
+      const error: any = await link.call(['procedure'], { value: 'not a number' }, { context: {} }).catch(e => e)
 
       expect(error.data.issues.constructor).toBe(Array)
       expect(() => JSON.stringify(error.data)).not.toThrow()
