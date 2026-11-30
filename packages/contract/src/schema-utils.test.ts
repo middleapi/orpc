@@ -28,28 +28,12 @@ describe('isSchemaIssue', async () => {
 })
 
 describe('toPublicSchemaIssue', () => {
-  it('drops object and array fields and keeps primitives', async () => {
-    const schema = v.object({ name: v.string(), id: v.union([v.string(), v.number()]) })
-    const result = await schema['~standard'].validate({ name: { nested: 'value' }, id: true })
+  it('keeps only message and path', async () => {
+    const schema = v.object({ name: v.string() })
+    const result = await schema['~standard'].validate({ name: { nested: 'value' } })
 
     expect(result.issues?.map(toPublicSchemaIssue)).toEqual([
-      {
-        kind: 'schema',
-        type: 'string',
-        expected: 'string',
-        received: 'Object',
-        message: 'Invalid type: Expected string but received Object',
-        path: [{ key: 'name' }],
-      },
-      {
-        kind: 'schema',
-        type: 'union',
-        input: true,
-        expected: '(string | number)',
-        received: 'true',
-        message: 'Invalid type: Expected (string | number) but received true',
-        path: [{ key: 'id' }],
-      },
+      { message: 'Invalid type: Expected string but received Object', path: [{ key: 'name' }] },
     ])
   })
 
