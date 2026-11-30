@@ -179,6 +179,7 @@ export class StandardHandler<T extends Context> {
                 response = this.codec.encodeError(error)
               }
               catch (cause) {
+                setSpanError(span, cause)
                 response = this.codec.encodeError(new ORPCError('INTERNAL_SERVER_ERROR', { cause }))
               }
 
