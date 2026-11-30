@@ -20,3 +20,13 @@ export function isSchemaIssue(issue: unknown): issue is SchemaIssue {
 
   return true
 }
+
+/**
+ * Keeps only `message` and `path` (object segments become `{ key }`), so the issue is safe to send to clients.
+ */
+export function toPublicSchemaIssue(issue: SchemaIssue): SchemaIssue {
+  return {
+    message: issue.message,
+    path: issue.path?.map(segment => typeof segment === 'object' && segment !== null ? { key: segment.key } : segment),
+  }
+}

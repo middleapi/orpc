@@ -5,6 +5,7 @@ import { ORPCError } from '@orpc/client'
 import { get } from '@orpc/shared'
 import { ValidationError } from '../error'
 import { isContractProcedure } from '../procedure'
+import { toPublicSchemaIssue } from '../schema-utils'
 
 export class RequestValidationPluginError extends Error {}
 
@@ -42,7 +43,7 @@ export class RequestValidationPlugin<T extends ClientContext> implements Standar
           throw new ORPCError('BAD_REQUEST', {
             message: 'Input validation failed',
             data: {
-              issues: result.issues,
+              issues: Array.from(result.issues, toPublicSchemaIssue),
             },
             cause: new ValidationError({
               message: 'Input validation failed',

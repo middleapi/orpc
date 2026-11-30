@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/client'
 import { StandardLink } from '@orpc/client/standard'
+import { type } from 'arktype'
 import * as z from 'zod'
 import { ValidationError } from '../error'
 import { ContractProcedure } from '../procedure'
@@ -93,6 +94,22 @@ describe('requestValidationPlugin', () => {
           }),
         }),
       )
+    })
+
+    it('returns issues as a plain array', async () => {
+      // ArkType returns issues as an Array subclass whose `.map` keeps the subclass and whose `toJSON` throws on plain objects.
+      const link = new StandardLink(codec, client, {
+        plugins: [
+          new RequestValidationPlugin({
+            procedure: new ContractProcedure({ inputSchema: type({ value: 'number' }), errorMap: {}, meta: {}, route: {} }),
+          }),
+        ],
+      })
+
+      const error: any = await link.call(['procedure'], { value: 'not a number' }, { context: {} }).catch(e => e)
+
+      expect(error.data.issues.constructor).toBe(Array)
+      expect(() => JSON.stringify(error.data)).not.toThrow()
     })
   })
 

@@ -613,6 +613,27 @@ it('still work without InputSchema', async () => {
   expect(handler).toHaveBeenCalledWith({ input: 'anything', context: {}, path: [], procedure })
 })
 
+it('returns input issues as a plain array', async () => {
+  // Some libraries (e.g. ArkType) return issues as an Array subclass whose `.map` keeps the subclass.
+  class Issues extends Array {}
+
+  const procedure = new Procedure({
+    inputSchema: { '~standard': { version: 1, vendor: 'test', validate: () => ({ issues: Issues.from([{ message: 'invalid' }]) }) } },
+    errorMap: {},
+    route: {},
+    meta: {},
+    handler,
+    middlewares: [],
+    inputValidationIndex: 0,
+    outputValidationIndex: 0,
+  })
+
+  const error = await createProcedureClient(procedure)('anything').catch(e => e)
+
+  expect(error.data.issues.constructor).toBe(Array)
+  expect(error.data.issues).toEqual([{ message: 'invalid' }])
+})
+
 it('still work without OutputSchema', async () => {
   const procedure = new Procedure({
     inputSchema: schema,

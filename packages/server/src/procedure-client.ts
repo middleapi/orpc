@@ -6,7 +6,7 @@ import type { ORPCErrorConstructorMap } from './error'
 import type { Lazyable } from './lazy'
 import type { AnyProcedure, Procedure, ProcedureHandlerOptions } from './procedure'
 import { mapEventIterator, ORPCError } from '@orpc/client'
-import { validateORPCError, ValidationError } from '@orpc/contract'
+import { toPublicSchemaIssue, validateORPCError, ValidationError } from '@orpc/contract'
 import { asyncIteratorWithSpan, intercept, isAsyncIteratorObject, overlayProxy, resolveMaybeOptionalOptions, runWithSpan, toArray, value } from '@orpc/shared'
 import { HibernationEventIterator } from '@orpc/standard-server'
 import { mergeCurrentContext } from './context'
@@ -180,7 +180,7 @@ async function validateInput(procedure: AnyProcedure, input: unknown): Promise<a
         throw new ORPCError('BAD_REQUEST', {
           message: 'Input validation failed',
           data: {
-            issues: result.issues,
+            issues: Array.from(result.issues, toPublicSchemaIssue),
           },
           cause: new ValidationError({
             message: 'Input validation failed',
