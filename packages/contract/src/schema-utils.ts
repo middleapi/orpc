@@ -68,10 +68,21 @@ export function isSchemaIssue(issue: unknown): issue is SchemaIssue {
  * so it never echoes the input back to the client.
  */
 export function toPublicSchemaIssue(issue: SchemaIssue): SchemaIssue {
-  return {
-    message: issue.message,
-    path: issue.path?.map((segment) =>
-      typeof segment === 'object' ? { key: segment.key } : segment,
-    ),
+  if (issue.path === undefined) {
+    return { message: issue.message }
   }
+
+  const path: (PropertyKey | { key: PropertyKey })[] = []
+
+  for (const segment of issue.path) {
+    if (isPropertyKey(segment)) {
+      path.push(segment)
+    } else if (isNonPrimitive(segment) && isPropertyKey(segment.key)) {
+      path.push({ key: segment.key })
+    } else {
+      break
+    }
+  }
+
+  return { message: issue.message, path }
 }
