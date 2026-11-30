@@ -6,7 +6,7 @@ export function isBodylessMethod(method: string): boolean {
   return method === 'GET' || method === 'HEAD'
 }
 
-const PARAMETER_NAME_REGEX = /^[\w-]+$/
+const CATCH_ALL_REGEX = /^\{\+([\w-]+)\}$/
 const PARAMETER_REGEX = /\{([\w-]+)\}/
 const TWO_IN_SEGMENT_REGEX = /\{[\w-]+\}[^/]*\{[\w-]+\}/
 
@@ -19,11 +19,10 @@ export interface DynamicPathParam {
 }
 
 /**
- * The `{name}` and `{+name}` params of a path, in path order, the way
- * `@openapi-spec/router` reads them. `{name}` can have literal text around it
- * in its segment, as in `{id}.json`.
+ * The `{name}` and `{+name}` params of a path, in path order, as
+ * `@openapi-spec/router` reads them.
  *
- * @throws {TypeError} if a segment has more than one param, which the router rejects
+ * @throws {TypeError} if a segment has more than one param
  */
 export function getDynamicPathParams(path: `/${string}`): DynamicPathParam[] | undefined {
   if (!path.includes('{')) {
@@ -59,15 +58,17 @@ export function getDynamicPathParams(path: `/${string}`): DynamicPathParam[] | u
 
     const segment = path.slice(segmentStart, segmentEnd)
 
-    if (open === segmentStart && path.charCodeAt(segmentEnd - 1) === 125) {
-      const allowsSlash = path.charCodeAt(open + 1) === 43
-      const parameterName = segment.slice(allowsSlash ? 2 : 1, -1)
+    const catchAll = CATCH_ALL_REGEX.exec(segment)
 
-      if (PARAMETER_NAME_REGEX.test(parameterName)) {
-        params ??= []
-        params.push({ segment, startIndex: segmentStart, parameterName, allowsSlash })
-        continue
-      }
+    if (catchAll) {
+      params ??= []
+      params.push({
+        segment,
+        startIndex: segmentStart,
+        parameterName: catchAll[1]!,
+        allowsSlash: true,
+      })
+      continue
     }
 
     const match = PARAMETER_REGEX.exec(segment)

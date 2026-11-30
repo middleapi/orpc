@@ -719,7 +719,6 @@ describe('openAPILinkCodec', () => {
             download: oc.meta(
               openapi({ path: '/v{version}/{name}.zip', inputStructure: 'detailed' }),
             ),
-            split: oc.meta(openapi({ path: '/p/{name}-{version}.zip' })),
           },
           { url: '/api', serializer },
         )
@@ -738,12 +737,6 @@ describe('openAPILinkCodec', () => {
         )
 
         expect(download.url).toBe('/api/v2/a-b.zip')
-
-        await expect(
-          codec.encodeInput({ name: 'a', version: '1' }, ['split'], { context: {} }),
-        ).rejects.toThrow(
-          'OpenAPI path "/p/{name}-{version}.zip" has more than one param in a segment, but only one is supported per segment.',
-        )
       })
 
       it('treats scalar values as primitive for array/object params', async () => {

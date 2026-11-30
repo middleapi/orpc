@@ -621,12 +621,12 @@ function walkProcedure(
   return { contract, path, whole: false, resolved, assigned, implemented }
 }
 
-/** The names of a path's params, where a path the router rejects is an error of its procedure. */
 function getPathParameterNames(path: string): string[] {
   try {
     return getDynamicPathParams(path as `/${string}`)?.map((p) => p.parameterName) ?? []
-  } catch (e) {
-    throw new OpenAPIGeneratorError((e as Error).message)
+  } catch {
+    // the stock generator reports a path the router rejects
+    return []
   }
 }
 

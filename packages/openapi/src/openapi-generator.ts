@@ -166,7 +166,6 @@ export class OpenAPIGenerator {
     const errors: string[] = []
     const routeOwners = new Map<string, string>()
     const operationIdOwners = new Map<string, string>()
-    // the router the OpenAPI handler uses, to report paths it rejects
     const routes = new Router<string>()
 
     await walkProcedureContractsAsync(router, (contract, path) => {
