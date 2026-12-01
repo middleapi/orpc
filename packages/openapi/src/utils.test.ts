@@ -51,10 +51,12 @@ describe('getDynamicPathParams', () => {
       { segment: '{id}', parameterName: 'id', startIndex: 6, allowsSlash: false },
       { segment: '{+rest}', parameterName: 'rest', startIndex: 19, allowsSlash: true },
     ])
-    expect(getDynamicPathParams('/v{version}/{x}.{a.b}/{+a}{b}')).toEqual([
+    expect(getDynamicPathParams('/v{version}/{x}.{a.b}')).toEqual([
       { segment: '{version}', parameterName: 'version', startIndex: 2, allowsSlash: false },
       { segment: '{x}', parameterName: 'x', startIndex: 12, allowsSlash: false },
-      { segment: '{b}', parameterName: 'b', startIndex: 26, allowsSlash: false },
+    ])
+    expect(getDynamicPathParams('/files/x{+path}.json')).toEqual([
+      { segment: '{+path}', parameterName: 'path', startIndex: 8, allowsSlash: true },
     ])
     expect(getDynamicPathParams('/orgs/{{name}}')).toEqual([
       { segment: '{name}', parameterName: 'name', startIndex: 7, allowsSlash: false },
@@ -66,11 +68,14 @@ describe('getDynamicPathParams', () => {
       { segment: '{name}', parameterName: 'name', startIndex: 3, allowsSlash: false },
       { segment: '{version}', parameterName: 'version', startIndex: 10, allowsSlash: false },
     ])
+    expect(getDynamicPathParams('/p/{+a}{b}')).toEqual([
+      { segment: '{+a}', parameterName: 'a', startIndex: 3, allowsSlash: true },
+      { segment: '{b}', parameterName: 'b', startIndex: 7, allowsSlash: false },
+    ])
   })
 
   it('treat unsupported params patterns as static', () => {
     expect(getDynamicPathParams('/orgs/{?name}')).toEqual(undefined)
-    expect(getDynamicPathParams('/orgs/x{+name}')).toEqual(undefined)
     expect(getDynamicPathParams('/orgs/{!name}')).toEqual(undefined)
     expect(getDynamicPathParams('/orgs/{&name}')).toEqual(undefined)
 

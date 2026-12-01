@@ -23,23 +23,12 @@ export function getDynamicPathParams(path: `/${string}`): DynamicPathParam[] | u
   let params: DynamicPathParam[] | undefined
 
   for (const match of path.matchAll(PARAMETER_REGEX)) {
-    const allowsSlash = match[1] === '+'
-    const end = match.index + match[0].length
-
-    // `{+name}` is a catch-all only as a whole segment
-    if (
-      allowsSlash &&
-      (path[match.index - 1] !== '/' || (end < path.length && path[end] !== '/'))
-    ) {
-      continue
-    }
-
     params ??= []
     params.push({
       segment: match[0],
       startIndex: match.index,
       parameterName: match[2]!,
-      allowsSlash,
+      allowsSlash: match[1] === '+',
     })
   }
 

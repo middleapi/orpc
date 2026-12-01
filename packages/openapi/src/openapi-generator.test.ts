@@ -640,18 +640,22 @@ describe('openAPIGenerator basic & options', () => {
         ping: oc.meta(openapi({ path: '/ping' })),
       }),
       catchAlls: oc.meta(openapi({ path: '/{+a}/{+b}' })),
+      badName: oc.meta(openapi({ path: '/x/{a.b}' })),
     })
 
-    await expect(result).rejects.toThrow('(3 errors)')
+    await expect(result).rejects.toThrow('(4 errors)')
     await expect(result).rejects.toThrow(
-      'Procedure at split: OpenAPI path "/p/{name}-{version}.zip" has more than one param in a segment, but only one is supported per segment.\n' +
-        "  The OpenAPI handler can't route it. Fix: change the path.",
+      'Procedure at split: OpenAPI path "/p/{name}-{version}.zip" has more than one param in a segment. Use one per segment.\n' +
+        "  The OpenAPI handler can't route it.",
     )
     await expect(result).rejects.toThrow(
       'Procedure at lazy.ping: OpenAPI path "/{a}{b}/ping" has more than one param in a segment',
     )
     await expect(result).rejects.toThrow(
-      'Procedure at catchAlls: OpenAPI path "/{+a}/{+b}" has more than one catch-all param ({+name}), but only one is supported per path.',
+      'Procedure at catchAlls: OpenAPI path "/{+a}/{+b}" has more than one catch-all param ({+name}). Use one per path.',
+    )
+    await expect(result).rejects.toThrow(
+      'Procedure at badName: OpenAPI path "/x/{a.b}" has an unsupported param name.',
     )
   })
 

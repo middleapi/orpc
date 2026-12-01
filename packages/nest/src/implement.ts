@@ -543,8 +543,16 @@ function toNestPattern(path: `/${string}`): `/${string}` {
     const param = params[i]!
     const next = path[param.startIndex + param.segment.length]
 
+    if (param.allowsSlash) {
+      // NestJS platforms route a wildcard only as a whole segment
+      if (path[param.startIndex - 1] !== '/' || (next !== undefined && next !== '/')) {
+        throw new TypeError(
+          `NestJS can't route the OpenAPI path "${path}": a catch-all param ({+name}) must fill its whole segment.`,
+        )
+      }
+    }
     // NestJS platforms read a letter, digit or `:` right after a param as part of its name
-    if (next !== undefined && next !== '/' && next !== '.' && next !== '-') {
+    else if (next !== undefined && next !== '/' && next !== '.' && next !== '-') {
       throw new TypeError(
         `NestJS can't route the OpenAPI path "${path}": a param must be followed by "/", "." or "-", or end the path.`,
       )

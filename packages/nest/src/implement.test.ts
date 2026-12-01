@@ -84,6 +84,26 @@ describe('requirements', () => {
     }
   })
 
+  it('should throw if a catch-all param has text around it in its segment', () => {
+    for (const path of ['/files/x{+path}', '/files/{+path}.json'] as const) {
+      const contract = oc.meta(openapi({ method: 'GET', path }))
+
+      expect(() => {
+        @Controller()
+        class ImplController {
+          @Implement(contract)
+          procedure() {
+            return implement(contract).handler(() => {})
+          }
+        }
+
+        void ImplController
+      }).toThrow(
+        `NestJS can't route the OpenAPI path "${path}": a catch-all param ({+name}) must fill its whole segment.`,
+      )
+    }
+  })
+
   it('should throw if @Implement uses the QUERY HTTP method when QueryMethod is not available (NestJS < 11.2)', async () => {
     vi.resetModules()
     vi.doMock('@nestjs/common', async (importOriginal) => {

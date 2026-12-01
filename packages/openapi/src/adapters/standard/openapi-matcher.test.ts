@@ -212,9 +212,7 @@ describe('openAPIMatcher', () => {
       const batch = os
         .meta(openapi({ method: 'GET', path: '/items:batchGet' }))
         .handler(() => 'batch')
-      const braces = os
-        .meta(openapi({ method: 'GET', path: '/a/{+id}.json' }))
-        .handler(() => 'braces')
+      const braces = os.meta(openapi({ method: 'GET', path: '/a/{}.json' })).handler(() => 'braces')
       const question = os.meta(openapi({ method: 'GET', path: '/what?' })).handler(() => 'question')
 
       const matcher = new OpenAPIMatcher({
@@ -256,8 +254,7 @@ describe('openAPIMatcher', () => {
       })
       await expect(matcher.match('GET', '/itemsfoo', undefined)).resolves.toBeUndefined()
 
-      // `{+name}` is a catch-all param only as a whole segment
-      await expect(matcher.match('GET', '/a/%7B%2Bid%7D.json', undefined)).resolves.toMatchObject({
+      await expect(matcher.match('GET', '/a/%7B%7D.json', undefined)).resolves.toMatchObject({
         procedure: braces,
         params: undefined,
       })
@@ -448,28 +445,12 @@ describe('openAPIMatcher', () => {
     })
 
     it('throws when a path has more than one catch-all param', () => {
-      const procedure = os
-        .meta(openapi({ method: 'GET', path: '/{+a}/x/{+b}' }))
-        .handler(() => 'ok')
+      for (const path of ['/{+a}/x/{+b}', '/a{+b}/c{+d}'] as const) {
+        const procedure = os.meta(openapi({ method: 'GET', path })).handler(() => 'ok')
 
-      expect(() => new OpenAPIMatcher({ procedure })).toThrowError(
-        'OpenAPI path "/{+a}/x/{+b}" has more than one catch-all param ({+name}), but only one is supported per path.',
-      )
-    })
-
-    it('treats `{+name}` that is not a whole segment as literal text, even more than once', async () => {
-      const procedure = os
-        .meta(openapi({ method: 'GET', path: '/a{+b}/c{+d}' }))
-        .handler(() => 'ok')
-
-      const matcher = new OpenAPIMatcher({ procedure })
-
-      for (const pathname of ['/a{+b}/c{+d}', '/a%7B+b%7D/c%7B%2Bd%7D'] as const) {
-        await expect(matcher.match('GET', pathname, undefined)).resolves.toEqual({
-          path: ['procedure'],
-          procedure,
-          params: undefined,
-        })
+        expect(() => new OpenAPIMatcher({ procedure })).toThrowError(
+          `OpenAPI path "${path}" has more than one catch-all param ({+name}). Use one per path.`,
+        )
       }
     })
 
@@ -485,10 +466,14 @@ describe('openAPIMatcher', () => {
       const publish = os
         .meta(openapi({ method: 'POST', path: '/apps/{id}:publish' }))
         .handler(() => 'ok')
+      const file = os
+        .meta(openapi({ method: 'GET', path: '/files/x{+path}.json' }))
+        .handler(() => 'file')
       const info = os.meta(openapi({ method: 'GET', path: '/info' })).handler(() => 'info')
 
       const matcher = new OpenAPIMatcher({
         publish,
+        file,
         versioned: os
           .meta(openapi({ prefix: '/v{version}' }))
           .lazy(async () => ({ default: { info } })),
@@ -500,6 +485,12 @@ describe('openAPIMatcher', () => {
         params: { id: 'a:b' },
       })
       await expect(matcher.match('POST', '/apps/:publish', undefined)).resolves.toBeUndefined()
+
+      await expect(matcher.match('GET', '/files/xa/b.json', undefined)).resolves.toEqual({
+        path: ['file'],
+        procedure: file,
+        params: { path: 'a/b' },
+      })
 
       await expect(matcher.match('GET', '/v2/info', undefined)).resolves.toMatchObject({
         path: ['versioned', 'info'],

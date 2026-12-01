@@ -673,8 +673,8 @@ importers:
   packages/json-schema:
     dependencies:
       '@openapi-spec/types':
-        specifier: ~0.10.0
-        version: 0.10.0
+        specifier: ~0.11.0
+        version: 0.11.0
       '@orpc/client':
         specifier: workspace:*
         version: link:../client
@@ -887,14 +887,14 @@ importers:
   packages/openapi:
     dependencies:
       '@openapi-spec/downgrader':
-        specifier: ~0.10.0
-        version: 0.10.0
+        specifier: ~0.11.0
+        version: 0.11.0
       '@openapi-spec/router':
-        specifier: ~0.10.0
-        version: 0.10.0
+        specifier: ~0.11.0
+        version: 0.11.0
       '@openapi-spec/types':
-        specifier: ~0.10.0
-        version: 0.10.0
+        specifier: ~0.11.0
+        version: 0.11.0
       '@orpc/client':
         specifier: workspace:*
         version: link:../client
@@ -3335,14 +3335,14 @@ packages:
   '@openapi-contrib/openapi-schema-to-json-schema@3.2.0':
     resolution: {integrity: sha512-Gj6C0JwCr8arj0sYuslWXUBSP/KnUlEGnPW4qxlXvAl543oaNQgMgIgkQUA6vs5BCCvwTEiL8m/wdWzfl4UvSw==}
 
-  '@openapi-spec/downgrader@0.10.0':
-    resolution: {integrity: sha512-Jez7FI+5tq6CH6Oz/jqAa5r7K1FUo3op9Yaf9PzPfML1fqFLN5FMfNecBIOMUsu3dpw25dDXmV7Ge8f3tNDhLA==}
+  '@openapi-spec/downgrader@0.11.0':
+    resolution: {integrity: sha512-ISqeVO+KNbZdWsSslSUygs6NHCgc0BzJsaOpKdjZpW6q2FmXmcQrxtLBVBp0kwowkXPq5TEG0P/ppLkgGoDxdA==}
 
-  '@openapi-spec/router@0.10.0':
-    resolution: {integrity: sha512-Wu3MBamGjYP/6ENkw2SufnufFFOUIvb9CotmkNn1w/xCeDre7dPGDfHXR1cJS5DJlGBjF6CRKeCzGPQPIgGGPg==}
+  '@openapi-spec/router@0.11.0':
+    resolution: {integrity: sha512-l2QWfM3WBBxVtjUGg/no1g8qq3qLI5J8yPCYSUgPY3FNdFdVzohTB2XXALM8m+Qx8AsEX7KVSFM10P5RE1Zuqg==}
 
-  '@openapi-spec/types@0.10.0':
-    resolution: {integrity: sha512-2hmsrjT5xuZc9yvDGIvZa4D7O/svH2scDlC6FBY/iatqzVyMbwZFS2OIiWWT2g31llIsztcdPBNHKttalrgKtQ==}
+  '@openapi-spec/types@0.11.0':
+    resolution: {integrity: sha512-/NoOU7DqPO/SlzCdBQCgEKTEWdzsQ7X+5jpmLokfemTtB2qhg8GeiWj7iHSsrYGgtgc0HjkIzzLJkvM7MKqHtA==}
 
   '@opentelemetry/api-logs@0.223.0':
     resolution: {integrity: sha512-Oepm6etVPFCn0VWB1t833iOTgz1eYBDUPxcrOR/XvwzD1+Ag9VzSPSrrKAFNJ/haatj+8CXbG47pZXvdNQKDJw==}
@@ -14270,13 +14270,13 @@ snapshots:
       fast-deep-equal: 3.1.3
     optional: true
 
-  '@openapi-spec/downgrader@0.10.0':
+  '@openapi-spec/downgrader@0.11.0':
     dependencies:
-      '@openapi-spec/types': 0.10.0
+      '@openapi-spec/types': 0.11.0
 
-  '@openapi-spec/router@0.10.0': {}
+  '@openapi-spec/router@0.11.0': {}
 
-  '@openapi-spec/types@0.10.0': {}
+  '@openapi-spec/types@0.11.0': {}
 
   '@opentelemetry/api-logs@0.223.0':
     dependencies:

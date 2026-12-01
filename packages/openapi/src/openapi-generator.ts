@@ -196,7 +196,7 @@ export class OpenAPIGenerator {
           routes.add(method.toUpperCase(), httpPath, undefined)
         } catch (e) {
           throw new OpenAPIGeneratorError(
-            `${(e as Error).message}\n  The OpenAPI handler can't route it. Fix: change the path.`,
+            `${(e as Error).message}\n  The OpenAPI handler can't route it.`,
           )
         }
 

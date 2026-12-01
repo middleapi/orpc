@@ -719,6 +719,7 @@ describe('openAPILinkCodec', () => {
             download: oc.meta(
               openapi({ path: '/v{version}/{name}.zip', inputStructure: 'detailed' }),
             ),
+            file: oc.meta(openapi({ path: '/files/x{+path}.json' })),
           },
           { url: '/api', serializer },
         )
@@ -737,6 +738,10 @@ describe('openAPILinkCodec', () => {
         )
 
         expect(download.url).toBe('/api/v2/a-b.zip')
+
+        const file = await codec.encodeInput({ path: 'a b/c' }, ['file'], { context: {} })
+
+        expect(file.url).toBe('/api/files/xa%20b/c.json')
       })
 
       it('treats scalar values as primitive for array/object params', async () => {
