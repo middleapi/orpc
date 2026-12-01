@@ -214,7 +214,7 @@ describe('standardHandler', () => {
     })
   })
 
-  it('on error encoding failure, falls back to INTERNAL_SERVER_ERROR', async () => {
+  it('on error encoding failure, throws', async () => {
     matcher.match.mockResolvedValue({
       path: ['ping'],
       procedure: ping,
@@ -231,22 +231,14 @@ describe('standardHandler', () => {
     codec.encodeError.mockImplementationOnce(() => {
       throw encodeError
     })
-    codec.encodeError.mockReturnValueOnce(response)
 
-    const result = await handler.handle(request, {
+    await expect(handler.handle(request, {
       context: { db: 'postgres' },
       prefix: '/api/v1',
-    })
+    })).rejects.toBe(encodeError)
 
-    expect(result).toEqual({ matched: true, response })
-
-    expect(codec.encodeError).toHaveBeenCalledTimes(2)
-    expect(codec.encodeError).toHaveBeenNthCalledWith(1, error)
-    expect(codec.encodeError).toHaveBeenNthCalledWith(2, expect.objectContaining({
-      code: 'INTERNAL_SERVER_ERROR',
-      data: undefined,
-      cause: encodeError,
-    }))
+    expect(codec.encodeError).toHaveBeenCalledTimes(1)
+    expect(codec.encodeError).toHaveBeenCalledWith(error)
   })
 
   it('on decode error, converts to BAD_REQUEST before interceptors see it', async () => {

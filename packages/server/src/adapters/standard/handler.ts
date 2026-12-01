@@ -173,15 +173,7 @@ export class StandardHandler<T extends Context> {
 
               const error = toORPCError(e)
 
-              let response: StandardResponse
-
-              try {
-                response = this.codec.encodeError(error)
-              }
-              catch (cause) {
-                setSpanError(span, cause)
-                response = this.codec.encodeError(new ORPCError('INTERNAL_SERVER_ERROR', { cause }))
-              }
+              const response = this.codec.encodeError(error)
 
               return {
                 matched: true,
