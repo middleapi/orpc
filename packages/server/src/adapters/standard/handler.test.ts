@@ -550,32 +550,15 @@ describe('standardHandler', () => {
       expect(error.code).toBe('INTERNAL_SERVER_ERROR')
     })
 
-    it('falls back to INTERNAL_SERVER_ERROR when encoding the error fails', async () => {
+    it('throws when encoding the error fails', async () => {
       const encodingError = new RangeError('Maximum call stack size exceeded')
       client.mockRejectedValue(new ORPCError('BAD_REQUEST'))
 
       codec.resolveProcedure.mockResolvedValue(makeResolved())
-      codec.encodeError
-        .mockRejectedValueOnce(encodingError)
-        .mockResolvedValueOnce({ status: 500, headers: {}, body: 'internal' })
+      codec.encodeError.mockRejectedValueOnce(encodingError)
 
-      const result = await handler.handle(makeRequest(), OPTIONS)
-
-      expect(result).toEqual({
-        matched: true,
-        response: { status: 500, headers: {}, body: 'internal' },
-      })
-      expect(codec.encodeError).toHaveBeenCalledTimes(2)
-      expect(codec.encodeError).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          code: 'INTERNAL_SERVER_ERROR',
-          data: undefined,
-          cause: encodingError,
-        }),
-        expect.anything(),
-        ['ping'],
-        OPTIONS,
-      )
+      await expect(handler.handle(makeRequest(), OPTIONS)).rejects.toBe(encodingError)
+      expect(codec.encodeError).toHaveBeenCalledTimes(1)
     })
   })
 
