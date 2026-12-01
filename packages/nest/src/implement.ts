@@ -21,6 +21,7 @@ import {
 } from '@nestjs/common'
 import { HttpAdapterHost } from '@nestjs/core'
 import type { NodeRequest, NodeResponse } from '@nestjs/platform-node'
+import { Router } from '@openapi-spec/router'
 import type { AnyProcedureContract, RouterContract } from '@orpc/contract'
 import { getPathMeta, ProcedureContract } from '@orpc/contract'
 import { DEFAULT_OPENAPI_METHOD, getDynamicPathParams, getOpenAPIMeta } from '@orpc/openapi'
@@ -531,6 +532,10 @@ function toORPCOpenAPIParams(
 }
 
 function toNestPattern(path: `/${string}`): `/${string}` {
+  // throws for a path the OpenAPI handler rejects too
+  const router = new Router<undefined>()
+  router.add('GET', path, undefined)
+
   const params = getDynamicPathParams(path)
 
   if (!params?.length) {
@@ -543,16 +548,17 @@ function toNestPattern(path: `/${string}`): `/${string}` {
     const param = params[i]!
     const next = path[param.startIndex + param.segment.length]
 
-    if (param.allowsSlash) {
-      // NestJS platforms route a wildcard only as a whole segment
-      if (path[param.startIndex - 1] !== '/' || (next !== undefined && next !== '/')) {
-        throw new TypeError(
-          `NestJS can't route the OpenAPI path "${path}": a catch-all param ({+name}) must fill its whole segment.`,
-        )
-      }
+    if (
+      param.allowsSlash &&
+      (path[param.startIndex - 1] !== '/' || (next !== undefined && next !== '/'))
+    ) {
+      throw new TypeError(
+        `NestJS can't route the OpenAPI path "${path}": a catch-all param ({+name}) must fill its whole segment.`,
+      )
     }
+
     // NestJS platforms read a letter, digit or `:` right after a param as part of its name
-    else if (next !== undefined && next !== '/' && next !== '.' && next !== '-') {
+    if (!param.allowsSlash && next !== undefined && next !== '/' && next !== '.' && next !== '-') {
       throw new TypeError(
         `NestJS can't route the OpenAPI path "${path}": a param must be followed by "/", "." or "-", or end the path.`,
       )

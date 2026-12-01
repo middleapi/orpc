@@ -64,44 +64,37 @@ describe('requirements', () => {
     }).toThrow(/openapi\.path/)
   })
 
-  it('should throw if a param is followed by text NestJS reads as part of its name', () => {
-    for (const path of ['/files/{name}json', '/apps/{id}:publish', '/p/{a}{b}'] as const) {
-      const contract = oc.meta(openapi({ method: 'GET', path }))
+  const followed = 'a param must be followed by "/", "." or "-", or end the path.'
+  const wholeSegment = 'a catch-all param ({+name}) must fill its whole segment.'
 
-      expect(() => {
-        @Controller()
-        class ImplController {
-          @Implement(contract)
-          procedure() {
-            return implement(contract).handler(() => {})
-          }
+  it.each([
+    ['/files/{name}json', `NestJS can't route the OpenAPI path "/files/{name}json": ${followed}`],
+    ['/apps/{id}:publish', `NestJS can't route the OpenAPI path "/apps/{id}:publish": ${followed}`],
+    ['/files/x{+path}', `NestJS can't route the OpenAPI path "/files/x{+path}": ${wholeSegment}`],
+    [
+      '/files/{+path}.json',
+      `NestJS can't route the OpenAPI path "/files/{+path}.json": ${wholeSegment}`,
+    ],
+    [
+      '/p/{name}-{version}.zip',
+      'OpenAPI path "/p/{name}-{version}.zip" has more than one param in a segment',
+    ],
+    ['/{+a}/x/{+b}', 'OpenAPI path "/{+a}/x/{+b}" has more than one catch-all param'],
+    ['/x/{a.b}', 'OpenAPI path "/x/{a.b}" has an unsupported param name'],
+  ] as const)('should throw for %s, which NestJS cannot route', (path, message) => {
+    const contract = oc.meta(openapi({ method: 'GET', path }))
+
+    expect(() => {
+      @Controller()
+      class ImplController {
+        @Implement(contract)
+        procedure() {
+          return implement(contract).handler(() => {})
         }
+      }
 
-        void ImplController
-      }).toThrow(
-        `NestJS can't route the OpenAPI path "${path}": a param must be followed by "/", "." or "-", or end the path.`,
-      )
-    }
-  })
-
-  it('should throw if a catch-all param has text around it in its segment', () => {
-    for (const path of ['/files/x{+path}', '/files/{+path}.json'] as const) {
-      const contract = oc.meta(openapi({ method: 'GET', path }))
-
-      expect(() => {
-        @Controller()
-        class ImplController {
-          @Implement(contract)
-          procedure() {
-            return implement(contract).handler(() => {})
-          }
-        }
-
-        void ImplController
-      }).toThrow(
-        `NestJS can't route the OpenAPI path "${path}": a catch-all param ({+name}) must fill its whole segment.`,
-      )
-    }
+      void ImplController
+    }).toThrow(message)
   })
 
   it('should throw if @Implement uses the QUERY HTTP method when QueryMethod is not available (NestJS < 11.2)', async () => {
