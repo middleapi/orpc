@@ -6,68 +6,50 @@ export function isBodylessMethod(method: string): boolean {
   return method === 'GET' || method === 'HEAD'
 }
 
-const PARAMETER_NAME_REGEX = /^[\w-]+$/
+const PARAMETER_REGEX = /\{(\+?)([\w-]+)\}/g
+
+export interface DynamicPathParam {
+  /** The param's own text, as in `{id}` for `/apps/{id}:publish`. */
+  segment: string
+  startIndex: number
+  parameterName: string
+  allowsSlash: boolean
+}
 
 /**
- * Dynamic parameters are always returned in path order.
+ * The `{name}` and `{+name}` params of a path, in path order.
  */
-export function getDynamicPathParams(path: `/${string}`):
-  | {
-      segment: string
-      startIndex: number
-      parameterName: string
-      allowsSlash: boolean
-    }[]
-  | undefined {
-  if (!path.includes('{')) {
-    return undefined
-  }
+export function getDynamicPathParams(path: `/${string}`): DynamicPathParam[] | undefined {
+  let params: DynamicPathParam[] | undefined
 
-  const len = path.length
-  let params:
-    | {
-        segment: string
-        startIndex: number
-        parameterName: string
-        allowsSlash: boolean
-      }[]
-    | undefined
-
-  let index = 1
-
-  while (index < len) {
-    const segmentStart = index
-    const slashPos = path.indexOf('/', index)
-    const segmentEnd = slashPos === -1 ? len : slashPos
-
-    if (
-      segmentEnd > segmentStart &&
-      path.charCodeAt(segmentStart) === 123 &&
-      path.charCodeAt(segmentEnd - 1) === 125
-    ) {
-      let parameterStart = segmentStart + 1
-      let allowsSlash = false
-
-      const operator = path.charCodeAt(parameterStart)
-      if (operator === 43) {
-        allowsSlash = true
-        parameterStart++
-      }
-
-      const parameterName = path.slice(parameterStart, segmentEnd - 1)
-      if (PARAMETER_NAME_REGEX.test(parameterName)) {
-        params ??= []
-        params.push({
-          segment: path.slice(segmentStart, segmentEnd),
-          startIndex: segmentStart,
-          parameterName,
-          allowsSlash,
-        })
-      }
-    }
-
-    index = segmentEnd + 1
+  for (const match of path.matchAll(PARAMETER_REGEX)) {
+    params ??= []
+    params.push({
+      segment: match[0],
+      startIndex: match.index,
+      parameterName: match[2]!,
+      allowsSlash: match[1] === '+',
+    })
   }
 
   return params
+}
+
+/**
+ * Replaces each of `params` in `path` with what `fill` returns for it.
+ */
+export function fillDynamicPathParams(
+  path: `/${string}`,
+  params: DynamicPathParam[],
+  fill: (param: DynamicPathParam) => string,
+): `/${string}` {
+  let filled = ''
+  let index = 0
+
+  for (const param of params) {
+    filled += path.slice(index, param.startIndex) + fill(param)
+    index = param.startIndex + param.segment.length
+  }
+
+  return `${filled}${path.slice(index)}` as `/${string}`
 }

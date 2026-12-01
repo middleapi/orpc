@@ -605,6 +605,11 @@ describe('openAPIGenerator basic & options', () => {
       paths: ['/users/{id}', '/users/{name}'] as const,
       message: 'GET /users/{name} is already documented by the procedure at first',
     },
+    {
+      name: 'params with text around them that differ only by name',
+      paths: ['/files/{id}.json', '/files/{name}.json'] as const,
+      message: 'GET /files/{name}.json is already documented by the procedure at first',
+    },
   ])('reports a collision instead of overwriting for $name', async ({ paths, message }) => {
     const input = z.object({ id: z.string(), p: z.string(), name: z.string() })
     const result = generator.generate({
@@ -614,6 +619,44 @@ describe('openAPIGenerator basic & options', () => {
 
     await expect(result).rejects.toThrow('(1 error)')
     await expect(result).rejects.toThrow(`Procedure at second: ${message}`)
+  })
+
+  it('documents params with literal text around them in a segment as path parameters', async () => {
+    const doc = await generator.generate({
+      publish: oc
+        .meta(openapi({ method: 'POST', path: '/apps/{id}:publish' }))
+        .input(z.object({ id: z.string() })),
+    })
+
+    expect(doc.paths?.['/apps/{id}:publish']?.post?.parameters).toEqual([
+      expect.objectContaining({ name: 'id', in: 'path', required: true }),
+    ])
+  })
+
+  it('reports paths the router rejects', async () => {
+    const result = generator.generate({
+      split: oc.meta(openapi({ path: '/p/{name}-{version}.zip' })),
+      lazy: oc.meta(openapi({ prefix: '/{a}{b}' })).router({
+        ping: oc.meta(openapi({ path: '/ping' })),
+      }),
+      catchAlls: oc.meta(openapi({ path: '/{+a}/{+b}' })),
+      badName: oc.meta(openapi({ path: '/x/{a.b}' })),
+    })
+
+    await expect(result).rejects.toThrow('(4 errors)')
+    await expect(result).rejects.toThrow(
+      'Procedure at split: OpenAPI path "/p/{name}-{version}.zip" has more than one param in a segment. Use one per segment.\n' +
+        "  The OpenAPI handler can't route it.",
+    )
+    await expect(result).rejects.toThrow(
+      'Procedure at lazy.ping: OpenAPI path "/{a}{b}/ping" has more than one param in a segment',
+    )
+    await expect(result).rejects.toThrow(
+      'Procedure at catchAlls: OpenAPI path "/{+a}/{+b}" has more than one catch-all param ({+name}). Use one per path.',
+    )
+    await expect(result).rejects.toThrow(
+      'Procedure at badName: OpenAPI path "/x/{a.b}" has an unsupported param name.',
+    )
   })
 
   it('does not report collisions for filtered-out procedures', async () => {

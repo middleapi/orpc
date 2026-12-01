@@ -712,6 +712,38 @@ describe('openAPILinkCodec', () => {
         expect(request.url).toBe('/api/items/a%2Fb/docs/v1/read%20me')
       })
 
+      it('fills params with literal text around them in a segment', async () => {
+        const codec = new OpenAPILinkCodec(
+          {
+            publish: oc.meta(openapi({ path: '/apps/{id}:publish' })),
+            download: oc.meta(
+              openapi({ path: '/v{version}/{name}.zip', inputStructure: 'detailed' }),
+            ),
+            file: oc.meta(openapi({ path: '/files/x{+path}.json' })),
+          },
+          { url: '/api', serializer },
+        )
+
+        const publish = await codec.encodeInput({ id: 'a:b', draft: true }, ['publish'], {
+          context: {},
+        })
+
+        expect(publish.url).toBe('/api/apps/a%3Ab:publish')
+        expect(publish.body).toEqual({ draft: true })
+
+        const download = await codec.encodeInput(
+          { params: { version: '2', name: 'a-b' } },
+          ['download'],
+          { context: {} },
+        )
+
+        expect(download.url).toBe('/api/v2/a-b.zip')
+
+        const file = await codec.encodeInput({ path: 'a b/c' }, ['file'], { context: {} })
+
+        expect(file.url).toBe('/api/files/xa%20b/c.json')
+      })
+
       it('treats scalar values as primitive for array/object params', async () => {
         const codec = new OpenAPILinkCodec(
           {
@@ -806,7 +838,7 @@ describe('openAPILinkCodec', () => {
           await expect(
             codec.encodeInput({ ...valid, id }, ['item'], { context: {} }),
           ).rejects.toThrow(
-            'Path param "id" cannot contain "." or ".." segments in call to procedure (item).',
+            'Path params cannot form "." or ".." segments in call to procedure (item).',
           )
         }
 
@@ -814,27 +846,26 @@ describe('openAPILinkCodec', () => {
           await expect(
             codec.encodeInput({ ...valid, ids }, ['item'], { context: {} }),
           ).rejects.toThrow(
-            'Path param "ids" cannot contain "." or ".." segments in call to procedure (item).',
+            'Path params cannot form "." or ".." segments in call to procedure (item).',
           )
         }
 
-        for (const rest of [
-          '.',
-          '..',
-          './a',
-          '../a',
-          'a/.',
-          'a/..',
-          'a/./b',
-          'a/../../admin',
-          '/../a',
-        ]) {
+        for (const rest of ['.', '..', './a', '../a', 'a/.', 'a/..', 'a/./b', 'a/../../admin']) {
           await expect(
             codec.encodeInput({ ...valid, rest }, ['item'], { context: {} }),
           ).rejects.toThrow(
-            'Path param "rest" cannot contain "." or ".." segments in call to procedure (item).',
+            'Path params cannot form "." or ".." segments in call to procedure (item).',
           )
         }
+
+        const dotted = new OpenAPILinkCodec(
+          { item: oc.meta(openapi({ path: '/x/.{name}' })) },
+          { url: '/api', serializer },
+        )
+
+        await expect(dotted.encodeInput({ name: '.' }, ['item'], { context: {} })).rejects.toThrow(
+          'Path params cannot form "." or ".." segments in call to procedure (item).',
+        )
       })
 
       it('allows path params that only contain dots within a segment', async () => {
@@ -845,6 +876,7 @@ describe('openAPILinkCodec', () => {
                 path: '/items/{id}/{+rest}',
               }),
             ),
+            file: oc.meta(openapi({ path: '/files/{name}.json' })),
           },
           { url: '/api', serializer },
         )
@@ -856,6 +888,14 @@ describe('openAPILinkCodec', () => {
         )
 
         expect(request.url).toBe('/api/items/.../.well-known/a..b/v1.2/.../%252e%252e')
+
+        expect(
+          (await codec.encodeInput({ id: 'a', rest: '/../a' }, ['item'], { context: {} })).url,
+        ).toBe('/api/items/a/%2F../a')
+
+        expect((await codec.encodeInput({ name: '.' }, ['file'], { context: {} })).url).toBe(
+          '/api/files/..json',
+        )
       })
 
       it('encodes a leading slash in catch-all path params so the url is never protocol-relative', async () => {

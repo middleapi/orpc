@@ -44,7 +44,7 @@
     "prepack": "tsdown"
   },
   "dependencies": {
-    "@openapi-spec/types": "~0.8.0",
+    "@openapi-spec/types": "~0.11.0",
     "@orpc/client": "workspace:*",
     "@orpc/contract": "workspace:*",
     "@orpc/server": "workspace:*",

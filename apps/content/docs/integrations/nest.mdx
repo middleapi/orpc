@@ -46,6 +46,10 @@ const contract = populateRouterContractOpenAPIPaths({
 })
 ```
 
+:::info
+NestJS matches paths with its platform's router. A param with literal text after it works only when that text starts with `.` or `-`, and a catch-all param must fill its whole segment. `/files/{name}.json` works, while `/apps/{id}:publish`, `/files/{name}json` and `/files/x{+path}.json` throw.
+:::
+
 ## Implement Your Contract
 
 To implement your contract in NestJS, use the `@Implement` decorator and the `implement` function. The `@Implement` very similar to NestJS built-in HTTP method decorators (e.g., `@Get`, `@Post`) and can be used to implement either a single procedure contract or an [router contract](/docs/contract/router) or combine with other NestJS decorators.

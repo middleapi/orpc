@@ -43,17 +43,34 @@ describe('getDynamicPathParams', () => {
     ])
   })
 
-  it('treat params are embedded within static segments as static', () => {
-    expect(getDynamicPathParams('/orgs/{name}fix')).toEqual(undefined)
-    expect(getDynamicPathParams('/orgs/{name}fix/post')).toEqual(undefined)
-    expect(getDynamicPathParams('/orgs/fix{name}')).toEqual(undefined)
-    expect(getDynamicPathParams('/orgs/fix{name}/post')).toEqual(undefined)
-
-    expect(getDynamicPathParams('/orgs/{name}fix/{name}')).toEqual([
-      { segment: '{name}', parameterName: 'name', startIndex: 16, allowsSlash: false },
+  it('reads params with literal text around them in a segment', () => {
+    expect(getDynamicPathParams('/files/{name}.json')).toEqual([
+      { segment: '{name}', parameterName: 'name', startIndex: 7, allowsSlash: false },
     ])
-    expect(getDynamicPathParams('/orgs/fix{name}/{name}')).toEqual([
-      { segment: '{name}', parameterName: 'name', startIndex: 16, allowsSlash: false },
+    expect(getDynamicPathParams('/apps/{id}:publish/{+rest}')).toEqual([
+      { segment: '{id}', parameterName: 'id', startIndex: 6, allowsSlash: false },
+      { segment: '{+rest}', parameterName: 'rest', startIndex: 19, allowsSlash: true },
+    ])
+    expect(getDynamicPathParams('/v{version}/{x}.{a.b}')).toEqual([
+      { segment: '{version}', parameterName: 'version', startIndex: 2, allowsSlash: false },
+      { segment: '{x}', parameterName: 'x', startIndex: 12, allowsSlash: false },
+    ])
+    expect(getDynamicPathParams('/files/x{+path}.json')).toEqual([
+      { segment: '{+path}', parameterName: 'path', startIndex: 8, allowsSlash: true },
+    ])
+    expect(getDynamicPathParams('/orgs/{{name}}')).toEqual([
+      { segment: '{name}', parameterName: 'name', startIndex: 7, allowsSlash: false },
+    ])
+  })
+
+  it('reads every param in a segment', () => {
+    expect(getDynamicPathParams('/p/{name}-{version}.zip')).toEqual([
+      { segment: '{name}', parameterName: 'name', startIndex: 3, allowsSlash: false },
+      { segment: '{version}', parameterName: 'version', startIndex: 10, allowsSlash: false },
+    ])
+    expect(getDynamicPathParams('/p/{+a}{b}')).toEqual([
+      { segment: '{+a}', parameterName: 'a', startIndex: 3, allowsSlash: true },
+      { segment: '{b}', parameterName: 'b', startIndex: 7, allowsSlash: false },
     ])
   })
 
@@ -95,7 +112,6 @@ describe('getDynamicPathParams', () => {
   it('treat malformed braces as static', () => {
     expect(getDynamicPathParams('/orgs/{name')).toEqual(undefined)
     expect(getDynamicPathParams('/orgs/name}')).toEqual(undefined)
-    expect(getDynamicPathParams('/orgs/{{name}}')).toEqual(undefined)
 
     expect(getDynamicPathParams('/orgs/{name/{id}')).toEqual([
       { segment: '{id}', parameterName: 'id', startIndex: 12, allowsSlash: false },

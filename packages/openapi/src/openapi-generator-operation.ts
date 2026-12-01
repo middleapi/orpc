@@ -34,10 +34,8 @@ import {
 import type { OpenAPIMeta } from './meta'
 import type { OpenAPIComponentRegistry } from './openapi-generator-components'
 import type { OpenAPIV3_2 } from './types'
-import type { getDynamicPathParams } from './utils'
-import { isBodylessMethod } from './utils'
-
-export type DynamicPathParam = NonNullable<ReturnType<typeof getDynamicPathParams>>[number]
+import type { DynamicPathParam } from './utils'
+import { fillDynamicPathParams, isBodylessMethod } from './utils'
 
 export class OpenAPIGeneratorError extends TypeError {}
 
@@ -79,18 +77,7 @@ export function toOpenAPIPath(
     return path
   }
 
-  let normalized = ''
-  let currentIndex = 0
-
-  for (const param of dynamicPathParams) {
-    normalized += path.slice(currentIndex, param.startIndex)
-    normalized += `{${param.parameterName}}`
-    currentIndex = param.startIndex + param.segment.length
-  }
-
-  normalized += path.slice(currentIndex)
-
-  return normalized as `/${string}`
+  return fillDynamicPathParams(path, dynamicPathParams, (param) => `{${param.parameterName}}`)
 }
 
 /**
