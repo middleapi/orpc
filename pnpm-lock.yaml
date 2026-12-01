@@ -778,9 +778,6 @@ importers:
 
   packages/nest:
     dependencies:
-      '@openapi-spec/router':
-        specifier: ~0.11.0
-        version: 0.11.0
       '@orpc/contract':
         specifier: workspace:*
         version: link:../contract

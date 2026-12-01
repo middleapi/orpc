@@ -47,7 +47,7 @@ const contract = populateRouterContractOpenAPIPaths({
 ```
 
 :::info
-NestJS matches paths with its platform's router, so on top of the [path parameter](/docs/openapi/routing#path-parameters) rules, a param with literal text after it works only when that text starts with `.` or `-`, and a catch-all param must fill its whole segment. `/files/{name}.json` works, while `/apps/{id}:publish`, `/files/{name}json` and `/files/x{+path}.json` throw.
+NestJS matches paths with its platform's router. A param with literal text after it works only when that text starts with `.` or `-`, and a catch-all param must fill its whole segment. `/files/{name}.json` works, while `/apps/{id}:publish`, `/files/{name}json` and `/files/x{+path}.json` throw.
 :::
 
 ## Implement Your Contract

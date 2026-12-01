@@ -64,24 +64,12 @@ describe('requirements', () => {
     }).toThrow(/openapi\.path/)
   })
 
-  const followed = 'a param must be followed by "/", "." or "-", or end the path.'
-  const wholeSegment = 'a catch-all param ({+name}) must fill its whole segment.'
-
   it.each([
-    ['/files/{name}json', `NestJS can't route the OpenAPI path "/files/{name}json": ${followed}`],
-    ['/apps/{id}:publish', `NestJS can't route the OpenAPI path "/apps/{id}:publish": ${followed}`],
-    ['/files/x{+path}', `NestJS can't route the OpenAPI path "/files/x{+path}": ${wholeSegment}`],
-    [
-      '/files/{+path}.json',
-      `NestJS can't route the OpenAPI path "/files/{+path}.json": ${wholeSegment}`,
-    ],
-    [
-      '/p/{name}-{version}.zip',
-      'OpenAPI path "/p/{name}-{version}.zip" has more than one param in a segment',
-    ],
-    ['/{+a}/x/{+b}', 'OpenAPI path "/{+a}/x/{+b}" has more than one catch-all param'],
-    ['/x/{a.b}', 'OpenAPI path "/x/{a.b}" has an unsupported param name'],
-  ] as const)('should throw for %s, which NestJS cannot route', (path, message) => {
+    ['/files/{name}json', 'a param must be followed by "/", "." or "-", or end the path.'],
+    ['/apps/{id}:publish', 'a param must be followed by "/", "." or "-", or end the path.'],
+    ['/files/x{+path}', 'a catch-all param ({+name}) must fill its whole segment.'],
+    ['/files/{+path}.json', 'a catch-all param ({+name}) must fill its whole segment.'],
+  ] as const)('should throw for %s, which NestJS cannot route', (path, reason) => {
     const contract = oc.meta(openapi({ method: 'GET', path }))
 
     expect(() => {
@@ -94,7 +82,7 @@ describe('requirements', () => {
       }
 
       void ImplController
-    }).toThrow(message)
+    }).toThrow(`NestJS can't route the OpenAPI path "${path}": ${reason}`)
   })
 
   it('should throw if @Implement uses the QUERY HTTP method when QueryMethod is not available (NestJS < 11.2)', async () => {

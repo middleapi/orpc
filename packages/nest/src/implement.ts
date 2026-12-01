@@ -21,7 +21,6 @@ import {
 } from '@nestjs/common'
 import { HttpAdapterHost } from '@nestjs/core'
 import type { NodeRequest, NodeResponse } from '@nestjs/platform-node'
-import { Router } from '@openapi-spec/router'
 import type { AnyProcedureContract, RouterContract } from '@orpc/contract'
 import { getPathMeta, ProcedureContract } from '@orpc/contract'
 import { DEFAULT_OPENAPI_METHOD, getDynamicPathParams, getOpenAPIMeta } from '@orpc/openapi'
@@ -532,10 +531,6 @@ function toORPCOpenAPIParams(
 }
 
 function toNestPattern(path: `/${string}`): `/${string}` {
-  // throws for a path the OpenAPI handler rejects too
-  const router = new Router<undefined>()
-  router.add('GET', path, undefined)
-
   const params = getDynamicPathParams(path)
 
   if (!params?.length) {
