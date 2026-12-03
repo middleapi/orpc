@@ -1,7 +1,18 @@
 import { ORPCError } from '@orpc/client'
 import { Cause, Effect, Exit } from 'effect'
 
-import { catchORPCError, catchORPCErrorCode, catchORPCErrorCodes } from './error'
+import {
+  catchDefinedORPCErrorCode,
+  catchDefinedORPCErrorCodes,
+  catchORPCError,
+  catchORPCErrorCode,
+  catchORPCErrorCodes,
+} from './error'
+
+function defined<T extends ORPCError<any, any>>(error: T): T {
+  ;(error as any).defined = true
+  return error
+}
 
 describe('catchORPCError', () => {
   it('catches any ORPCError failure (data-last)', async () => {
@@ -226,6 +237,101 @@ describe('catchORPCErrorCodes', () => {
     const error = new ORPCError('toString')
     const exit = await Effect.runPromiseExit(
       catchORPCErrorCodes(Effect.fail(error), {} as any) as Effect.Effect<unknown, unknown>,
+    )
+
+    expect(exit).toEqual(Exit.fail(error))
+  })
+})
+
+describe('catchDefinedORPCErrorCode', () => {
+  it('catches defined ORPCError failures with a matching code (data-last)', async () => {
+    const handled = Effect.fail(defined(new ORPCError('NOT_FOUND', { data: 'data' }))).pipe(
+      catchDefinedORPCErrorCode('NOT_FOUND', (error) => Effect.succeed(`caught:${error.data}`)),
+    )
+
+    await expect(Effect.runPromise(handled)).resolves.toEqual('caught:data')
+  })
+
+  it('catches defined ORPCError failures with a matching code (data-first)', async () => {
+    const handled = catchDefinedORPCErrorCode(
+      Effect.fail(defined(new ORPCError('CONFLICT', { data: 'data' }))),
+      'CONFLICT',
+      (error) => Effect.succeed(`caught:${error.data}`),
+    )
+
+    await expect(Effect.runPromise(handled)).resolves.toEqual('caught:data')
+  })
+
+  it('does not catch undefined ORPCError failures with a matching code', async () => {
+    const error = new ORPCError('NOT_FOUND')
+    const handler = vi.fn(() => Effect.succeed('caught'))
+
+    const exit = await Effect.runPromiseExit(
+      catchDefinedORPCErrorCode(Effect.fail(error), 'NOT_FOUND', handler),
+    )
+
+    expect(exit).toEqual(Exit.fail(error))
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('does not catch defined ORPCError failures with a different code', async () => {
+    const error = defined(new ORPCError('CONFLICT')) as
+      | ORPCError<'CONFLICT', undefined>
+      | ORPCError<'NOT_FOUND', undefined>
+    const handler = vi.fn(() => Effect.succeed('caught'))
+
+    const exit = await Effect.runPromiseExit(
+      catchDefinedORPCErrorCode(Effect.fail(error), 'NOT_FOUND', handler),
+    )
+
+    expect(exit).toEqual(Exit.fail(error))
+    expect(handler).not.toHaveBeenCalled()
+  })
+})
+
+describe('catchDefinedORPCErrorCodes', () => {
+  it('catches defined ORPCError failures with the matching handler (data-last)', async () => {
+    const conflictHandler = vi.fn(() => Effect.succeed('caught:conflict'))
+    const error = defined(new ORPCError('NOT_FOUND', { data: 'data' })) as
+      | ORPCError<'NOT_FOUND', string>
+      | ORPCError<'CONFLICT', undefined>
+
+    const handled = Effect.fail(error).pipe(
+      catchDefinedORPCErrorCodes({
+        NOT_FOUND: (error) => Effect.succeed(`caught:${error.data}`),
+        CONFLICT: conflictHandler,
+      }),
+    )
+
+    await expect(Effect.runPromise(handled)).resolves.toEqual('caught:data')
+    expect(conflictHandler).not.toHaveBeenCalled()
+  })
+
+  it('catches defined ORPCError failures with the matching handler (data-first)', async () => {
+    const handled = catchDefinedORPCErrorCodes(
+      Effect.fail(defined(new ORPCError('CONFLICT', { data: 'data' }))),
+      { CONFLICT: (error) => Effect.succeed(`caught:${error.data}`) },
+    )
+
+    await expect(Effect.runPromise(handled)).resolves.toEqual('caught:data')
+  })
+
+  it('does not catch undefined ORPCError failures with a matching handler', async () => {
+    const error = new ORPCError('NOT_FOUND')
+    const handler = vi.fn(() => Effect.succeed('caught'))
+
+    const exit = await Effect.runPromiseExit(
+      catchDefinedORPCErrorCodes(Effect.fail(error), { NOT_FOUND: handler }),
+    )
+
+    expect(exit).toEqual(Exit.fail(error))
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('does not resolve error codes through Object.prototype', async () => {
+    const error = defined(new ORPCError('toString'))
+    const exit = await Effect.runPromiseExit(
+      catchDefinedORPCErrorCodes(Effect.fail(error), {} as any) as Effect.Effect<unknown, unknown>,
     )
 
     expect(exit).toEqual(Exit.fail(error))
