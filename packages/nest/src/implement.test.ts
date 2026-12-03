@@ -2414,7 +2414,7 @@ describe('oRPCExceptionFilter', () => {
     .input(z.object({ value: z.string() }))
 
   const handler = vi.fn(() => 'ok')
-  const canActivate = vi.fn((): boolean => true)
+  const canActivate = vi.fn((_ctx: ExecutionContext): boolean => true)
   const loggerError = vi.spyOn(Logger.prototype, 'error')
 
   beforeEach(() => {
@@ -2426,8 +2426,8 @@ describe('oRPCExceptionFilter', () => {
   })
 
   class TestGuard implements CanActivate {
-    canActivate() {
-      return canActivate()
+    canActivate(ctx: ExecutionContext) {
+      return canActivate(ctx)
     }
   }
 
@@ -2509,6 +2509,57 @@ describe('oRPCExceptionFilter', () => {
 
       expect(res.statusCode).toEqual(418)
       expect(res.body).toEqual({ defined: false, code: 'I_AM_A_TEAPOT', message: 'teapot' })
+
+      canActivate.mockImplementationOnce(() => {
+        throw new HttpException('unnamed', 599)
+      })
+
+      const res2 = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res2.statusCode).toEqual(599)
+      expect(res2.body).toEqual({ defined: false, code: '599', message: 'unnamed' })
+    })
+
+    it('encodes an http-errors error', async () => {
+      const error = Object.assign(new Error('too large'), {
+        status: 413,
+        statusCode: 413,
+        expose: true,
+      })
+      canActivate.mockImplementationOnce(() => {
+        throw error
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(413)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'too large',
+      })
+      expect(loggerError).toHaveBeenCalledWith(error)
+    })
+
+    it('leaves the response to NestJS once headers are sent', async () => {
+      canActivate.mockImplementationOnce((ctx) => {
+        const response = ctx.switchToHttp().getResponse()
+        const raw = response.raw ?? response
+        raw.writeHead(200, { 'content-type': 'text/plain' })
+        raw.write('partial')
+        throw new Error('late')
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(200)
+      expect(res.text).toEqual('partial')
     })
 
     it('logs and hides unknown errors', async () => {
@@ -2595,6 +2646,27 @@ describe('oRPCExceptionFilter', () => {
       type: 'CUSTOM_UNAUTHORIZED',
       detail: 'Custom Unauthorized',
     })
+
+    await app.close()
+  })
+
+  it('sends a non-object error body', async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ImplController],
+      imports: [ORPCModule.forRoot({ errorResponseBodyEncoder: (error) => error.message })],
+      providers: [{ provide: APP_FILTER, useClass: ORPCExceptionFilter }],
+    }).compile()
+
+    const app = moduleRef.createNestApplication()
+    await app.init()
+
+    canActivate.mockReturnValueOnce(false)
+    const res = await supertest(app.getHttpServer())
+      .post('/exception-filter')
+      .send({ value: 'test' })
+
+    expect(res.statusCode).toEqual(403)
+    expect(res.body).toEqual('Forbidden resource')
 
     await app.close()
   })
