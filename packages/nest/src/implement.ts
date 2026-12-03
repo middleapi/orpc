@@ -361,6 +361,7 @@ export class ORPCHttpException extends HttpException {}
  * @remarks
  * Register it globally, because body parsing fails before routing.
  * It also changes error responses from non-oRPC controllers.
+ * Exceptions from other transports, like microservices, are left to NestJS.
  *
  * @see {@link https://orpc.dev/docs/integrations/nest#exception-filter | Implement oRPC contract with NestJS - Exception Filter}
  */
@@ -377,7 +378,12 @@ export class ORPCExceptionFilter extends BaseExceptionFilter {
   }
 
   override catch(exception: unknown, host: ArgumentsHost): void {
-    if (host.getType() !== 'http' || exception instanceof ORPCHttpException) {
+    // returning nothing leaves other transports, like microservices, to their own handler
+    if (host.getType() !== 'http') {
+      return
+    }
+
+    if (exception instanceof ORPCHttpException) {
       return super.catch(exception, host)
     }
 

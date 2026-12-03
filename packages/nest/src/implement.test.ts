@@ -2706,6 +2706,13 @@ describe('oRPCExceptionFilter', () => {
     await app.close()
   })
 
+  it('leaves non-HTTP hosts to their own handler', () => {
+    const filter = new ORPCExceptionFilter(undefined)
+    const host = { getType: () => 'rpc' } as ArgumentsHost
+
+    expect(filter.catch(new Error('rpc'), host)).toBeUndefined()
+  })
+
   it('works without ORPCModule', async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [ImplController],
