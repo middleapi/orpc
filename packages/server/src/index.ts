@@ -26,6 +26,7 @@ export type {
   InferRouterFinalContexts as InferRouterCurrentContexts,
 } from './router'
 export * from './router-client'
+export * from './router-from-client'
 export {
   getRouter,
   resolveContractedProcedure,

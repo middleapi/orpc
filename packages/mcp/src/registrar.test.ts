@@ -4,7 +4,7 @@ import { asyncIteratorObject, oc, type } from '@orpc/contract'
 import type { JsonSchemaConverter } from '@orpc/json-schema'
 import { SmartCoercionHandlerPlugin } from '@orpc/json-schema'
 import { openapi, OpenAPISerializer } from '@orpc/openapi'
-import { implement, os } from '@orpc/server'
+import { createRouterClient, createRouterFromClient, implement, os } from '@orpc/server'
 import type { ResponseHeadersHandlerPluginContext } from '@orpc/server/plugins'
 import { ResponseHeadersHandlerPlugin } from '@orpc/server/plugins'
 import { promiseWithResolvers } from '@orpc/shared'
@@ -1292,6 +1292,30 @@ describe('mcpRegistrar', () => {
       await expect(new McpRegistrar(implemented).register(server)).rejects.toThrow(
         '[Contract-First] Missing or invalid implementation for procedure at path: "planet.find".',
       )
+    })
+
+    it('registers routers created from a client', async () => {
+      const remote = implement(contract)
+      const router = createRouterFromClient(
+        contract,
+        createRouterClient(
+          remote.router({
+            planet: {
+              find: remote.planet.find.handler(({ input }) => ({ id: input.id, name: 'Earth' })),
+            },
+          }),
+        ),
+      )
+
+      const client = await createTestClient(new McpRegistrar(router))
+
+      const { tools } = await client.listTools()
+      expect(tools).toEqual([
+        expect.objectContaining({ name: 'planet_find', title: 'Find a planet' }),
+      ])
+
+      const result = await client.callTool({ name: 'planet_find', arguments: { id: 1 } })
+      expect(result.structuredContent).toEqual({ id: 1, name: 'Earth' })
     })
   })
 
