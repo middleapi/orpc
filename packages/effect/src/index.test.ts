@@ -6,6 +6,8 @@ it('exports', async () => {
     catchORPCError: expect.any(Function),
     catchORPCErrorCode: expect.any(Function),
     catchORPCErrorCodes: expect.any(Function),
+    catchDefinedORPCErrorCode: expect.any(Function),
+    catchDefinedORPCErrorCodes: expect.any(Function),
     createEffectClient: expect.any(Function),
   })
 })
