@@ -1062,14 +1062,16 @@ describe('openAPIGenerator operation builders', () => {
       expect(operation.responses?.['200']).toEqual({
         description: 'OK',
         content: {
-          'application/json': { schema: { type: 'object' } },
-          'image/png': {
+          'application/json': {
             schema: {
               anyOf: [
-                { type: 'string', contentMediaType: 'image/png', contentEncoding: 'binary' },
                 { type: 'string', contentMediaType: 'image/png', contentEncoding: 'base64' },
+                { type: 'object' },
               ],
             },
+          },
+          'image/png': {
+            schema: { type: 'string', contentMediaType: 'image/png', contentEncoding: 'binary' },
           },
           '*/*': { schema: { type: 'string', contentEncoding: 'binary' } },
         },

@@ -40,11 +40,16 @@ it('isJsonPrimitiveSchema', () => {
 
 it('isJsonFileSchema', () => {
   expect(isJsonFileSchema({ type: 'string', contentMediaType: 'image/png' })).toBe(true)
-  expect(isJsonFileSchema({ type: 'string', format: 'binary' })).toBe(true)
+  expect(
+    isJsonFileSchema({ type: 'string', contentMediaType: 'image/png', contentEncoding: 'binary' }),
+  ).toBe(true)
   expect(isJsonFileSchema({ type: 'string', format: 'binary' })).toBe(true)
   expect(isJsonFileSchema({ type: 'string', contentEncoding: 'binary' })).toBe(true)
 
   expect(isJsonFileSchema({ type: 'string' })).toBe(false)
+  expect(
+    isJsonFileSchema({ type: 'string', contentMediaType: 'image/png', contentEncoding: 'base64' }),
+  ).toBe(false)
   expect(isJsonFileSchema({ type: 'object', contentMediaType: 'image/png' })).toBe(false)
   expect(isJsonFileSchema({ type: 'object', format: 'binary' })).toBe(false)
   expect(isJsonFileSchema({ type: 'object', contentEncoding: 'binary' })).toBe(false)
