@@ -209,13 +209,13 @@ export const catchORPCErrorCodes: {
  * @see {@link https://orpc.dev/docs/integrations/effect#catching-orpcerrors | Effect Integration - Catching ORPCErrors}
  */
 export const catchDefinedORPCErrorCode: {
-  <const TCode extends ORPCErrorCodeOf<DefinedORPCErrorsOf<E>>, E, A2, E2, R2>(
+  <const TCode extends DefinedORPCErrorsOf<E>['code'], E, A2, E2, R2>(
     code: TCode,
     f: (error: ORPCErrorWithCode<DefinedORPCErrorsOf<E>, TCode>) => Effect.Effect<A2, E2, R2>,
   ): <A, R>(
     self: Effect.Effect<A, E, R>,
   ) => Effect.Effect<A | A2, E2 | ExcludeORPCErrorCode<E, LiteralORPCErrorCode<TCode>>, R | R2>
-  <A, E, R, const TCode extends ORPCErrorCodeOf<DefinedORPCErrorsOf<E>>, A2, E2, R2>(
+  <A, E, R, const TCode extends DefinedORPCErrorsOf<E>['code'], A2, E2, R2>(
     self: Effect.Effect<A, E, R>,
     code: TCode,
     f: (error: ORPCErrorWithCode<DefinedORPCErrorsOf<E>, TCode>) => Effect.Effect<A2, E2, R2>,

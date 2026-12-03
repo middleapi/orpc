@@ -299,18 +299,7 @@ const program = Effect.gen(function* () {
 )
 ```
 
-For typed `error.data`, use `catchDefinedORPCErrorCode` or `catchDefinedORPCErrorCodes`:
-
-```ts
-import { catchDefinedORPCErrorCodes } from '@orpc/effect'
-import { Effect } from 'effect'
-
-const recovered = effectClient.planet.find({ id: 1 }).pipe(
-  catchDefinedORPCErrorCodes({
-    NOT_FOUND: (error) => Effect.succeed(null), // error.data is fully typed here
-  }),
-)
-```
+For typed `error.data`, see [Catching ORPCErrors](#catching-orpcerrors).
 
 :::info
 The effects are lazy: the client is invoked each time the effect runs, so they work naturally with `Effect.retry`. Interrupting the effect aborts the underlying call.
