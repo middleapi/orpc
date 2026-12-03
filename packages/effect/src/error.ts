@@ -196,6 +196,8 @@ export const catchORPCErrorCodes: {
  * Like {@link catchORPCErrorCode}, but recovers only from defined errors (see `isDefinedError`).
  * The `code` argument is restricted to the declared codes, and `error.data`
  * keeps its declared type even when the channel contains failure types like `Error`.
+ * Like `Effect.catchIf(isDefinedError, ...)`, caught codes are removed from the
+ * error type, though undefined `ORPCError`s with those codes still fail.
  *
  * @example
  * ```ts
@@ -235,6 +237,8 @@ export const catchDefinedORPCErrorCode: {
  * Like {@link catchORPCErrorCodes}, but recovers only from defined errors (see `isDefinedError`).
  * The keys are restricted to the declared codes, and `error.data` keeps its
  * declared type even when the channel contains failure types like `Error`.
+ * Like `Effect.catchIf(isDefinedError, ...)`, caught codes are removed from the
+ * error type, though undefined `ORPCError`s with those codes still fail.
  *
  * @example
  * ```ts
