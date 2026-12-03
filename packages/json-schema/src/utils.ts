@@ -48,14 +48,15 @@ export type JsonFileSchema = JsonSchema & object & { type: 'string'; contentMedi
 
 /**
  * Returns true when the schema is a file-like string schema.
+ * A `contentMediaType` with an encoding other than `binary`, such as `base64`, is encoded text, not a file.
  */
 export function isJsonFileSchema(schema: JsonSchema): schema is JsonFileSchema {
   return (
     typeof schema !== 'boolean' &&
     schema.type === 'string' &&
-    (typeof schema.contentMediaType === 'string' ||
-      schema.format === 'binary' ||
-      schema.contentEncoding === 'binary')
+    (schema.format === 'binary' ||
+      schema.contentEncoding === 'binary' ||
+      (typeof schema.contentMediaType === 'string' && schema.contentEncoding === undefined))
   )
 }
 
