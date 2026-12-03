@@ -30,6 +30,14 @@ const base = os.$config({
    * @default false
    */
   disableOutputValidation: true,
+
+  /**
+   * When enabled, errors are not checked against the error map:
+   * their `data` is not validated and `defined` is kept as is.
+   *
+   * @default false
+   */
+  disableErrorValidation: true,
 })
 ```
 

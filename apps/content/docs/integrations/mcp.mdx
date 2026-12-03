@@ -37,6 +37,17 @@ The router, including [lazy routers](/docs/router#lazy-router), is loaded on the
 
 Connect each server to a transport as described in the [MCP TypeScript SDK](https://ts.sdk.modelcontextprotocol.io/v2/). `register` can be called on any number of servers, such as one per request.
 
+:::tip
+To expose a client as tools, use a [router from the client](/docs/client/router-from-client):
+
+```ts
+import { createRouterFromClient } from '@orpc/server'
+
+const router = createRouterFromClient(contract, client)
+```
+
+:::
+
 ## Tool Definitions
 
 Tool definitions derive from [OpenAPI metadata](/docs/openapi/specification#metadata):

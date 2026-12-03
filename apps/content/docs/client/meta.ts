@@ -1,5 +1,12 @@
 import { defineMeta } from 'blume'
 
 export default defineMeta({
-  pages: ['server-side', 'client-side', 'error-handling', 'async-iterator-object', 'dynamic-link'],
+  pages: [
+    'server-side',
+    'client-side',
+    'error-handling',
+    'async-iterator-object',
+    'dynamic-link',
+    'router-from-client',
+  ],
 })

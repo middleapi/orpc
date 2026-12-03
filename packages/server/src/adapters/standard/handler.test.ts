@@ -500,6 +500,21 @@ describe('standardHandler', () => {
       expect(error.defined).toBe(true)
     })
 
+    it('does not reconcile errors when disableErrorValidation is enabled', async () => {
+      const procedure = {
+        '~orpc': { errorMap: { FORBIDDEN: {} }, disableErrorValidation: true },
+      } as any
+      const error = new ORPCError('FORBIDDEN')
+      codec.resolveProcedure.mockResolvedValue(
+        makeResolved({ procedure, decodeInput: vi.fn().mockRejectedValue(error) }),
+      )
+      codec.encodeError.mockResolvedValue({ status: 403, headers: {}, body: 'forbidden' })
+
+      await handler.handle(makeRequest(), OPTIONS)
+
+      expect(codec.encodeError.mock.calls[0]?.[0]).toBe(error)
+    })
+
     it('does not reconcile errors from the procedure call again', async () => {
       const procedure = { '~orpc': { errorMap: { BAD_GATEWAY: {} } } } as any
       const procedureError = new ORPCError('BAD_GATEWAY')
