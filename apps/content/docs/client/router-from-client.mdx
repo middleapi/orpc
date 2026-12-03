@@ -15,7 +15,7 @@ import { createRouterFromClient } from '@orpc/server'
 const router = createRouterFromClient(contract, client)
 ```
 
-`contract` can be a [contract](/docs/contract-first) or a [router](/docs/router). A router's handlers and middlewares are ignored.
+`contract` can be a [contract](/docs/contract-first) or a [router without lazy children](/docs/contract/router#router-to-contract). A router's handlers and middlewares are ignored.
 
 ## Context
 

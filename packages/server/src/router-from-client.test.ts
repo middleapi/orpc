@@ -75,4 +75,8 @@ describe('createRouterFromClient', () => {
     await expect(createRouterClient(router).ping()).resolves.toBe('remote')
     expect(middleware).not.toHaveBeenCalled()
   })
+
+  it('keeps non-object entries as is', () => {
+    expect(createRouterFromClient({ value: 1 } as any, {} as any)).toEqual({ value: 1 })
+  })
 })
