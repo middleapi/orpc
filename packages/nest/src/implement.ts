@@ -13,8 +13,6 @@ import {
   HttpStatus,
   Inject,
   Injectable,
-  IntrinsicException,
-  Logger,
   Optional,
   Options,
   Patch,
@@ -29,14 +27,19 @@ import type { AnyProcedureContract, RouterContract } from '@orpc/contract'
 import { getPathMeta, ProcedureContract } from '@orpc/contract'
 import { DEFAULT_OPENAPI_METHOD, getDynamicPathParams, getOpenAPIMeta } from '@orpc/openapi'
 import { OpenAPIHandlerCodecCore } from '@orpc/openapi/standard'
-import type { AnyProcedure, Context, ContractedRouter, DefaultInitialContext } from '@orpc/server'
+import type {
+  AnyORPCError,
+  AnyProcedure,
+  Context,
+  ContractedRouter,
+  DefaultInitialContext,
+} from '@orpc/server'
 import {
   COMMON_ERROR_STATUSES,
   DEFAULT_SUCCESS_STATUS,
   getRouter,
   ORPCError,
   Procedure,
-  toORPCError,
   unlazy,
 } from '@orpc/server'
 import type {
@@ -355,17 +358,17 @@ export class ImplementInterceptor implements NestInterceptor {
 export class ORPCHttpException extends HttpException {}
 
 /**
- * Exception filter that sends exceptions oRPC never sees, like those thrown by guards
- * or body parsing, as oRPC error responses, using the error options from `ORPCModule`.
+ * Exception filter that sends `HttpException` and `ORPCError` thrown outside oRPC,
+ * like by guards or body parsing, as oRPC error responses, using the error options from `ORPCModule`.
+ * Other exceptions are left to NestJS.
  *
  * @remarks
  * Register it globally, because body parsing fails before routing.
  * It also changes error responses from non-oRPC controllers.
- * Exceptions from other transports, like microservices, are left to NestJS.
  *
  * @see {@link https://orpc.dev/docs/integrations/nest#exception-filter | Implement oRPC contract with NestJS - Exception Filter}
  */
-@Catch()
+@Catch(HttpException, ORPCError)
 @Injectable()
 export class ORPCExceptionFilter extends BaseExceptionFilter {
   private readonly config: ORPCModuleConfig
@@ -377,53 +380,36 @@ export class ORPCExceptionFilter extends BaseExceptionFilter {
     this.codec = new OpenAPIHandlerCodecCore(this.config)
   }
 
-  override catch(exception: unknown, host: ArgumentsHost): void {
+  override catch(exception: HttpException | AnyORPCError, host: ArgumentsHost): void {
     // returning nothing leaves other transports, like microservices, to their own handler
     if (host.getType() !== 'http') {
       return
     }
 
-    if (exception instanceof ORPCHttpException) {
-      return super.catch(exception, host)
-    }
-
     const httpAdapter = this.httpAdapterHost!.httpAdapter
     const res = host.switchToHttp().getResponse()
 
-    if (httpAdapter.isHeadersSent(res)) {
+    if (exception instanceof ORPCHttpException || httpAdapter.isHeadersSent(res)) {
       return super.catch(exception, host)
-    }
-
-    // log like the default filter does
-    if (!(exception instanceof HttpException) && !(exception instanceof IntrinsicException)) {
-      new Logger('ExceptionsHandler').error(exception)
-    }
-
-    let status: number | undefined
-    let message: string | undefined
-
-    if (exception instanceof HttpException) {
-      status = exception.getStatus()
-      const body = exception.getResponse()
-      // e.g. ValidationPipe sends its messages as an array
-      message =
-        isNonPrimitive(body) && Array.isArray(body.message)
-          ? body.message.join(', ')
-          : exception.message
-    } else if (this.isHttpError(exception) && exception.statusCode < 500) {
-      // older NestJS versions do not map platform errors, like body-parser's, to HttpException
-      status = exception.statusCode
-      message = exception.expose === false ? undefined : exception.message
     }
 
     let response: StandardResponse
 
-    if (status === undefined) {
-      response = this.codec.encodeError(toORPCError(exception))
-    } else {
-      const error = new ORPCError(this.statusToCode(status), { message, cause: exception })
+    if (exception instanceof HttpException) {
+      const status = exception.getStatus()
+      const body = exception.getResponse()
+      const error = new ORPCError(this.statusToCode(status), {
+        // e.g. ValidationPipe sends its messages as an array
+        message:
+          isNonPrimitive(body) && Array.isArray(body.message)
+            ? body.message.join(', ')
+            : exception.message,
+        cause: exception,
+      })
 
       response = { ...this.codec.encodeError(error), status }
+    } else {
+      response = this.codec.encodeError(exception)
     }
 
     const nestBody = prepareNestResponse(

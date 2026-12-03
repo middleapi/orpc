@@ -141,7 +141,7 @@ export class AppModule {}
 
 - `ORPCError` keeps its code and data.
 - `HttpException` keeps its status and message, with a code from the status.
-- Other errors are logged and sent as `INTERNAL_SERVER_ERROR`.
+- Other exceptions are left to NestJS.
 
 :::warning
 The filter also changes error responses from non-oRPC controllers.

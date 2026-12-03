@@ -2496,7 +2496,7 @@ describe('oRPCExceptionFilter', () => {
 
       expect(res.statusCode).toEqual(401)
       expect(res.body).toEqual(error.toJSON())
-      expect(loggerError).toHaveBeenCalledWith(error)
+      expect(loggerError).not.toHaveBeenCalled()
     })
 
     it('keeps the status of an HttpException without a matching code', async () => {
@@ -2540,53 +2540,13 @@ describe('oRPCExceptionFilter', () => {
       })
     })
 
-    it('hides the message of an http-errors error when expose is false', async () => {
-      canActivate.mockImplementationOnce(() => {
-        throw Object.assign(new Error('secret'), { status: 413, statusCode: 413, expose: false })
-      })
-
-      const res = await supertest(app.getHttpServer())
-        .post('/exception-filter')
-        .send({ value: 'test' })
-
-      expect(res.statusCode).toEqual(413)
-      expect(res.body).toEqual({
-        defined: false,
-        code: 'PAYLOAD_TOO_LARGE',
-        message: 'Payload Too Large',
-      })
-    })
-
-    it('encodes an http-errors error', async () => {
-      const error = Object.assign(new Error('too large'), {
-        status: 413,
-        statusCode: 413,
-        expose: true,
-      })
-      canActivate.mockImplementationOnce(() => {
-        throw error
-      })
-
-      const res = await supertest(app.getHttpServer())
-        .post('/exception-filter')
-        .send({ value: 'test' })
-
-      expect(res.statusCode).toEqual(413)
-      expect(res.body).toEqual({
-        defined: false,
-        code: 'PAYLOAD_TOO_LARGE',
-        message: 'too large',
-      })
-      expect(loggerError).toHaveBeenCalledWith(error)
-    })
-
     it('leaves the response to NestJS once headers are sent', async () => {
       canActivate.mockImplementationOnce((ctx) => {
         const response = ctx.switchToHttp().getResponse()
         const raw = response.raw ?? response
         raw.writeHead(200, { 'content-type': 'text/plain' })
         raw.write('partial')
-        throw new Error('late')
+        throw new HttpException('late', 400)
       })
 
       const res = await supertest(app.getHttpServer())
@@ -2597,7 +2557,7 @@ describe('oRPCExceptionFilter', () => {
       expect(res.text).toEqual('partial')
     })
 
-    it('logs and hides unknown errors', async () => {
+    it('leaves other exceptions to NestJS', async () => {
       const error = new Error('secret')
       canActivate.mockImplementationOnce(() => {
         throw error
@@ -2608,11 +2568,7 @@ describe('oRPCExceptionFilter', () => {
         .send({ value: 'test' })
 
       expect(res.statusCode).toEqual(500)
-      expect(res.body).toEqual({
-        defined: false,
-        code: 'INTERNAL_SERVER_ERROR',
-        message: 'Internal Server Error',
-      })
+      expect(res.body).toEqual({ statusCode: 500, message: 'Internal server error' })
       expect(loggerError).toHaveBeenCalledWith(error)
     })
 
@@ -2710,7 +2666,7 @@ describe('oRPCExceptionFilter', () => {
     const filter = new ORPCExceptionFilter(undefined)
     const host = { getType: () => 'rpc' } as ArgumentsHost
 
-    expect(filter.catch(new Error('rpc'), host)).toBeUndefined()
+    expect(filter.catch(new ORPCError('BAD_REQUEST'), host)).toBeUndefined()
   })
 
   it('works without ORPCModule', async () => {
