@@ -7,13 +7,16 @@ import type { Context } from './context'
 import { implement } from './implementer'
 import type { Procedure, ProcedureHandlerOptions } from './procedure'
 
-export type RouterFromClient<TContract extends RouterContract, TInitialContext extends Context> =
-  TContract extends ProcedureContract<infer $InputSchema, infer $OutputSchema, infer $ErrorMap>
+export type RouterFromClient<
+  TContract extends RouterContract,
+  TInitialContext extends Context,
+> = RouterFromClientInternal<TContract, TInitialContext>
+
+export type RouterFromClientInternal<T, TInitialContext extends Context> =
+  T extends ProcedureContract<infer $InputSchema, infer $OutputSchema, infer $ErrorMap>
     ? Procedure<TInitialContext, object, $InputSchema, $OutputSchema, $ErrorMap>
     : {
-        [K in keyof TContract]: TContract[K] extends RouterContract
-          ? RouterFromClient<TContract[K], TInitialContext>
-          : never
+        [K in keyof T]: RouterFromClientInternal<T[K] & {}, TInitialContext>
       }
 
 /**
