@@ -11,6 +11,7 @@ import type {
   NestInterceptor,
 } from '@nestjs/common'
 import {
+  BadRequestException,
   Catch,
   Controller,
   HttpException,
@@ -2520,6 +2521,40 @@ describe('oRPCExceptionFilter', () => {
 
       expect(res2.statusCode).toEqual(599)
       expect(res2.body).toEqual({ defined: false, code: '599', message: 'unnamed' })
+    })
+
+    it('joins the message array of an HttpException', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw new BadRequestException(['value is invalid', 'other is required'])
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(400)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'BAD_REQUEST',
+        message: 'value is invalid, other is required',
+      })
+    })
+
+    it('hides the message of an http-errors error when expose is false', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw Object.assign(new Error('secret'), { status: 413, statusCode: 413, expose: false })
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(413)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Payload Too Large',
+      })
     })
 
     it('encodes an http-errors error', async () => {

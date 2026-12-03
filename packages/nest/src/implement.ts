@@ -394,12 +394,20 @@ export class ORPCExceptionFilter extends BaseExceptionFilter {
     }
 
     let status: number | undefined
+    let message: string | undefined
 
     if (exception instanceof HttpException) {
       status = exception.getStatus()
+      const body = exception.getResponse()
+      // e.g. ValidationPipe sends its messages as an array
+      message =
+        isNonPrimitive(body) && Array.isArray(body.message)
+          ? body.message.join(', ')
+          : exception.message
     } else if (this.isHttpError(exception) && exception.statusCode < 500) {
       // older NestJS versions do not map platform errors, like body-parser's, to HttpException
       status = exception.statusCode
+      message = exception.expose === false ? undefined : exception.message
     }
 
     let response: StandardResponse
@@ -407,10 +415,7 @@ export class ORPCExceptionFilter extends BaseExceptionFilter {
     if (status === undefined) {
       response = this.codec.encodeError(toORPCError(exception))
     } else {
-      const error = new ORPCError(this.statusToCode(status), {
-        message: (exception as Error).message,
-        cause: exception,
-      })
+      const error = new ORPCError(this.statusToCode(status), { message, cause: exception })
 
       response = { ...this.codec.encodeError(error), status }
     }
