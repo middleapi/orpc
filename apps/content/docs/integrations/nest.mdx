@@ -125,6 +125,28 @@ export class CatchEverythingFilter extends BaseExceptionFilter {
 Learn how to customize input and output validation errors in [Validation Errors](/docs/recipes/validation-customization#custom-validation-errors) and the [ORPCModule](#configuration) section.
 :::
 
+### Exception Filter
+
+Errors thrown before `@Implement` runs, like those from guards, body parsing or unmatched routes, never reach oRPC, so NestJS sends them in its own format. Register `ORPCExceptionFilter` globally to send them as oRPC errors, using the error options from [ORPCModule](#configuration):
+
+```ts
+import { APP_FILTER } from '@nestjs/core'
+import { ORPCExceptionFilter } from '@orpc/nest'
+
+@Module({
+  providers: [{ provide: APP_FILTER, useClass: ORPCExceptionFilter }],
+})
+export class AppModule {}
+```
+
+- `ORPCError` keeps its code and data.
+- `HttpException` keeps its status and message, with a code from the status.
+- Other errors are logged and sent as `INTERNAL_SERVER_ERROR`.
+
+:::warning
+The filter also changes error responses from non-oRPC controllers.
+:::
+
 ## Body Parser
 
 oRPC uses bodies parsed by NestJS when available, and falls back to its own parser otherwise. In some cases, you may want to disable the NestJS body parser so oRPC can handle parsing directly:

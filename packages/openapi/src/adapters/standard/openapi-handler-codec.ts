@@ -161,7 +161,7 @@ export class OpenAPIHandlerCodecCore<T extends Context> {
     }
   }
 
-  encodeError(error: AnyORPCError): Promisable<StandardResponse> {
+  encodeError(error: AnyORPCError): StandardResponse {
     const status = getOwn(this.errorStatuses, error.code) ?? DEFAULT_ERROR_STATUS
 
     return {
