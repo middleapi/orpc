@@ -44,7 +44,7 @@ describe('handlerGen', () => {
       call(
         os.handler(
           handlerGen(function* () {
-            yield* Effect.fail(error)
+            yield* Effect.die(error)
           }),
         ),
       ),
@@ -175,6 +175,7 @@ describe('handlerGen', () => {
     const error = new ORPCError('BAD_REQUEST', { cause: domainError })
 
     const procedure = os.$context<WithEffectContext<never>>().handler(
+      // @ts-expect-error - only ORPCError failures are typed, but wrap still sees any failure at runtime
       handlerGen(function* () {
         return yield* Effect.fail(domainError)
       }),

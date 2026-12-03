@@ -17,12 +17,19 @@ import { Builder, ProcedureImplementer } from '@orpc/server'
 import type { Effect } from 'effect'
 
 import type { InferEffectServices } from '../context'
-import type { HandlerGen } from '../handler'
+import type { HandlerGen, ORPCErrorFromConstructorMap } from '../handler'
 import { handlerGen } from '../handler'
 
 declare module '@orpc/server' {
   interface Builder<TInitialContext extends Context, TErrorMap extends ErrorMap> {
-    effect<TYield extends Effect.Effect<any, any, InferEffectServices<TInitialContext>>, TReturn>(
+    effect<
+      TYield extends Effect.Effect<
+        any,
+        ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
+        InferEffectServices<TInitialContext>
+      >,
+      TReturn,
+    >(
       handler: HandlerGen<
         TInitialContext,
         InferSchemaOutput<InitialInputSchema>,
@@ -41,7 +48,7 @@ declare module '@orpc/server' {
     effect<
       TYield extends Effect.Effect<
         any,
-        any,
+        ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
         InferEffectServices<MergedContext<TInitialContext, TInjectedContext>>
       >,
       TReturn,
@@ -71,7 +78,7 @@ declare module '@orpc/server' {
     effect<
       TYield extends Effect.Effect<
         any,
-        any,
+        ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
         InferEffectServices<MergedContext<TInitialContext, TInjectedContext>>
       >,
       TReturn,
@@ -101,7 +108,7 @@ declare module '@orpc/server' {
     effect<
       TYield extends Effect.Effect<
         any,
-        any,
+        ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
         InferEffectServices<MergedContext<TInitialContext, TInjectedContext>>
       >,
       TReturn extends InferSchemaInput<TOutputSchema>,
@@ -132,7 +139,7 @@ declare module '@orpc/server' {
     effect<
       TYield extends Effect.Effect<
         any,
-        any,
+        ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
         InferEffectServices<MergedContext<TInitialContext, TInjectedContext>>
       >,
       TReturn extends InferSchemaInput<TOutputSchema>,
@@ -162,7 +169,7 @@ declare module '@orpc/server' {
         ORPCErrorConstructorMap<TErrorMap>,
         Effect.Effect<
           any,
-          any,
+          ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
           InferEffectServices<MergedContext<TInitialContext, TInjectedContext>>
         >
       >,

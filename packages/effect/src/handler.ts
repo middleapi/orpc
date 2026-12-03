@@ -9,12 +9,23 @@ import { Effect, Context as EffectContext } from 'effect'
 import type { InferEffectServices, WithEffectContext } from './context'
 import { runPromise } from './runtime'
 
+/**
+ * The errors an `ORPCErrorConstructorMap` creates, i.e. the errors declared with `.errors`.
+ */
+export type ORPCErrorFromConstructorMap<T extends ORPCErrorConstructorMap<any>> = {
+  [K in keyof T]: T[K] extends (...args: any[]) => infer R ? R : never
+}[keyof T]
+
 export interface HandlerGen<
   TCurrentContext extends Context,
   TInput,
   TReturn,
   TErrorConstructorMap extends ORPCErrorConstructorMap<any>,
-  TYield extends Effect.Effect<any, any, InferEffectServices<TCurrentContext>>,
+  TYield extends Effect.Effect<
+    any,
+    ORPCErrorFromConstructorMap<TErrorConstructorMap>,
+    InferEffectServices<TCurrentContext>
+  >,
 > {
   (
     opts: ProcedureHandlerOptions<TCurrentContext, TInput, TErrorConstructorMap>,
@@ -29,6 +40,9 @@ export type AnyHandlerGen = HandlerGen<any, any, any, any, any>
  * Inside the generator you can yield Effect operations, and `handlerGen`
  * handles the execution and error handling for you.
  *
+ * Yielded effects may only fail with errors declared with `.errors`. Use `Effect.die` or
+ * `Effect.orDie` for anything else; an `ORPCError` defect keeps its code and status.
+ *
  * @see {@link https://orpc.dev/docs/integrations/effect#effectful-handlers | Effect Integration - Effectful Handlers}
  */
 export function handlerGen<
@@ -36,9 +50,13 @@ export function handlerGen<
   TInput = unknown,
   TReturn = unknown,
   TErrorConstructorMap extends ORPCErrorConstructorMap<any> = ORPCErrorConstructorMap<{}>,
-  TYield extends Effect.Effect<any, any, InferEffectServices<TCurrentContext>> = Effect.Effect<
+  TYield extends Effect.Effect<
     any,
+    ORPCErrorFromConstructorMap<TErrorConstructorMap>,
+    InferEffectServices<TCurrentContext>
+  > = Effect.Effect<
     any,
+    ORPCErrorFromConstructorMap<TErrorConstructorMap>,
     InferEffectServices<TCurrentContext>
   >,
 >(

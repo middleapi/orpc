@@ -624,7 +624,7 @@ describe('middlewareGen', () => {
         .handler(
           handlerGen(function* () {
             const service = yield* Effect.serviceOption(Service1)
-            const span = yield* Effect.currentSpan
+            const span = yield* Effect.orDie(Effect.currentSpan)
             const annotations = yield* References.CurrentLogAnnotations
 
             return { service: Option.getOrUndefined(service)?.id, span: span.name, annotations }
@@ -731,7 +731,7 @@ describe('middlewareGen', () => {
         )
         .handler(
           handlerGen(function* () {
-            const span = yield* Effect.currentSpan
+            const span = yield* Effect.orDie(Effect.currentSpan)
             const annotations = yield* References.CurrentLogAnnotations
 
             return { service2: (yield* Service2).id, span: span.name, annotations }
@@ -823,7 +823,7 @@ describe('middlewareGen', () => {
           )
           .handler(
             handlerGen(function* () {
-              const span = yield* Effect.currentSpan
+              const span = yield* Effect.orDie(Effect.currentSpan)
               const parent = Option.getOrUndefined(span.parent)
 
               return [span.name, parent?._tag === 'Span' ? parent.name : undefined]
