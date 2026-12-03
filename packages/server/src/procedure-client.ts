@@ -110,7 +110,7 @@ export function createProcedureClient<
     const errors = createORPCErrorConstructorMap(procedure['~orpc'].errorMap)
 
     const reconcileError = async (e: ThrowableError) => {
-      if (e instanceof ORPCError) {
+      if (e instanceof ORPCError && !procedure['~orpc'].disableErrorValidation) {
         return await reconcileORPCError(procedure['~orpc'].errorMap, e)
       }
 

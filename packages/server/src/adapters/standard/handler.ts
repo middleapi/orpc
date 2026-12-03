@@ -243,9 +243,10 @@ export class StandardHandler<T extends Context> {
            * reconciling again would validate (and possibly transform) the data twice.
            * An interceptor can call the procedure more than once, so every rejection is tracked.
            */
-          const reconciled = procedureErrors?.has(e)
-            ? error
-            : await reconcileORPCError(procedure['~orpc'].errorMap, error)
+          const reconciled =
+            procedureErrors?.has(e) || procedure['~orpc'].disableErrorValidation
+              ? error
+              : await reconcileORPCError(procedure['~orpc'].errorMap, error)
 
           const response = await this.codec.encodeError(reconciled, procedure, path, {
             context,

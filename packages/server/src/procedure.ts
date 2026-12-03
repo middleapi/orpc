@@ -78,6 +78,14 @@ export interface ProcedureConfig {
    * @default false
    */
   disableOutputValidation?: boolean | undefined
+
+  /**
+   * When enabled, errors are not checked against the error map:
+   * their `data` is not validated and `defined` is kept as is.
+   *
+   * @default false
+   */
+  disableErrorValidation?: boolean | undefined
 }
 
 export interface ProcedureDefinition<

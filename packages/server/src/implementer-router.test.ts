@@ -263,7 +263,7 @@ describe('createRouterImplementer', () => {
       const contractFirst = { ping: oc.errors({ BAD_GATEWAY: {} }) }
       const real = {
         ping: os
-          .$config({ disableInputValidation: true })
+          .$config({ disableInputValidation: true, disableErrorValidation: true })
           .input(z.string())
           .handler(() => 'REAL'),
         nested: { pong: os.handler(() => 'REAL') },
@@ -280,8 +280,13 @@ describe('createRouterImplementer', () => {
       ] as const) {
         expect(procedure).toBeInstanceOf(ProcedureContract)
         expect(procedure).not.toBeInstanceOf(Procedure)
-        const { handler, orderedMiddlewares, disableInputValidation, ...contractDef } =
-          original['~orpc']
+        const {
+          handler,
+          orderedMiddlewares,
+          disableInputValidation,
+          disableErrorValidation,
+          ...contractDef
+        } = original['~orpc']
         expect(procedure['~orpc']).toEqual(contractDef)
       }
 

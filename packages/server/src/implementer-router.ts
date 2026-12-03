@@ -242,6 +242,7 @@ function toPlainRouterContract<T extends RouterContract>(contract: T): T {
         'orderedMiddlewares',
         'disableInputValidation',
         'disableOutputValidation',
+        'disableErrorValidation',
       ]),
     ) as T
   }

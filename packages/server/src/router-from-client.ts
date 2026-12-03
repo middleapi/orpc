@@ -32,6 +32,7 @@ export function createRouterFromClient<
   const implementer = implement(contract, {
     disableInputValidation: true,
     disableOutputValidation: true,
+    disableErrorValidation: true,
   })
 
   return forward(contract, implementer, client)

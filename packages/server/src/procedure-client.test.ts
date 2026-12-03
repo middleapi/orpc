@@ -1186,6 +1186,18 @@ describe('createProcedureClient', () => {
       expect(reconcileErrorSpy).toHaveBeenCalledWith(errorMap, error)
     })
 
+    it('skips reconciling when disableErrorValidation is enabled', async () => {
+      const error = new ORPCError('BAD_REQUEST', { data: 'data' })
+      handler.mockRejectedValueOnce(error)
+
+      const client = createProcedureClient(
+        os.$config({ disableErrorValidation: true }).errors(errorMap).handler(handler),
+      )
+
+      await expect(client()).rejects.toBe(error)
+      expect(reconcileErrorSpy).not.toHaveBeenCalled()
+    })
+
     describe('asyncIteratorObject', () => {
       it('reconcile error event before throw', async () => {
         const error = new ORPCError('BAD_REQUEST', { data: 'data' })

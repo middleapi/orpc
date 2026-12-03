@@ -11,7 +11,7 @@ const contract = {
     .input(z.object({ value: z.number().transform(String) }))
     .output(z.number().transform(String)),
   nested: {
-    pong: oc.errors({ BASE: { data: z.object({ id: z.number() }) } }),
+    pong: oc.errors({ BASE: { data: z.object({ id: z.number().transform((id) => id * 2) }) } }),
   },
 }
 
@@ -56,11 +56,11 @@ describe('createRouterFromClient', () => {
     )
   })
 
-  it('forwards errors', async () => {
+  it('forwards errors without validating them twice', async () => {
     await expect(proxied.nested.pong()).rejects.toMatchObject({
       code: 'BASE',
       defined: true,
-      data: { id: 1 },
+      data: { id: 2 },
     })
   })
 

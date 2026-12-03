@@ -33,6 +33,6 @@ await handler.handle(request, {
 })
 ```
 
-## Validation and Errors
+## Validation
 
-The router does not validate input or output, it just forwards calls to the client. Errors are still checked against the contract's error map, so error `data` schemas should not transform values. For validation, consider the [Request Validation](/docs/plugins/request-validation) and [Response Validation](/docs/plugins/response-validation) plugins on the client's link.
+The router does not validate input, output or errors, it just forwards calls to the client. For validation, consider the [Request Validation](/docs/plugins/request-validation) and [Response Validation](/docs/plugins/response-validation) plugins on the client's link.
