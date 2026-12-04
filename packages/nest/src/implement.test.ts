@@ -14,16 +14,18 @@ import {
   BadRequestException,
   Catch,
   Controller,
+  Get,
   HttpException,
   Logger,
   Req,
   Res,
   SetMetadata,
   StreamableFile,
+  UseFilters,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common'
-import { APP_FILTER, BaseExceptionFilter, Reflector } from '@nestjs/core'
+import { APP_FILTER, BaseExceptionFilter, HttpAdapterHost, Reflector } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { NodeAdapter } from '@nestjs/platform-node'
 import { Test } from '@nestjs/testing'
@@ -2540,40 +2542,6 @@ describe('oRPCExceptionFilter', () => {
       })
     })
 
-    it('encodes a 4xx http-errors error', async () => {
-      canActivate.mockImplementationOnce(() => {
-        throw Object.assign(new Error('too large'), { status: 413, statusCode: 413, expose: true })
-      })
-
-      const res = await supertest(app.getHttpServer())
-        .post('/exception-filter')
-        .send({ value: 'test' })
-
-      expect(res.statusCode).toEqual(413)
-      expect(res.body).toEqual({
-        defined: false,
-        code: 'PAYLOAD_TOO_LARGE',
-        message: 'too large',
-      })
-    })
-
-    it('hides the message of an http-errors error when expose is false', async () => {
-      canActivate.mockImplementationOnce(() => {
-        throw Object.assign(new Error('secret'), { status: 413, statusCode: 413, expose: false })
-      })
-
-      const res = await supertest(app.getHttpServer())
-        .post('/exception-filter')
-        .send({ value: 'test' })
-
-      expect(res.statusCode).toEqual(413)
-      expect(res.body).toEqual({
-        defined: false,
-        code: 'PAYLOAD_TOO_LARGE',
-        message: 'Payload Too Large',
-      })
-    })
-
     it('leaves the response to NestJS once headers are sent', async () => {
       canActivate.mockImplementationOnce((ctx) => {
         const response = ctx.switchToHttp().getResponse()
@@ -2697,10 +2665,52 @@ describe('oRPCExceptionFilter', () => {
   })
 
   it('leaves non-HTTP hosts to their own handler', () => {
-    const filter = new ORPCExceptionFilter(undefined)
+    const filter = new ORPCExceptionFilter({} as HttpAdapterHost)
     const host = { getType: () => 'rpc' } as ArgumentsHost
 
     expect(filter.catch(new ORPCError('BAD_REQUEST'), host)).toBeUndefined()
+  })
+
+  it('can be used on a controller', async () => {
+    @Controller()
+    @UseFilters(ORPCExceptionFilter)
+    class FilteredController {
+      @UseGuards(TestGuard)
+      @Implement(contract)
+      exceptionFilter() {
+        return implement(contract).handler(handler)
+      }
+    }
+
+    @Controller()
+    class OtherController {
+      @Get('/other')
+      other() {
+        throw new HttpException('other', 400)
+      }
+    }
+
+    const moduleRef = await Test.createTestingModule({
+      controllers: [FilteredController, OtherController],
+    }).compile()
+
+    const app = moduleRef.createNestApplication()
+    await app.init()
+
+    canActivate.mockReturnValueOnce(false)
+    const res1 = await supertest(app.getHttpServer())
+      .post('/exception-filter')
+      .send({ value: 'test' })
+
+    expect(res1.statusCode).toEqual(403)
+    expect(res1.body).toEqual({ defined: false, code: 'FORBIDDEN', message: 'Forbidden resource' })
+
+    const res2 = await supertest(app.getHttpServer()).get('/other')
+
+    expect(res2.statusCode).toEqual(400)
+    expect(res2.body).toEqual({ statusCode: 400, message: 'other' })
+
+    await app.close()
   })
 
   it('works without ORPCModule', async () => {

@@ -127,25 +127,19 @@ Learn how to customize input and output validation errors in [Validation Errors]
 
 ### Exception Filter
 
-Errors thrown before `@Implement` runs, like those from guards, body parsing or unmatched routes, never reach oRPC, so NestJS sends them in its own format. Register `ORPCExceptionFilter` globally to send them as oRPC errors, using the error options from [ORPCModule](#configuration):
+Errors thrown before `@Implement` runs, like those from guards, never reach oRPC, so NestJS sends them in its own format. Use `ORPCExceptionFilter` to send `ORPCError` and `HttpException` as oRPC errors, using the error options from [ORPCModule](#configuration). Other exceptions are left to NestJS.
 
 ```ts
-import { APP_FILTER } from '@nestjs/core'
+import { UseFilters } from '@nestjs/common'
 import { ORPCExceptionFilter } from '@orpc/nest'
 
-@Module({
-  providers: [{ provide: APP_FILTER, useClass: ORPCExceptionFilter }],
-})
-export class AppModule {}
+@Controller()
+@UseFilters(ORPCExceptionFilter) // [!code highlight]
+export class PlanetController {}
 ```
 
-- `ORPCError` keeps its code and data.
-- `HttpException` keeps its status and message, with a code from the status.
-- 4xx http-errors errors, like Express body-parser's on NestJS < 12.3, keep their status.
-- Other exceptions are left to NestJS.
-
-:::warning
-The filter also changes error responses from non-oRPC controllers.
+:::tip
+Register it globally to also cover body parsing errors and unmatched routes, which happen before routing. It then also changes error responses from non-oRPC controllers.
 :::
 
 ## Body Parser
