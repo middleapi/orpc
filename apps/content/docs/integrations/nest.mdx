@@ -141,6 +141,7 @@ export class AppModule {}
 
 - `ORPCError` keeps its code and data.
 - `HttpException` keeps its status and message, with a code from the status.
+- 4xx http-errors errors, like Express body-parser's on NestJS < 12.3, keep their status.
 - Other exceptions are left to NestJS.
 
 :::warning

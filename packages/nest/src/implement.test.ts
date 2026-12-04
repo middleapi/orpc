@@ -2540,6 +2540,40 @@ describe('oRPCExceptionFilter', () => {
       })
     })
 
+    it('encodes a 4xx http-errors error', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw Object.assign(new Error('too large'), { status: 413, statusCode: 413, expose: true })
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(413)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'too large',
+      })
+    })
+
+    it('hides the message of an http-errors error when expose is false', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw Object.assign(new Error('secret'), { status: 413, statusCode: 413, expose: false })
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(413)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Payload Too Large',
+      })
+    })
+
     it('leaves the response to NestJS once headers are sent', async () => {
       canActivate.mockImplementationOnce((ctx) => {
         const response = ctx.switchToHttp().getResponse()

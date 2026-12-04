@@ -27,13 +27,7 @@ import type { AnyProcedureContract, RouterContract } from '@orpc/contract'
 import { getPathMeta, ProcedureContract } from '@orpc/contract'
 import { DEFAULT_OPENAPI_METHOD, getDynamicPathParams, getOpenAPIMeta } from '@orpc/openapi'
 import { OpenAPIHandlerCodecCore } from '@orpc/openapi/standard'
-import type {
-  AnyORPCError,
-  AnyProcedure,
-  Context,
-  ContractedRouter,
-  DefaultInitialContext,
-} from '@orpc/server'
+import type { AnyProcedure, Context, ContractedRouter, DefaultInitialContext } from '@orpc/server'
 import {
   COMMON_ERROR_STATUSES,
   DEFAULT_SUCCESS_STATUS,
@@ -358,7 +352,7 @@ export class ImplementInterceptor implements NestInterceptor {
 export class ORPCHttpException extends HttpException {}
 
 /**
- * Exception filter that sends `HttpException` and `ORPCError` thrown outside oRPC,
+ * Exception filter that sends `HttpException`, `ORPCError` and 4xx http-errors thrown outside oRPC,
  * like by guards or body parsing, as oRPC error responses, using the error options from `ORPCModule`.
  * Other exceptions are left to NestJS.
  *
@@ -368,7 +362,7 @@ export class ORPCHttpException extends HttpException {}
  *
  * @see {@link https://orpc.dev/docs/integrations/nest#exception-filter | Implement oRPC contract with NestJS - Exception Filter}
  */
-@Catch(HttpException, ORPCError)
+@Catch()
 @Injectable()
 export class ORPCExceptionFilter extends BaseExceptionFilter {
   private readonly config: ORPCModuleConfig
@@ -380,7 +374,7 @@ export class ORPCExceptionFilter extends BaseExceptionFilter {
     this.codec = new OpenAPIHandlerCodecCore(this.config)
   }
 
-  override catch(exception: HttpException | AnyORPCError, host: ArgumentsHost): void {
+  override catch(exception: unknown, host: ArgumentsHost): void {
     // returning nothing leaves other transports, like microservices, to their own handler
     if (host.getType() !== 'http') {
       return
@@ -395,21 +389,22 @@ export class ORPCExceptionFilter extends BaseExceptionFilter {
 
     let response: StandardResponse
 
-    if (exception instanceof HttpException) {
-      const status = exception.getStatus()
-      const body = exception.getResponse()
-      const error = new ORPCError(this.statusToCode(status), {
-        // e.g. ValidationPipe sends its messages as an array
-        message:
-          isNonPrimitive(body) && Array.isArray(body.message)
-            ? body.message.join(', ')
-            : exception.message,
-        cause: exception,
-      })
-
-      response = { ...this.codec.encodeError(error), status }
-    } else {
+    if (exception instanceof ORPCError) {
       response = this.codec.encodeError(exception)
+    } else if (exception instanceof HttpException) {
+      const body = exception.getResponse()
+      // e.g. ValidationPipe sends its messages as an array
+      const message =
+        isNonPrimitive(body) && Array.isArray(body.message)
+          ? body.message.join(', ')
+          : exception.message
+      response = this.encodeStatusError(exception.getStatus(), message, exception)
+    } else if (this.isHttpError(exception) && exception.statusCode < 500) {
+      // NestJS < 12.3 does not map Express body-parser errors to HttpException
+      const message = exception.expose === false ? undefined : exception.message
+      response = this.encodeStatusError(exception.statusCode, message, exception)
+    } else {
+      return super.catch(exception, host)
     }
 
     const nestBody = prepareNestResponse(
@@ -427,14 +422,18 @@ export class ORPCExceptionFilter extends BaseExceptionFilter {
     httpAdapter.reply(res, nestBody, response.status)
   }
 
-  private statusToCode(status: number): string {
+  private encodeStatusError(
+    status: number,
+    message: string | undefined,
+    cause: unknown,
+  ): StandardResponse {
     const errorStatuses = this.config.errorStatuses ?? COMMON_ERROR_STATUSES
-
-    return (
+    const code =
       Object.entries(errorStatuses).find(([, codeStatus]) => codeStatus === status)?.[0] ??
       HttpStatus[status] ??
       String(status)
-    )
+
+    return { ...this.codec.encodeError(new ORPCError(code, { message, cause })), status }
   }
 }
 
