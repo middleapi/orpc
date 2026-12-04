@@ -138,7 +138,7 @@ import { ORPCExceptionFilter } from '@orpc/nest'
 export class PlanetController {}
 ```
 
-To also cover body parsing errors and unmatched routes, which happen before routing, register it for the entire app:
+To also cover unmatched routes and body parsing errors (NestJS 12.3+ with Express), which happen before routing, register it for the entire app:
 
 ```ts
 import { APP_FILTER } from '@nestjs/core'
