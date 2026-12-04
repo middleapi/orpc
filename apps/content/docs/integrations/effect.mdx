@@ -137,21 +137,24 @@ Effectful handlers may only fail with errors declared with `.errors`, so every e
 ```ts
 class UserNotFound extends Data.TaggedError('UserNotFound') {}
 
-const procedure = os.errors({ NOT_FOUND: {} }).handler(
-  handlerGen(function* ({ input, errors }) {
-    const user = yield* findUser(input.id).pipe(
-      Effect.catchTag('UserNotFound', () => Effect.fail(errors.NOT_FOUND())),
-    )
+const procedure = os
+  .input(z.object({ id: z.string() }))
+  .errors({ NOT_FOUND: {} })
+  .handler(
+    handlerGen(function* ({ input, errors }) {
+      const user = yield* findUser(input.id).pipe(
+        Effect.catchTag('UserNotFound', () => Effect.fail(errors.NOT_FOUND())),
+      )
 
-    if (!user.active) {
-      return yield* Effect.die(new ORPCError('FORBIDDEN'))
-    }
+      if (!user.active) {
+        return yield* Effect.die(new ORPCError('FORBIDDEN'))
+      }
 
-    const posts = yield* Effect.tryPromise(() => db.posts.list(user.id)).pipe(Effect.orDie)
+      const posts = yield* Effect.tryPromise(() => db.posts.list(user.id)).pipe(Effect.orDie)
 
-    return { user, posts }
-  }),
-)
+      return { user, posts }
+    }),
+  )
 ```
 
 This integration preserves the original error whenever possible: failures and defects are forwarded to [middleware](/docs/middleware) and interceptors, just like a regular thrown error. To customize this behavior, wrap the effect before execution using `effect/wrap` in the context:
