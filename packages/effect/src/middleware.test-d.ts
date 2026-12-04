@@ -91,7 +91,7 @@ describe('middlewareGen', () => {
     )
 
     void os.use(
-      // @ts-expect-error - downstream errors mixed with an undeclared failure
+      // @ts-expect-error - Effect.timeout adds a non-ORPCError failure
       middlewareGen(function* ({ next }) {
         return yield* next().pipe(Effect.timeout('1 second'))
       }),
