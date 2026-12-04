@@ -7,6 +7,7 @@ import type {
   ArgumentsHost,
   CallHandler,
   CanActivate,
+  ExceptionFilter,
   ExecutionContext,
   NestInterceptor,
 } from '@nestjs/common'
@@ -16,6 +17,7 @@ import {
   Controller,
   Get,
   HttpException,
+  IntrinsicException,
   Logger,
   Req,
   Res,
@@ -25,7 +27,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common'
-import { APP_FILTER, BaseExceptionFilter, HttpAdapterHost, Reflector } from '@nestjs/core'
+import { APP_FILTER, BaseExceptionFilter, Reflector } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { NodeAdapter } from '@nestjs/platform-node'
 import { Test } from '@nestjs/testing'
@@ -2542,6 +2544,40 @@ describe('oRPCExceptionFilter', () => {
       })
     })
 
+    it('encodes a 4xx http-errors error', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw Object.assign(new Error('too large'), { status: 413, statusCode: 413, expose: true })
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(413)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'too large',
+      })
+    })
+
+    it('hides the message of an http-errors error when expose is false', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw Object.assign(new Error('secret'), { status: 413, statusCode: 413, expose: false })
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(413)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Payload Too Large',
+      })
+    })
+
     it('leaves the response to NestJS once headers are sent', async () => {
       canActivate.mockImplementationOnce((ctx) => {
         const response = ctx.switchToHttp().getResponse()
@@ -2559,7 +2595,7 @@ describe('oRPCExceptionFilter', () => {
       expect(res.text).toEqual('partial')
     })
 
-    it('leaves other exceptions to NestJS', async () => {
+    it('encodes and logs unknown exceptions', async () => {
       const error = new Error('secret')
       canActivate.mockImplementationOnce(() => {
         throw error
@@ -2570,8 +2606,26 @@ describe('oRPCExceptionFilter', () => {
         .send({ value: 'test' })
 
       expect(res.statusCode).toEqual(500)
-      expect(res.body).toEqual({ statusCode: 500, message: 'Internal server error' })
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'Internal Server Error',
+      })
       expect(loggerError).toHaveBeenCalledWith(error)
+    })
+
+    it('does not log intrinsic exceptions', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw new IntrinsicException('quiet')
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(500)
+      expect(res.body).toMatchObject({ code: 'INTERNAL_SERVER_ERROR' })
+      expect(loggerError).not.toHaveBeenCalled()
     })
 
     it('encodes body parsing errors', async () => {
@@ -2665,15 +2719,24 @@ describe('oRPCExceptionFilter', () => {
   })
 
   it('leaves non-HTTP hosts to their own handler', () => {
-    const filter = new ORPCExceptionFilter({} as HttpAdapterHost)
+    const filter = new ORPCExceptionFilter()
     const host = { getType: () => 'rpc' } as ArgumentsHost
 
     expect(filter.catch(new ORPCError('BAD_REQUEST'), host)).toBeUndefined()
   })
 
-  it('can be used on a controller', async () => {
+  it('can be used on a controller, after which other filters run first', async () => {
+    class CustomError extends Error {}
+
+    @Catch(CustomError)
+    class CustomFilter implements ExceptionFilter {
+      catch(_exception: CustomError, host: ArgumentsHost) {
+        host.switchToHttp().getResponse().status(422).json({ custom: true })
+      }
+    }
+
     @Controller()
-    @UseFilters(ORPCExceptionFilter)
+    @UseFilters(ORPCExceptionFilter, CustomFilter)
     class FilteredController {
       @UseGuards(TestGuard)
       @Implement(contract)
@@ -2709,6 +2772,16 @@ describe('oRPCExceptionFilter', () => {
 
     expect(res2.statusCode).toEqual(400)
     expect(res2.body).toEqual({ statusCode: 400, message: 'other' })
+
+    canActivate.mockImplementationOnce(() => {
+      throw new CustomError()
+    })
+    const res3 = await supertest(app.getHttpServer())
+      .post('/exception-filter')
+      .send({ value: 'test' })
+
+    expect(res3.statusCode).toEqual(422)
+    expect(res3.body).toEqual({ custom: true })
 
     await app.close()
   })

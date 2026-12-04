@@ -127,9 +127,13 @@ Learn how to customize input and output validation errors in [Validation Errors]
 
 ### Exception Filter
 
-Errors thrown before `@Implement` runs, like those from guards, never reach oRPC, so NestJS sends them in its own format. Use `ORPCExceptionFilter` to send `ORPCError` and `HttpException` as oRPC errors, using the error options from [ORPCModule](#configuration). Other exceptions are left to NestJS.
+Errors thrown before `@Implement` runs, like those from guards, never reach oRPC, so NestJS sends them in its own format. `ORPCExceptionFilter` sends them as oRPC errors instead, using the error options from [ORPCModule](#configuration):
 
-Apply it to a controller, or to the entire app to also cover unmatched routes and body parsing errors (NestJS 12.3+ with Express), which happen before routing:
+- `ORPCError` keeps its code and data.
+- `HttpException` and http-errors errors keep their status and message.
+- Other exceptions are sent as `INTERNAL_SERVER_ERROR` and logged, like NestJS does.
+
+Apply it to a controller, or to the entire app to also cover body parsing errors and unmatched routes, which happen before routing:
 
 <CodeGroup>
 
@@ -153,6 +157,12 @@ export class AppModule {}
 ```
 
 </CodeGroup>
+
+It catches every exception, so filters NestJS checks after it never run. NestJS checks method filters first, then controller filters, then global filters, and within each scope the last registered first. To keep your own filter, register it after `ORPCExceptionFilter` in the same scope, or in a narrower one:
+
+```ts
+@UseFilters(ORPCExceptionFilter, PrismaExceptionFilter) // PrismaExceptionFilter runs first
+```
 
 :::warning
 Registered for the entire app, it also changes error responses from non-oRPC controllers.
