@@ -132,9 +132,32 @@ Don't `Effect.provide` layers in `effect/wrap`: it runs for every `middlewareGen
 
 ### Error Handling
 
-This integration preserves the original error whenever possible. If you call `Effect.fail(error)`, the error is forwarded to [middleware](/docs/middleware) and interceptors, just like a regular thrown error.
+Handlers may only fail with errors declared in `.errors`. For anything else, use `Effect.die` or `Effect.orDie`: an `ORPCError` keeps its code and status, other errors become `INTERNAL_SERVER_ERROR`.
 
-To customize this behavior, wrap the effect before execution using `effect/wrap` in the context:
+```ts
+class UserNotFound extends Data.TaggedError('UserNotFound') {}
+
+const procedure = os
+  .input(z.object({ id: z.string() }))
+  .errors({ NOT_FOUND: {} })
+  .handler(
+    handlerGen(function* ({ input, errors }) {
+      const user = yield* findUser(input.id).pipe(
+        Effect.catchTag('UserNotFound', () => Effect.fail(errors.NOT_FOUND())),
+      )
+
+      if (!user.active) {
+        return yield* Effect.die(new ORPCError('FORBIDDEN'))
+      }
+
+      const posts = yield* Effect.tryPromise(() => db.posts.list(user.id)).pipe(Effect.orDie)
+
+      return { user, posts }
+    }),
+  )
+```
+
+Failures and defects reach [middleware](/docs/middleware) and interceptors as-is. To customize this, wrap the effect before execution using `effect/wrap` in the context:
 
 ```ts twoslash
 import type { WithEffectContext } from '@orpc/effect'
@@ -191,7 +214,7 @@ For app level error handling, we recommend [middleware](/docs/middleware) or int
 
 ### Typesafe Errors
 
-An `ORPCError` that fails the effect, such as `return yield* Effect.fail(new ORPCError(...))`, is thrown from the handler exactly like a thrown `ORPCError` in a regular handler. Define your errors with `.errors` and fail with `errors.X(...)` to make them [typesafe](/docs/error-handling#typesafe-errors) on the client:
+Define your errors with `.errors` and fail with `errors.X(...)` to make them [typesafe](/docs/error-handling#typesafe-errors) on the client:
 
 ```ts
 const procedure = os
@@ -260,7 +283,7 @@ When a request is aborted, `handlerGen` and `middlewareGen` fibers are interrupt
 
 ## Effectful Middleware
 
-`middlewareGen` allows you to write effectful middleware using generator functions. Inside the generator, you can yield Effect operations and `yield* next()` to continue the chain. Downstream failures land in the error channel of `next`, so you can recover from them with Effect.
+`middlewareGen` allows you to write effectful middleware using generator functions. Inside the generator, you can yield Effect operations and `yield* next()` to continue the chain.
 
 ```ts twoslash
 import { os } from '@orpc/server'
@@ -277,6 +300,21 @@ const procedure = os
     }),
   )
   .handler(({ context }) => context.startedAt)
+```
+
+Middleware may fail with any `ORPCError`; use `Effect.die` or `Effect.orDie` for anything else. `next` fails with errors the procedure declares and dies with everything else, which you can handle with `Effect.tapCause` or `Effect.catchCause`:
+
+```ts
+const middleware = os.middleware(
+  middlewareGen(function* ({ next }, input, done) {
+    return yield* next().pipe(
+      // declared downstream errors
+      catchORPCErrorCode('NOT_FOUND', () => Effect.succeed(done({ output: null }))),
+      // everything else
+      Effect.tapCause((cause) => Effect.logError(cause)),
+    )
+  }),
+)
 ```
 
 ## Client Calls

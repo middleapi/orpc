@@ -1,5 +1,5 @@
-import type { Middleware, ORPCErrorConstructorMap } from '@orpc/server'
-import { os } from '@orpc/server'
+import type { Middleware, ORPCErrorCode, ORPCErrorConstructorMap } from '@orpc/server'
+import { ORPCError, os } from '@orpc/server'
 import { Context, Effect } from 'effect'
 import { z } from 'zod'
 
@@ -47,24 +47,53 @@ describe('middlewareGen', () => {
     void procedure
   })
 
-  it('exposes downstream failures in the error channel of next', () => {
+  it('exposes downstream ORPCErrors in the error channel of next', () => {
     void os.use(
       middlewareGen(function* ({ next }) {
         expectTypeOf(next()).toEqualTypeOf<
-          Effect.Effect<{ context: object; output: unknown }, unknown>
+          Effect.Effect<{ context: object; output: unknown }, ORPCError<ORPCErrorCode, unknown>>
         >()
         expectTypeOf(next({ context: { user: 'user' as const } })).toEqualTypeOf<
-          Effect.Effect<{ context: { user: 'user' }; output: unknown }, unknown>
+          Effect.Effect<
+            { context: { user: 'user' }; output: unknown },
+            ORPCError<ORPCErrorCode, unknown>
+          >
         >()
 
         const recovered = next().pipe(
           Effect.catch((error) => {
-            expectTypeOf(error).toEqualTypeOf<unknown>()
+            expectTypeOf(error).toEqualTypeOf<ORPCError<ORPCErrorCode, unknown>>()
             return Effect.fail(error)
           }),
         )
 
         return yield* recovered
+      }),
+    )
+  })
+
+  it('only allows ORPCError failures', () => {
+    void os.errors(errorMap).middleware(
+      middlewareGen(function* ({ next, errors }) {
+        yield* Effect.fail(errors.UNAUTHORIZED({ data: { reason: 'r' } }))
+        yield* Effect.fail(new ORPCError('UNDECLARED'))
+        yield* Effect.orDie(Effect.fail(new Error('boom')))
+        return yield* next()
+      }),
+    )
+
+    void os.errors(errorMap).middleware(
+      // @ts-expect-error - non-ORPCError failure
+      middlewareGen(function* ({ next }) {
+        yield* Effect.fail(new Error('boom'))
+        return yield* next()
+      }),
+    )
+
+    void os.use(
+      // @ts-expect-error - Effect.timeout adds a non-ORPCError failure
+      middlewareGen(function* ({ next }) {
+        return yield* next().pipe(Effect.timeout('1 second'))
       }),
     )
   })

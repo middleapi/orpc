@@ -9,12 +9,24 @@ import { Effect, Context as EffectContext } from 'effect'
 import type { InferEffectServices, WithEffectContext } from './context'
 import { runPromise } from './runtime'
 
+/**
+ * Effects a `handlerGen` may yield: failing only with declared errors.
+ */
+export type HandlerGenYield<
+  TCurrentContext extends Context,
+  TErrorConstructorMap extends ORPCErrorConstructorMap<any>,
+> = Effect.Effect<
+  any,
+  ReturnType<TErrorConstructorMap[keyof TErrorConstructorMap]>,
+  InferEffectServices<TCurrentContext>
+>
+
 export interface HandlerGen<
   TCurrentContext extends Context,
   TInput,
   TReturn,
   TErrorConstructorMap extends ORPCErrorConstructorMap<any>,
-  TYield extends Effect.Effect<any, any, InferEffectServices<TCurrentContext>>,
+  TYield extends HandlerGenYield<TCurrentContext, TErrorConstructorMap>,
 > {
   (
     opts: ProcedureHandlerOptions<TCurrentContext, TInput, TErrorConstructorMap>,
@@ -29,6 +41,8 @@ export type AnyHandlerGen = HandlerGen<any, any, any, any, any>
  * Inside the generator you can yield Effect operations, and `handlerGen`
  * handles the execution and error handling for you.
  *
+ * Yielded effects may only fail with declared errors; use `Effect.die` or `Effect.orDie` for anything else.
+ *
  * @see {@link https://orpc.dev/docs/integrations/effect#effectful-handlers | Effect Integration - Effectful Handlers}
  */
 export function handlerGen<
@@ -36,10 +50,9 @@ export function handlerGen<
   TInput = unknown,
   TReturn = unknown,
   TErrorConstructorMap extends ORPCErrorConstructorMap<any> = ORPCErrorConstructorMap<{}>,
-  TYield extends Effect.Effect<any, any, InferEffectServices<TCurrentContext>> = Effect.Effect<
-    any,
-    any,
-    InferEffectServices<TCurrentContext>
+  TYield extends HandlerGenYield<TCurrentContext, TErrorConstructorMap> = HandlerGenYield<
+    TCurrentContext,
+    TErrorConstructorMap
   >,
 >(
   handler: HandlerGen<TCurrentContext, TInput, TReturn, TErrorConstructorMap, TYield>,

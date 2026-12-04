@@ -7,7 +7,10 @@ import type {
   BuilderWithOutput,
   DecoratedProcedure,
   ORPCErrorConstructorMap,
+  ProcedureImplementer,
 } from '@orpc/server'
+import { ORPCError } from '@orpc/server'
+import { Data, Effect } from 'effect'
 import { z } from 'zod'
 
 import './effect'
@@ -19,6 +22,8 @@ const errorMap = {
     message: 'base',
   },
 }
+
+class UserNotFound extends Data.TaggedError('UserNotFound') {}
 
 const schema1 = z.object({ schema1: z.number().transform((n) => `${n}`) })
 const schema2 = z.object({ schema2: z.number().transform((n) => `${n}`) })
@@ -44,6 +49,24 @@ describe('adds .effect into Builder', async () => {
         typeof errorMap
       >
     >()
+  })
+
+  it('only allows declared error failures', () => {
+    void builder.effect(function* ({ errors }) {
+      yield* Effect.fail(errors.BASE({ data: { id: '1' } }))
+      yield* Effect.die(new ORPCError('UNDECLARED'))
+      yield* Effect.orDie(Effect.fail(new UserNotFound()))
+    })
+
+    // @ts-expect-error - undeclared ORPCError failure
+    void builder.effect(function* () {
+      yield* Effect.fail(new ORPCError('UNDECLARED'))
+    })
+
+    // @ts-expect-error - non-ORPCError failure
+    void builder.effect(function* () {
+      yield* Effect.fail(new UserNotFound())
+    })
   })
 })
 
@@ -169,6 +192,29 @@ describe('adds .effect into BuilderWithInputOutput', async () => {
     // @ts-expect-error - output is invalid
     void builder.effect(function* ({ errors, context }, input) {
       return 'invalid'
+    })
+  })
+})
+
+describe('adds .effect into ProcedureImplementer', async () => {
+  const implementer = {} as ProcedureImplementer<
+    { auth: boolean },
+    { extra: boolean },
+    typeof schema1,
+    typeof schema2,
+    typeof errorMap
+  >
+
+  it('only allows declared error failures', () => {
+    void implementer.effect(function* ({ errors }) {
+      yield* Effect.fail(errors.BASE({ data: { id: '1' } }))
+      return { schema2: 123 }
+    })
+
+    // @ts-expect-error - undeclared ORPCError failure
+    void implementer.effect(function* () {
+      yield* Effect.fail(new ORPCError('UNDECLARED'))
+      return { schema2: 123 }
     })
   })
 })

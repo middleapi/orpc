@@ -2,7 +2,7 @@ import { getEventListeners } from 'node:events'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 
-import { call, ORPCError, os } from '@orpc/server'
+import { call, error as errorFactory, ORPCError, os, Procedure } from '@orpc/server'
 import { sleep } from '@orpc/shared'
 import { Cause, Context, Effect, Option, References } from 'effect'
 import { z } from 'zod'
@@ -75,22 +75,113 @@ describe('middlewareGen', () => {
     expect(handlerFn).not.toHaveBeenCalled()
   })
 
-  it('can observe and recover downstream errors via the error channel', async () => {
-    const error = new Error('__DOWNSTREAM__')
+  it('fails next with declared downstream errors', async () => {
+    const procedure = os
+      .errors({ NOT_FOUND: {} })
+      .use(
+        middlewareGen(function* ({ next }, _, done) {
+          return yield* next().pipe(
+            Effect.catch((error) => Effect.sync(() => done({ output: `recovered ${error.code}` }))),
+          )
+        }),
+      )
+      .handler(({ errors }) => {
+        throw errors.NOT_FOUND()
+      })
 
+    await expect(call(procedure)).resolves.toEqual('recovered NOT_FOUND')
+  })
+
+  it('fails next with errors the procedure declares, however they are created', async () => {
+    const Missing = errorFactory('NOT_FOUND')
+
+    const procedure = os
+      .errors({ NOT_FOUND: Missing, CONFLICT: {} })
+      .use(
+        middlewareGen(function* ({ next }, input, done) {
+          return yield* next().pipe(
+            Effect.catch((error) => Effect.succeed(done({ output: `recovered ${error.code}` }))),
+          )
+        }),
+      )
+      .input(z.string())
+      .handler(({ input }) => {
+        throw input === 'factory' ? new Missing() : new ORPCError('CONFLICT')
+      })
+
+    await expect(call(procedure, 'factory')).resolves.toBe('recovered NOT_FOUND')
+    await expect(call(procedure, 'manual')).resolves.toBe('recovered CONFLICT')
+  })
+
+  it('only trusts error.defined when the procedure disables error validation', async () => {
+    const base = os
+      .errors({ CONFLICT: {} })
+      .use(
+        middlewareGen(function* ({ next }, input, done) {
+          return yield* next().pipe(
+            Effect.catch(() => Effect.succeed(done({ output: 'failed' }))),
+            Effect.catchCause(() => Effect.succeed(done({ output: 'died' }))),
+          )
+        }),
+      )
+      .input(z.boolean())
+      .handler(({ input, errors }) => {
+        throw input ? errors.CONFLICT() : new ORPCError('CONFLICT')
+      })
+
+    const procedure = new Procedure({ ...base['~orpc'], disableErrorValidation: true })
+
+    await expect(call(procedure, true)).resolves.toBe('failed')
+    await expect(call(procedure, false)).resolves.toBe('died')
+  })
+
+  it('dies next when classifying the error throws', async () => {
+    const data = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: () => {
+          throw new Error('__VALIDATE__')
+        },
+      },
+    } as const
+
+    const procedure = os
+      .errors({ CONFLICT: { data } })
+      .use(
+        middlewareGen(function* ({ next }, _, done) {
+          return yield* next().pipe(
+            Effect.catchCause(() => Effect.succeed(done({ output: 'died' }))),
+          )
+        }),
+      )
+      .handler(({ errors }) => {
+        throw errors.CONFLICT()
+      })
+
+    await expect(call(procedure)).resolves.toBe('died')
+  })
+
+  it.each([
+    ['plain error', new Error('__DOWNSTREAM__')],
+    ['undeclared ORPCError', new ORPCError('FORBIDDEN')],
+  ])('dies next with undeclared downstream errors (%s)', async (_, error) => {
     const procedure = os
       .use(
         middlewareGen(function* ({ next }, _, done) {
           return yield* next().pipe(
-            Effect.catch(() => Effect.sync(() => done({ output: 'recovered' }))),
+            Effect.catch(() => Effect.succeed(done({ output: 'unreachable' }))),
+            Effect.catchCause((cause) => Effect.succeed(done({ output: Cause.squash(cause) }))),
           )
         }),
       )
-      .handler(() => {
-        throw error
-      })
+      .handler(
+        handlerGen(function* () {
+          return yield* Effect.die(error)
+        }),
+      )
 
-    await expect(call(procedure)).resolves.toEqual('recovered')
+    await expect(call(procedure)).resolves.toBe(error)
   })
 
   it('preserves uncaught downstream errors as-is', async () => {
@@ -110,18 +201,20 @@ describe('middlewareGen', () => {
   })
 
   it('preserves middleware failures without fiber failure error wrapper', async () => {
-    const error = new Error('__MIDDLEWARE__')
+    let error: unknown
 
-    const procedure = os
-      .use(
-        middlewareGen(function* ({ next }) {
-          yield* Effect.fail(error)
-          return yield* next()
-        }),
-      )
-      .handler(() => 'unreachable')
+    const middleware = os.errors({ UNAUTHORIZED: {} }).middleware(
+      middlewareGen(function* ({ next, errors }) {
+        const failure = errors.UNAUTHORIZED()
+        error = failure
+        yield* Effect.fail(failure)
+        return yield* next()
+      }),
+    )
 
-    await expect(call(procedure)).rejects.toBe(error)
+    const procedure = os.use(middleware).handler(() => 'unreachable')
+
+    expect(await call(procedure).catch((e) => e)).toBe(error)
   })
 
   it('propagates ORPCError thrown by the generator', async () => {
@@ -229,16 +322,18 @@ describe('middlewareGen', () => {
   })
 
   it('passes downstream failures through effect/wrap', async () => {
-    const downstreamError = new Error('__DOWNSTREAM__')
+    let downstreamError: unknown
 
     const procedure = os
       .$context<WithEffectContext<never>>()
+      .errors({ NOT_FOUND: {} })
       .use(
         middlewareGen(function* ({ next }) {
           return yield* next()
         }),
       )
-      .handler(() => {
+      .handler(({ errors }) => {
+        downstreamError = errors.NOT_FOUND()
         throw downstreamError
       })
 
@@ -481,7 +576,7 @@ describe('middlewareGen', () => {
       {
         name: 'Effect.timeout around next',
         middleware: middlewareGen(function* ({ next }) {
-          return yield* next().pipe(Effect.timeout('10 millis'))
+          return yield* next().pipe(Effect.timeout('10 millis'), Effect.orDie)
         }),
       },
     ])(
@@ -624,7 +719,7 @@ describe('middlewareGen', () => {
         .handler(
           handlerGen(function* () {
             const service = yield* Effect.serviceOption(Service1)
-            const span = yield* Effect.currentSpan
+            const span = yield* Effect.orDie(Effect.currentSpan)
             const annotations = yield* References.CurrentLogAnnotations
 
             return { service: Option.getOrUndefined(service)?.id, span: span.name, annotations }
@@ -731,7 +826,7 @@ describe('middlewareGen', () => {
         )
         .handler(
           handlerGen(function* () {
-            const span = yield* Effect.currentSpan
+            const span = yield* Effect.orDie(Effect.currentSpan)
             const annotations = yield* References.CurrentLogAnnotations
 
             return { service2: (yield* Service2).id, span: span.name, annotations }
@@ -823,7 +918,7 @@ describe('middlewareGen', () => {
           )
           .handler(
             handlerGen(function* () {
-              const span = yield* Effect.currentSpan
+              const span = yield* Effect.orDie(Effect.currentSpan)
               const parent = Option.getOrUndefined(span.parent)
 
               return [span.name, parent?._tag === 'Span' ? parent.name : undefined]

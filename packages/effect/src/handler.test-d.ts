@@ -40,10 +40,7 @@ describe('handlerGen', () => {
   it('works with pure os.handler', () => {
     const procedure = os.handler(
       handlerGen(function* () {
-        // use error that has properties that ORPCError doesn't have.
-        yield* Effect.fail({ _tags: 'e', non_exists_in_ORPCError: 'abc' })
-
-        yield* Effect.fail(new ORPCError('CONFLICT', { data: 1 }))
+        yield* Effect.die(new ORPCError('CONFLICT', { data: 1 }))
 
         return true
       }),
@@ -73,9 +70,8 @@ describe('handlerGen', () => {
           expectTypeOf(context).toEqualTypeOf<{ auth: boolean } & { extra: boolean } & object>()
           expectTypeOf(errors).toEqualTypeOf<ORPCErrorConstructorMap<typeof errorMap>>()
 
-          // use error that has properties that ORPCError doesn't have.
-          yield* Effect.fail({ _tags: 'e', non_exists_in_ORPCError: 'abc' })
-          yield* Effect.fail(new ORPCError('CONFLICT', { data: 1 }))
+          yield* Effect.fail(errors.BASE({ data: { id: '1' } }))
+          yield* Effect.die(new ORPCError('CONFLICT', { data: 1 }))
 
           return { schema2: 123 }
         }),
@@ -103,6 +99,37 @@ describe('handlerGen', () => {
           return 'invalid'
         }),
       )
+  })
+
+  it('only allows declared error failures', () => {
+    void os.errors(errorMap).handler(
+      handlerGen(function* ({ errors }) {
+        yield* Effect.fail(errors.BASE({ data: { id: '1' } }))
+        yield* Effect.die(new ORPCError('UNDECLARED'))
+        yield* Effect.orDie(Effect.fail(new Error('boom')))
+      }),
+    )
+
+    void os.errors(errorMap).handler(
+      // @ts-expect-error - undeclared ORPCError failure
+      handlerGen(function* () {
+        yield* Effect.fail(new ORPCError('UNDECLARED'))
+      }),
+    )
+
+    void os.errors(errorMap).handler(
+      // @ts-expect-error - non-ORPCError failure
+      handlerGen(function* () {
+        yield* Effect.fail(new Error('boom'))
+      }),
+    )
+
+    void os.handler(
+      // @ts-expect-error - no errors declared
+      handlerGen(function* () {
+        yield* Effect.fail(new ORPCError('BASE', { data: { id: '1' } }))
+      }),
+    )
   })
 
   it('can strict dependant-effect-service with WithEffectContext', async () => {

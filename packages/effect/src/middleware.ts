@@ -1,5 +1,9 @@
+import type { ORPCErrorCode } from '@orpc/client'
+import { ORPCError } from '@orpc/client'
 import type { ErrorMap } from '@orpc/contract'
+import { reconcileORPCError } from '@orpc/contract'
 import type {
+  AnyProcedure,
   Context,
   Middleware,
   MiddlewareDone,
@@ -15,10 +19,22 @@ import { Effect, Context as EffectContext } from 'effect'
 import type { InferEffectServices, WithEffectContext } from './context'
 import { runPromise } from './runtime'
 
+/**
+ * Effects a `middlewareGen` may yield: failing only with `ORPCError`.
+ */
+export type MiddlewareGenYield<TInContext extends Context> = Effect.Effect<
+  any,
+  ORPCError<any, any>,
+  InferEffectServices<TInContext>
+>
+
 export interface MiddlewareGenNext<TOutput> {
+  /**
+   * Continues the chain. Fails with declared errors, dies with anything else.
+   */
   <U extends Context = object>(
     ...rest: MaybeOptionalOptions<MiddlewareNextOptions<U>>
-  ): Effect.Effect<MiddlewareResult<U, TOutput>, unknown>
+  ): Effect.Effect<MiddlewareResult<U, TOutput>, ORPCError<ORPCErrorCode, unknown>>
 }
 
 export interface MiddlewareGenOptions<
@@ -35,7 +51,7 @@ export interface MiddlewareGen<
   TInput,
   TOutput,
   TErrorConstructorMap extends ORPCErrorConstructorMap<any>,
-  TYield extends Effect.Effect<any, any, InferEffectServices<TInContext>>,
+  TYield extends MiddlewareGenYield<TInContext>,
 > {
   (
     opts: MiddlewareGenOptions<TInContext, TOutput, TErrorConstructorMap>,
@@ -52,6 +68,8 @@ export type AnyMiddlewareGen = MiddlewareGen<any, any, any, any, any, any>
  * to continue the chain, and `middlewareGen` handles the execution and
  * error handling for you.
  *
+ * Yielded effects may only fail with `ORPCError`; use `Effect.die` or `Effect.orDie` for anything else.
+ *
  * @see {@link https://orpc.dev/docs/integrations/effect#effectful-middleware | Effect Integration - Effectful Middleware}
  */
 export function middlewareGen<
@@ -60,11 +78,7 @@ export function middlewareGen<
   TInput = unknown,
   TOutput = any, // TOutput = any by default is important to make middleware can be used in any output by default
   TErrorMap extends ErrorMap = {},
-  TYield extends Effect.Effect<any, any, InferEffectServices<TInContext>> = Effect.Effect<
-    any,
-    any,
-    InferEffectServices<TInContext>
-  >,
+  TYield extends MiddlewareGenYield<TInContext> = MiddlewareGenYield<TInContext>,
 >(
   middleware: MiddlewareGen<
     TInContext,
@@ -84,40 +98,49 @@ export function middlewareGen<
       ...rest: MaybeOptionalOptions<MiddlewareNextOptions<U>>
     ) =>
       Effect.contextWith((fiberContext) =>
-        Effect.callback<MiddlewareResult<U, TOutput>, unknown>((resume) => {
-          const nextOptions = resolveMaybeOptionalOptions(rest)
-          const upstream = nextOptions.signal ?? opts.signal
+        Effect.callback<MiddlewareResult<U, TOutput>, ORPCError<ORPCErrorCode, unknown>>(
+          (resume) => {
+            const nextOptions = resolveMaybeOptionalOptions(rest)
+            const upstream = nextOptions.signal ?? opts.signal
 
-          // Not `AbortSignal.any`: Node flattens its sources, O(N²) across nested middlewares.
-          const controller = upstream?.aborted ? undefined : new AbortController()
-          const unlisten = controller && listenAbort(upstream, controller.abort.bind(controller))
+            // Not `AbortSignal.any`: Node flattens its sources, O(N²) across nested middlewares.
+            const controller = upstream?.aborted ? undefined : new AbortController()
+            const unlisten = controller && listenAbort(upstream, controller.abort.bind(controller))
 
-          const promise = Promise.resolve(
-            opts.next<U>({
-              context: {
-                ...nextOptions.context,
-                'effect/context': layerChangedServices(
-                  fiberContext,
-                  nextOptions.context?.['effect/context'],
-                  opts.context['effect/context'],
-                ),
+            const promise = Promise.resolve(
+              opts.next<U>({
+                context: {
+                  ...nextOptions.context,
+                  'effect/context': layerChangedServices(
+                    fiberContext,
+                    nextOptions.context?.['effect/context'],
+                    opts.context['effect/context'],
+                  ),
+                },
+                signal: controller?.signal ?? upstream,
+              } as any),
+            )
+
+            promise.then(
+              (result) => resume(Effect.succeed(result)),
+              async (error) => {
+                const declared = await isDeclaredError(opts.procedure, error).catch(() => false)
+                resume(
+                  declared
+                    ? Effect.fail(error as ORPCError<ORPCErrorCode, unknown>)
+                    : Effect.die(error),
+                )
               },
-              signal: controller?.signal ?? upstream,
-            } as any),
-          )
+            )
 
-          promise.then(
-            (result) => resume(Effect.succeed(result)),
-            (error) => resume(Effect.fail(error)),
-          )
-
-          // On interruption, wait for the chain to settle.
-          return Effect.promise(() => {
-            unlisten?.()
-            controller?.abort(upstream?.reason)
-            return promise.catch(() => {})
-          })
-        }),
+            // On interruption, wait for the chain to settle.
+            return Effect.promise(() => {
+              unlisten?.()
+              controller?.abort(upstream?.reason)
+              return promise.catch(() => {})
+            })
+          },
+        ),
       )
 
     const effectContext = opts.context['effect/context']
@@ -170,4 +193,19 @@ function layerChangedServices(
   }
 
   return EffectContext.makeUnsafe(services)
+}
+
+/**
+ * Whether the procedure declares `error`, by the rule it uses for its own errors.
+ */
+async function isDeclaredError(procedure: AnyProcedure, error: unknown): Promise<boolean> {
+  if (!(error instanceof ORPCError)) {
+    return false
+  }
+
+  if (procedure['~orpc'].disableErrorValidation) {
+    return error.defined
+  }
+
+  return (await reconcileORPCError(procedure['~orpc'].errorMap, error)).defined
 }
