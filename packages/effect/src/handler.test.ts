@@ -171,15 +171,19 @@ describe('handlerGen', () => {
   })
 
   it('can map failures to a different error type via wrap, and throws it as-is', async () => {
-    const domainError = new Error('__DOMAIN__')
-    const error = new ORPCError('BAD_REQUEST', { cause: domainError })
+    let domainError: unknown
+    const error = new ORPCError('BAD_REQUEST')
 
-    const procedure = os.$context<WithEffectContext<never>>().handler(
-      // @ts-expect-error - only ORPCError failures are typed, but wrap still sees any failure at runtime
-      handlerGen(function* () {
-        return yield* Effect.fail(domainError)
-      }),
-    )
+    const procedure = os
+      .$context<WithEffectContext<never>>()
+      .errors({ NOT_FOUND: {} })
+      .handler(
+        handlerGen(function* ({ errors }) {
+          const failure = errors.NOT_FOUND()
+          domainError = failure
+          return yield* Effect.fail(failure)
+        }),
+      )
 
     await expect(
       call(procedure, undefined, {

@@ -96,19 +96,12 @@ describe('middlewareGen', () => {
     ['plain error', new Error('__DOWNSTREAM__')],
     ['undeclared ORPCError', new ORPCError('FORBIDDEN')],
   ])('dies next with undeclared downstream errors (%s)', async (_, error) => {
-    const caught = vi.fn()
-
     const procedure = os
       .use(
         middlewareGen(function* ({ next }, _, done) {
           return yield* next().pipe(
-            Effect.catch(() => Effect.sync(() => done({ output: 'unreachable' }))),
-            Effect.catchCause((cause) =>
-              Effect.sync(() => {
-                caught(Cause.squash(cause))
-                return done({ output: 'recovered' })
-              }),
-            ),
+            Effect.catch(() => Effect.succeed(done({ output: 'unreachable' }))),
+            Effect.catchCause((cause) => Effect.succeed(done({ output: Cause.squash(cause) }))),
           )
         }),
       )
@@ -118,8 +111,7 @@ describe('middlewareGen', () => {
         }),
       )
 
-    await expect(call(procedure)).resolves.toEqual('recovered')
-    expect(caught).toHaveBeenCalledWith(error)
+    await expect(call(procedure)).resolves.toBe(error)
   })
 
   it('preserves uncaught downstream errors as-is', async () => {
@@ -139,19 +131,20 @@ describe('middlewareGen', () => {
   })
 
   it('preserves middleware failures without fiber failure error wrapper', async () => {
-    const error = new Error('__MIDDLEWARE__')
+    let error: unknown
 
-    const procedure = os
-      .use(
-        // @ts-expect-error - only declared errors are typed, but any failure is preserved at runtime
-        middlewareGen(function* ({ next }) {
-          yield* Effect.fail(error)
-          return yield* next()
-        }),
-      )
-      .handler(() => 'unreachable')
+    const middleware = os.errors({ UNAUTHORIZED: {} }).middleware(
+      middlewareGen(function* ({ next, errors }) {
+        const failure = errors.UNAUTHORIZED()
+        error = failure
+        yield* Effect.fail(failure)
+        return yield* next()
+      }),
+    )
 
-    await expect(call(procedure)).rejects.toBe(error)
+    const procedure = os.use(middleware).handler(() => 'unreachable')
+
+    expect(await call(procedure).catch((e) => e)).toBe(error)
   })
 
   it('propagates ORPCError thrown by the generator', async () => {

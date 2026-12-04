@@ -1,5 +1,5 @@
-import type { ORPCErrorCode } from '@orpc/client'
-import { ORPCError } from '@orpc/client'
+import type { ORPCError, ORPCErrorCode } from '@orpc/client'
+import { isDefinedError } from '@orpc/client'
 import type { ErrorMap } from '@orpc/contract'
 import type {
   Context,
@@ -28,6 +28,18 @@ export type MiddlewareGenNextError = ORPCError<ORPCErrorCode, unknown> & {
   readonly [nextErrorBrand]: true
 }
 
+/**
+ * The effects a `middlewareGen` may yield: they may only fail with declared errors or those from `next`.
+ */
+export type MiddlewareGenYield<
+  TInContext extends Context,
+  TErrorConstructorMap extends ORPCErrorConstructorMap<any>,
+> = Effect.Effect<
+  any,
+  ORPCErrorFromConstructorMap<TErrorConstructorMap> | MiddlewareGenNextError,
+  InferEffectServices<TInContext>
+>
+
 export interface MiddlewareGenNext<TOutput> {
   /**
    * Continues the chain. Declared errors (created by `errors.X()`) fail the effect,
@@ -52,11 +64,7 @@ export interface MiddlewareGen<
   TInput,
   TOutput,
   TErrorConstructorMap extends ORPCErrorConstructorMap<any>,
-  TYield extends Effect.Effect<
-    any,
-    ORPCErrorFromConstructorMap<TErrorConstructorMap> | MiddlewareGenNextError,
-    InferEffectServices<TInContext>
-  >,
+  TYield extends MiddlewareGenYield<TInContext, TErrorConstructorMap>,
 > {
   (
     opts: MiddlewareGenOptions<TInContext, TOutput, TErrorConstructorMap>,
@@ -84,15 +92,8 @@ export function middlewareGen<
   TInput = unknown,
   TOutput = any, // TOutput = any by default is important to make middleware can be used in any output by default
   TErrorMap extends ErrorMap = {},
-  TYield extends Effect.Effect<
-    any,
-    ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>> | MiddlewareGenNextError,
-    InferEffectServices<TInContext>
-  > = Effect.Effect<
-    any,
-    ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>> | MiddlewareGenNextError,
-    InferEffectServices<TInContext>
-  >,
+  TYield extends MiddlewareGenYield<TInContext, ORPCErrorConstructorMap<TErrorMap>> =
+    MiddlewareGenYield<TInContext, ORPCErrorConstructorMap<TErrorMap>>,
 >(
   middleware: MiddlewareGen<
     TInContext,
@@ -138,7 +139,7 @@ export function middlewareGen<
             (result) => resume(Effect.succeed(result)),
             (error) =>
               resume(
-                error instanceof ORPCError && error.defined
+                isDefinedError(error)
                   ? Effect.fail(error as MiddlewareGenNextError)
                   : Effect.die(error),
               ),

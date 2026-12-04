@@ -16,16 +16,24 @@ export type ORPCErrorFromConstructorMap<T extends ORPCErrorConstructorMap<any>> 
   [K in keyof T]: T[K] extends (...args: any[]) => infer R ? R : never
 }[keyof T]
 
+/**
+ * The effects a `handlerGen` may yield: they may only fail with declared errors.
+ */
+export type HandlerGenYield<
+  TCurrentContext extends Context,
+  TErrorConstructorMap extends ORPCErrorConstructorMap<any>,
+> = Effect.Effect<
+  any,
+  ORPCErrorFromConstructorMap<TErrorConstructorMap>,
+  InferEffectServices<TCurrentContext>
+>
+
 export interface HandlerGen<
   TCurrentContext extends Context,
   TInput,
   TReturn,
   TErrorConstructorMap extends ORPCErrorConstructorMap<any>,
-  TYield extends Effect.Effect<
-    any,
-    ORPCErrorFromConstructorMap<TErrorConstructorMap>,
-    InferEffectServices<TCurrentContext>
-  >,
+  TYield extends HandlerGenYield<TCurrentContext, TErrorConstructorMap>,
 > {
   (
     opts: ProcedureHandlerOptions<TCurrentContext, TInput, TErrorConstructorMap>,
@@ -50,14 +58,9 @@ export function handlerGen<
   TInput = unknown,
   TReturn = unknown,
   TErrorConstructorMap extends ORPCErrorConstructorMap<any> = ORPCErrorConstructorMap<{}>,
-  TYield extends Effect.Effect<
-    any,
-    ORPCErrorFromConstructorMap<TErrorConstructorMap>,
-    InferEffectServices<TCurrentContext>
-  > = Effect.Effect<
-    any,
-    ORPCErrorFromConstructorMap<TErrorConstructorMap>,
-    InferEffectServices<TCurrentContext>
+  TYield extends HandlerGenYield<TCurrentContext, TErrorConstructorMap> = HandlerGenYield<
+    TCurrentContext,
+    TErrorConstructorMap
   >,
 >(
   handler: HandlerGen<TCurrentContext, TInput, TReturn, TErrorConstructorMap, TYield>,

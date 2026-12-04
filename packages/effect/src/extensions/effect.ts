@@ -14,20 +14,14 @@ import type {
   ORPCErrorConstructorMap,
 } from '@orpc/server'
 import { Builder, ProcedureImplementer } from '@orpc/server'
-import type { Effect } from 'effect'
 
-import type { InferEffectServices } from '../context'
-import type { HandlerGen, ORPCErrorFromConstructorMap } from '../handler'
+import type { HandlerGen, HandlerGenYield } from '../handler'
 import { handlerGen } from '../handler'
 
 declare module '@orpc/server' {
   interface Builder<TInitialContext extends Context, TErrorMap extends ErrorMap> {
     effect<
-      TYield extends Effect.Effect<
-        any,
-        ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
-        InferEffectServices<TInitialContext>
-      >,
+      TYield extends HandlerGenYield<TInitialContext, ORPCErrorConstructorMap<TErrorMap>>,
       TReturn,
     >(
       handler: HandlerGen<
@@ -46,10 +40,9 @@ declare module '@orpc/server' {
     TErrorMap extends ErrorMap,
   > {
     effect<
-      TYield extends Effect.Effect<
-        any,
-        ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
-        InferEffectServices<MergedContext<TInitialContext, TInjectedContext>>
+      TYield extends HandlerGenYield<
+        MergedContext<TInitialContext, TInjectedContext>,
+        ORPCErrorConstructorMap<TErrorMap>
       >,
       TReturn,
     >(
@@ -76,10 +69,9 @@ declare module '@orpc/server' {
     TErrorMap extends ErrorMap,
   > {
     effect<
-      TYield extends Effect.Effect<
-        any,
-        ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
-        InferEffectServices<MergedContext<TInitialContext, TInjectedContext>>
+      TYield extends HandlerGenYield<
+        MergedContext<TInitialContext, TInjectedContext>,
+        ORPCErrorConstructorMap<TErrorMap>
       >,
       TReturn,
     >(
@@ -106,10 +98,9 @@ declare module '@orpc/server' {
     TErrorMap extends ErrorMap,
   > {
     effect<
-      TYield extends Effect.Effect<
-        any,
-        ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
-        InferEffectServices<MergedContext<TInitialContext, TInjectedContext>>
+      TYield extends HandlerGenYield<
+        MergedContext<TInitialContext, TInjectedContext>,
+        ORPCErrorConstructorMap<TErrorMap>
       >,
       TReturn extends InferSchemaInput<TOutputSchema>,
     >(
@@ -137,10 +128,9 @@ declare module '@orpc/server' {
     TErrorMap extends ErrorMap,
   > {
     effect<
-      TYield extends Effect.Effect<
-        any,
-        ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
-        InferEffectServices<MergedContext<TInitialContext, TInjectedContext>>
+      TYield extends HandlerGenYield<
+        MergedContext<TInitialContext, TInjectedContext>,
+        ORPCErrorConstructorMap<TErrorMap>
       >,
       TReturn extends InferSchemaInput<TOutputSchema>,
     >(
@@ -167,10 +157,9 @@ declare module '@orpc/server' {
         InferSchemaOutput<TInputSchema>,
         InferSchemaInput<TOutputSchema>,
         ORPCErrorConstructorMap<TErrorMap>,
-        Effect.Effect<
-          any,
-          ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>>,
-          InferEffectServices<MergedContext<TInitialContext, TInjectedContext>>
+        HandlerGenYield<
+          MergedContext<TInitialContext, TInjectedContext>,
+          ORPCErrorConstructorMap<TErrorMap>
         >
       >,
     ): ImplementedProcedure<

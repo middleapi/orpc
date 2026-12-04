@@ -132,7 +132,7 @@ Don't `Effect.provide` layers in `effect/wrap`: it runs for every `middlewareGen
 
 ### Error Handling
 
-Effectful handlers may only fail with errors declared with `.errors`, so every expected failure is visible in the types. Map domain errors to a declared error, and use `Effect.die` or `Effect.orDie` for anything else. A defect is thrown as-is: an `ORPCError` keeps its code and status, and other errors become `INTERNAL_SERVER_ERROR`, just like a regular thrown error:
+Effectful handlers may only fail with errors declared with `.errors`. For anything else, use `Effect.die` or `Effect.orDie`: a defect is thrown as-is, so an `ORPCError` keeps its code and status, and other errors become `INTERNAL_SERVER_ERROR`.
 
 ```ts
 class UserNotFound extends Data.TaggedError('UserNotFound') {}
@@ -157,7 +157,7 @@ const procedure = os
   )
 ```
 
-This integration preserves the original error whenever possible: failures and defects are forwarded to [middleware](/docs/middleware) and interceptors, just like a regular thrown error. To customize this behavior, wrap the effect before execution using `effect/wrap` in the context:
+Failures and defects reach [middleware](/docs/middleware) and interceptors as-is. To customize this, wrap the effect before execution using `effect/wrap` in the context:
 
 ```ts twoslash
 import type { WithEffectContext } from '@orpc/effect'
