@@ -10,13 +10,6 @@ import type { InferEffectServices, WithEffectContext } from './context'
 import { runPromise } from './runtime'
 
 /**
- * The errors declared with `.errors`.
- */
-export type ORPCErrorFromConstructorMap<T extends ORPCErrorConstructorMap<any>> = {
-  [K in keyof T]: T[K] extends (...args: any[]) => infer R ? R : never
-}[keyof T]
-
-/**
  * Effects a `handlerGen` may yield: failing only with declared errors.
  */
 export type HandlerGenYield<
@@ -24,7 +17,7 @@ export type HandlerGenYield<
   TErrorConstructorMap extends ORPCErrorConstructorMap<any>,
 > = Effect.Effect<
   any,
-  ORPCErrorFromConstructorMap<TErrorConstructorMap>,
+  ReturnType<TErrorConstructorMap[keyof TErrorConstructorMap]>,
   InferEffectServices<TCurrentContext>
 >
 

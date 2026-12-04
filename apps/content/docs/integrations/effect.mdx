@@ -291,7 +291,7 @@ const procedure = os
   .handler(({ context }) => context.startedAt)
 ```
 
-Middleware follows the same rule. `next` fails with errors the procedure declares and dies with everything else, which you can handle with `Effect.tapCause` or `Effect.catchCause`:
+Middleware may fail with any `ORPCError`; use `Effect.die` or `Effect.orDie` for anything else. `next` fails with errors the procedure declares and dies with everything else, which you can handle with `Effect.tapCause` or `Effect.catchCause`:
 
 ```ts
 const middleware = os.middleware(
