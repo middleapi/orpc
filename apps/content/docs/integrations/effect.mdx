@@ -239,6 +239,17 @@ const handled = program.pipe(
 
 `error.data` is typed only when the error channel holds nothing but declared `ORPCError`s. Otherwise, as with [client calls](#client-calls), it is `unknown`.
 
+To keep `error.data` typed, use `catchDefinedORPCErrorCode` and `catchDefinedORPCErrorCodes`. They recover only from [defined errors](/docs/client/error-handling#using-safe-and-isdefinederror) and accept only declared codes:
+
+```ts
+import { catchDefinedORPCErrorCode } from '@orpc/effect'
+import { Effect } from 'effect'
+
+const typed = program.pipe(
+  catchDefinedORPCErrorCode('NOT_FOUND', (error) => Effect.succeed(error.data.id)),
+)
+```
+
 :::info
 All utilities support data-first `catchORPCError(program, handler)` and data-last `program.pipe(catchORPCError(handler))` styles.
 :::
@@ -288,19 +299,7 @@ const program = Effect.gen(function* () {
 )
 ```
 
-For typed `error.data`, combine `Effect.catchIf` with [isDefinedError](/docs/client/error-handling#using-safe-and-isdefinederror):
-
-```ts
-import { isDefinedError } from '@orpc/client'
-import { Effect } from 'effect'
-
-const recovered = effectClient.planet.find({ id: 1 }).pipe(
-  Effect.catchIf(isDefinedError, (error) => {
-    // error and error.data are fully typed here
-    return Effect.succeed(null)
-  }),
-)
-```
+For typed `error.data`, see [Catching ORPCErrors](#catching-orpcerrors).
 
 :::info
 The effects are lazy: the client is invoked each time the effect runs, so they work naturally with `Effect.retry`. Interrupting the effect aborts the underlying call.

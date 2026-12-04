@@ -2,7 +2,13 @@ import type { AnyORPCError, ORPCErrorCode } from '@orpc/client'
 import { ORPCError } from '@orpc/client'
 import { Effect } from 'effect'
 
-import { catchORPCError, catchORPCErrorCode, catchORPCErrorCodes } from './error'
+import {
+  catchDefinedORPCErrorCode,
+  catchDefinedORPCErrorCodes,
+  catchORPCError,
+  catchORPCErrorCode,
+  catchORPCErrorCodes,
+} from './error'
 
 class Service1 {
   declare id: 'Service1'
@@ -562,5 +568,100 @@ describe('catchORPCErrorCodes', () => {
         Service1
       >
     >()
+  })
+})
+
+describe('catchDefinedORPCErrorCode', () => {
+  it('keeps declared data when the channel can hold hidden ORPCErrors (data-last)', () => {
+    const recovered = effectWithHidden.pipe(
+      catchDefinedORPCErrorCode('NOT_FOUND', (error) => {
+        expectTypeOf(error).toEqualTypeOf<ORPCError<'NOT_FOUND', { id: string }>>()
+        return Effect.succeed(error.data.id)
+      }),
+    )
+
+    expectTypeOf(recovered).toEqualTypeOf<Effect.Effect<string, Error, Service1>>()
+  })
+
+  it('narrows the handler and excludes the code from the error channel (data-first)', () => {
+    const recovered = catchDefinedORPCErrorCode(effect, 'CONFLICT', (error) => {
+      expectTypeOf(error).toEqualTypeOf<ORPCError<'CONFLICT', number>>()
+      return {} as Effect.Effect<'recovered', RangeError, Service2>
+    })
+
+    expectTypeOf(recovered).toEqualTypeOf<
+      Effect.Effect<
+        'output' | 'recovered',
+        ORPCError<'NOT_FOUND', { id: string }> | RangeError,
+        Service1 | Service2
+      >
+    >()
+  })
+
+  it('restricts the code to declared codes', () => {
+    // @ts-expect-error - CONFLICT is not declared, even though Error can hold it (data-last)
+    void effectWithHidden.pipe(catchDefinedORPCErrorCode('CONFLICT', () => Effect.succeed('')))
+
+    // @ts-expect-error - CONFLICT is not declared, even though Error can hold it (data-first)
+    void catchDefinedORPCErrorCode(effectWithHidden, 'CONFLICT', () => Effect.succeed(''))
+
+    const withUnknown = {} as Effect.Effect<'output', unknown>
+    // @ts-expect-error - an unknown channel has no declared codes
+    void withUnknown.pipe(catchDefinedORPCErrorCode('CONFLICT', () => Effect.succeed('')))
+  })
+
+  it('narrows wide codes to the caught code and keeps them in the error channel', () => {
+    const recovered = effectWithWide.pipe(
+      catchDefinedORPCErrorCode('NOT_FOUND', (error) => {
+        expectTypeOf(error).toEqualTypeOf<ORPCError<'NOT_FOUND', unknown>>()
+        return Effect.succeed(error.code)
+      }),
+    )
+
+    expectTypeOf(recovered).toEqualTypeOf<
+      Effect.Effect<'output' | 'NOT_FOUND', ORPCError<ORPCErrorCode, unknown>>
+    >()
+  })
+})
+
+describe('catchDefinedORPCErrorCodes', () => {
+  it('keeps declared data when the channel can hold hidden ORPCErrors (data-last)', () => {
+    const recovered = effectWithHidden.pipe(
+      catchDefinedORPCErrorCodes({
+        NOT_FOUND: (error) => {
+          expectTypeOf(error).toEqualTypeOf<ORPCError<'NOT_FOUND', { id: string }>>()
+          return Effect.succeed('nf' as const)
+        },
+      }),
+    )
+
+    expectTypeOf(recovered).toEqualTypeOf<Effect.Effect<'output' | 'nf', Error, Service1>>()
+  })
+
+  it('narrows each handler and keeps unhandled codes in the error channel (data-first)', () => {
+    const recovered = catchDefinedORPCErrorCodes(effect, {
+      CONFLICT: (error) => {
+        expectTypeOf(error).toEqualTypeOf<ORPCError<'CONFLICT', number>>()
+        return {} as Effect.Effect<'cf', RangeError, Service2>
+      },
+    })
+
+    expectTypeOf(recovered).toEqualTypeOf<
+      Effect.Effect<
+        'output' | 'cf',
+        ORPCError<'NOT_FOUND', { id: string }> | RangeError,
+        Service1 | Service2
+      >
+    >()
+  })
+
+  it('restricts keys to declared codes', () => {
+    void effectWithHidden.pipe(
+      // @ts-expect-error - CONFLICT is not declared, even though Error can hold it (data-last)
+      catchDefinedORPCErrorCodes({ CONFLICT: () => Effect.succeed('') }),
+    )
+
+    // @ts-expect-error - CONFLICT is not declared, even though Error can hold it (data-first)
+    void catchDefinedORPCErrorCodes(effectWithHidden, { CONFLICT: () => Effect.succeed('') })
   })
 })

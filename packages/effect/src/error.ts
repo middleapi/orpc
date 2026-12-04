@@ -1,5 +1,5 @@
 import type { AnyORPCError, ORPCErrorCode } from '@orpc/client'
-import { ORPCError } from '@orpc/client'
+import { isDefinedError, ORPCError } from '@orpc/client'
 import { getOwn } from '@orpc/shared'
 import type { Types } from 'effect'
 import { Effect, Function } from 'effect'
@@ -182,6 +182,91 @@ export const catchORPCErrorCodes: {
       Effect.catchIf(
         (error): error is AnyORPCError =>
           error instanceof ORPCError && typeof getOwn(cases, error.code) === 'function',
+        (error) => getOwn(cases, error.code)!(error),
+      ),
+    ),
+)
+
+/**
+ * Like {@link catchORPCErrorCode}, but recovers only from defined errors (see `isDefinedError`).
+ * The `code` argument is restricted to the declared codes, and `error.data`
+ * keeps its declared type even when the channel contains failure types like `Error`.
+ * Like `Effect.catchIf(isDefinedError, ...)`, caught codes are removed from the
+ * error type, though undefined `ORPCError`s with those codes still fail.
+ *
+ * @example
+ * ```ts
+ * declare const program: Effect.Effect<string, ORPCError<'NOT_FOUND', { id: string }> | Error>
+ *
+ * const recovered = program.pipe(
+ *   catchDefinedORPCErrorCode('NOT_FOUND', error => Effect.succeed(error.data.id)),
+ * )
+ * ```
+ *
+ * @see {@link https://orpc.dev/docs/integrations/effect#catching-orpcerrors | Effect Integration - Catching ORPCErrors}
+ */
+export const catchDefinedORPCErrorCode: {
+  <const TCode extends Extract<E, AnyORPCError>['code'], E, A2, E2, R2>(
+    code: TCode,
+    f: (error: ORPCErrorWithCode<Extract<E, AnyORPCError>, TCode>) => Effect.Effect<A2, E2, R2>,
+  ): <A, R>(
+    self: Effect.Effect<A, E, R>,
+  ) => Effect.Effect<A | A2, E2 | ExcludeORPCErrorCode<E, LiteralORPCErrorCode<TCode>>, R | R2>
+  <A, E, R, const TCode extends Extract<E, AnyORPCError>['code'], A2, E2, R2>(
+    self: Effect.Effect<A, E, R>,
+    code: TCode,
+    f: (error: ORPCErrorWithCode<Extract<E, AnyORPCError>, TCode>) => Effect.Effect<A2, E2, R2>,
+  ): Effect.Effect<A | A2, E2 | ExcludeORPCErrorCode<E, LiteralORPCErrorCode<TCode>>, R | R2>
+} = /* @__PURE__ */ Function.dual(
+  3,
+  (self: AnyEffect, code: ORPCErrorCode, f: (error: AnyORPCError) => AnyEffect) =>
+    self.pipe(
+      Effect.catchIf(
+        (error): error is AnyORPCError => isDefinedError(error) && error.code === code,
+        f,
+      ),
+    ),
+)
+
+/**
+ * Like {@link catchORPCErrorCodes}, but recovers only from defined errors (see `isDefinedError`).
+ * The keys are restricted to the declared codes, and `error.data` keeps its
+ * declared type even when the channel contains failure types like `Error`.
+ * Like `Effect.catchIf(isDefinedError, ...)`, caught codes are removed from the
+ * error type, though undefined `ORPCError`s with those codes still fail.
+ *
+ * @example
+ * ```ts
+ * declare const program: Effect.Effect<
+ *   string,
+ *   ORPCError<'NOT_FOUND', { id: string }> | ORPCError<'CONFLICT', undefined> | Error
+ * >
+ *
+ * const recovered = program.pipe(
+ *   catchDefinedORPCErrorCodes({
+ *     NOT_FOUND: error => Effect.succeed(error.data.id),
+ *     CONFLICT: error => Effect.succeed(error.message),
+ *   }),
+ * )
+ * ```
+ *
+ * @see {@link https://orpc.dev/docs/integrations/effect#catching-orpcerrors | Effect Integration - Catching ORPCErrors}
+ */
+export const catchDefinedORPCErrorCodes: {
+  <E, Cases extends ORPCErrorCodeCases<Extract<E, AnyORPCError>, Cases>>(
+    cases: Cases,
+  ): <A, R>(self: Effect.Effect<A, E, R>) => CatchORPCErrorCodesEffect<A, E, R, Cases>
+  <A, E, R, Cases extends ORPCErrorCodeCases<Extract<E, AnyORPCError>, Cases>>(
+    self: Effect.Effect<A, E, R>,
+    cases: Cases,
+  ): CatchORPCErrorCodesEffect<A, E, R, Cases>
+} = /* @__PURE__ */ Function.dual(
+  2,
+  (self: AnyEffect, cases: Record<string, ((error: AnyORPCError) => AnyEffect) | undefined>) =>
+    self.pipe(
+      Effect.catchIf(
+        (error): error is AnyORPCError =>
+          isDefinedError(error) && typeof getOwn(cases, error.code) === 'function',
         (error) => getOwn(cases, error.code)!(error),
       ),
     ),
