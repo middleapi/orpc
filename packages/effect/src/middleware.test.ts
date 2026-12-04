@@ -2,7 +2,7 @@ import { getEventListeners } from 'node:events'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 
-import { call, error as errorFactory, ORPCError, os } from '@orpc/server'
+import { call, error as errorFactory, ORPCError, os, Procedure } from '@orpc/server'
 import { sleep } from '@orpc/shared'
 import { Cause, Context, Effect, Option, References } from 'effect'
 import { z } from 'zod'
@@ -111,6 +111,28 @@ describe('middlewareGen', () => {
 
     await expect(call(procedure, 'factory')).resolves.toBe('recovered NOT_FOUND')
     await expect(call(procedure, 'manual')).resolves.toBe('recovered CONFLICT')
+  })
+
+  it('only trusts error.defined when the procedure disables error validation', async () => {
+    const base = os
+      .errors({ CONFLICT: {} })
+      .use(
+        middlewareGen(function* ({ next }, input, done) {
+          return yield* next().pipe(
+            Effect.catch(() => Effect.succeed(done({ output: 'failed' }))),
+            Effect.catchCause(() => Effect.succeed(done({ output: 'died' }))),
+          )
+        }),
+      )
+      .input(z.boolean())
+      .handler(({ input, errors }) => {
+        throw input ? errors.CONFLICT() : new ORPCError('CONFLICT')
+      })
+
+    const procedure = new Procedure({ ...base['~orpc'], disableErrorValidation: true })
+
+    await expect(call(procedure, true)).resolves.toBe('failed')
+    await expect(call(procedure, false)).resolves.toBe('died')
   })
 
   it.each([
