@@ -10,14 +10,14 @@ import type { InferEffectServices, WithEffectContext } from './context'
 import { runPromise } from './runtime'
 
 /**
- * The errors an `ORPCErrorConstructorMap` creates, i.e. the errors declared with `.errors`.
+ * The errors declared with `.errors`.
  */
 export type ORPCErrorFromConstructorMap<T extends ORPCErrorConstructorMap<any>> = {
   [K in keyof T]: T[K] extends (...args: any[]) => infer R ? R : never
 }[keyof T]
 
 /**
- * The effects a `handlerGen` may yield: they may only fail with declared errors.
+ * Effects a `handlerGen` may yield: failing only with declared errors.
  */
 export type HandlerGenYield<
   TCurrentContext extends Context,
@@ -48,8 +48,7 @@ export type AnyHandlerGen = HandlerGen<any, any, any, any, any>
  * Inside the generator you can yield Effect operations, and `handlerGen`
  * handles the execution and error handling for you.
  *
- * Yielded effects may only fail with errors declared with `.errors`. Use `Effect.die` or
- * `Effect.orDie` for anything else; an `ORPCError` defect keeps its code and status.
+ * Yielded effects may only fail with declared errors; use `Effect.die` or `Effect.orDie` for anything else.
  *
  * @see {@link https://orpc.dev/docs/integrations/effect#effectful-handlers | Effect Integration - Effectful Handlers}
  */

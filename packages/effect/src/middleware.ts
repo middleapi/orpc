@@ -23,15 +23,14 @@ import { runPromise } from './runtime'
 declare const nextErrorBrand: unique symbol
 
 /**
- * A declared error thrown downstream, which `next` fails with.
- * Branded so `middlewareGen` can tell it from its own undeclared failures.
+ * A declared error `next` fails with, branded apart from undeclared failures.
  */
 export type MiddlewareGenNextError = ORPCError<ORPCErrorCode, unknown> & {
   readonly [nextErrorBrand]: true
 }
 
 /**
- * The effects a `middlewareGen` may yield: they may only fail with declared errors or those from `next`.
+ * Effects a `middlewareGen` may yield: failing only with declared errors or those from `next`.
  */
 export type MiddlewareGenYield<
   TInContext extends Context,
@@ -44,8 +43,7 @@ export type MiddlewareGenYield<
 
 export interface MiddlewareGenNext<TOutput> {
   /**
-   * Continues the chain. Errors the procedure declares fail the effect,
-   * anything else downstream throws dies with it as a defect.
+   * Continues the chain. Fails with declared errors, dies with anything else.
    */
   <U extends Context = object>(
     ...rest: MaybeOptionalOptions<MiddlewareNextOptions<U>>
@@ -83,8 +81,8 @@ export type AnyMiddlewareGen = MiddlewareGen<any, any, any, any, any, any>
  * to continue the chain, and `middlewareGen` handles the execution and
  * error handling for you.
  *
- * Yielded effects may only fail with errors declared with `.errors` or from `next`.
- * Use `Effect.die` or `Effect.orDie` for anything else.
+ * Yielded effects may only fail with declared errors or those from `next`;
+ * use `Effect.die` or `Effect.orDie` for anything else.
  *
  * @see {@link https://orpc.dev/docs/integrations/effect#effectful-middleware | Effect Integration - Effectful Middleware}
  */
@@ -207,7 +205,7 @@ function layerChangedServices(
 }
 
 /**
- * Whether the procedure declares `error`, by the same rule it applies to the errors it throws.
+ * Whether the procedure declares `error`, by the rule it uses for its own errors.
  */
 async function isDeclaredError(procedure: AnyProcedure, error: unknown): Promise<boolean> {
   if (!(error instanceof ORPCError)) {

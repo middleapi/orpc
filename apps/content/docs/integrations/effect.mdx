@@ -132,7 +132,7 @@ Don't `Effect.provide` layers in `effect/wrap`: it runs for every `middlewareGen
 
 ### Error Handling
 
-Effectful handlers may only fail with errors declared with `.errors`. For anything else, use `Effect.die` or `Effect.orDie`: a defect is thrown as-is, so an `ORPCError` keeps its code and status, and other errors become `INTERNAL_SERVER_ERROR`.
+Handlers may only fail with errors declared in `.errors`. For anything else, use `Effect.die` or `Effect.orDie`: an `ORPCError` keeps its code and status, other errors become `INTERNAL_SERVER_ERROR`.
 
 ```ts
 class UserNotFound extends Data.TaggedError('UserNotFound') {}
@@ -291,7 +291,7 @@ const procedure = os
   .handler(({ context }) => context.startedAt)
 ```
 
-Like handlers, middleware may only fail with errors declared with `.errors`, plus those from `next`; use `Effect.die` or `Effect.orDie` for anything else. Downstream errors keep the same split: errors the procedure declares (or, with error validation disabled, those created by `errors.X()`) fail `next`, even if a handler passed them to `Effect.die`, and everything else dies with it, so observe or recover from those with `Effect.tapCause` or `Effect.catchCause`:
+Middleware follows the same rule. `next` fails with errors the procedure declares and dies with everything else, which you can handle with `Effect.tapCause` or `Effect.catchCause`:
 
 ```ts
 const middleware = os.middleware(
