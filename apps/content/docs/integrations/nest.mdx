@@ -138,8 +138,20 @@ import { ORPCExceptionFilter } from '@orpc/nest'
 export class PlanetController {}
 ```
 
-:::tip
-Register it globally to also cover body parsing errors and unmatched routes, which happen before routing. It then also changes error responses from non-oRPC controllers.
+To also cover body parsing errors and unmatched routes, which happen before routing, register it for the entire app:
+
+```ts
+import { APP_FILTER } from '@nestjs/core'
+import { ORPCExceptionFilter } from '@orpc/nest'
+
+@Module({
+  providers: [{ provide: APP_FILTER, useClass: ORPCExceptionFilter }], // [!code highlight]
+})
+export class AppModule {}
+```
+
+:::warning
+Registered for the entire app, it also changes error responses from non-oRPC controllers.
 :::
 
 ## Body Parser
