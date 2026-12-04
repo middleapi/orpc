@@ -14,11 +14,6 @@ type ORPCErrorsOf<E> = E extends AnyORPCError
 
 type ORPCErrorCodeOf<E> = ORPCErrorsOf<E>['code']
 
-/**
- * The declared `ORPCError`s of `E`, ignoring failure types like `Error`.
- */
-type DefinedORPCErrorsOf<E> = Extract<E, AnyORPCError>
-
 type ORPCErrorWithCode<E, TCode extends ORPCErrorCode> =
   E extends ORPCError<infer UCode, infer UData>
     ? [Exclude<UCode, TCode>] extends [never]
@@ -211,16 +206,16 @@ export const catchORPCErrorCodes: {
  * @see {@link https://orpc.dev/docs/integrations/effect#catching-orpcerrors | Effect Integration - Catching ORPCErrors}
  */
 export const catchDefinedORPCErrorCode: {
-  <const TCode extends DefinedORPCErrorsOf<E>['code'], E, A2, E2, R2>(
+  <const TCode extends Extract<E, AnyORPCError>['code'], E, A2, E2, R2>(
     code: TCode,
-    f: (error: ORPCErrorWithCode<DefinedORPCErrorsOf<E>, TCode>) => Effect.Effect<A2, E2, R2>,
+    f: (error: ORPCErrorWithCode<Extract<E, AnyORPCError>, TCode>) => Effect.Effect<A2, E2, R2>,
   ): <A, R>(
     self: Effect.Effect<A, E, R>,
   ) => Effect.Effect<A | A2, E2 | ExcludeORPCErrorCode<E, LiteralORPCErrorCode<TCode>>, R | R2>
-  <A, E, R, const TCode extends DefinedORPCErrorsOf<E>['code'], A2, E2, R2>(
+  <A, E, R, const TCode extends Extract<E, AnyORPCError>['code'], A2, E2, R2>(
     self: Effect.Effect<A, E, R>,
     code: TCode,
-    f: (error: ORPCErrorWithCode<DefinedORPCErrorsOf<E>, TCode>) => Effect.Effect<A2, E2, R2>,
+    f: (error: ORPCErrorWithCode<Extract<E, AnyORPCError>, TCode>) => Effect.Effect<A2, E2, R2>,
   ): Effect.Effect<A | A2, E2 | ExcludeORPCErrorCode<E, LiteralORPCErrorCode<TCode>>, R | R2>
 } = /* @__PURE__ */ Function.dual(
   3,
@@ -258,10 +253,10 @@ export const catchDefinedORPCErrorCode: {
  * @see {@link https://orpc.dev/docs/integrations/effect#catching-orpcerrors | Effect Integration - Catching ORPCErrors}
  */
 export const catchDefinedORPCErrorCodes: {
-  <E, Cases extends ORPCErrorCodeCases<DefinedORPCErrorsOf<E>, Cases>>(
+  <E, Cases extends ORPCErrorCodeCases<Extract<E, AnyORPCError>, Cases>>(
     cases: Cases,
   ): <A, R>(self: Effect.Effect<A, E, R>) => CatchORPCErrorCodesEffect<A, E, R, Cases>
-  <A, E, R, Cases extends ORPCErrorCodeCases<DefinedORPCErrorsOf<E>, Cases>>(
+  <A, E, R, Cases extends ORPCErrorCodeCases<Extract<E, AnyORPCError>, Cases>>(
     self: Effect.Effect<A, E, R>,
     cases: Cases,
   ): CatchORPCErrorCodesEffect<A, E, R, Cases>
