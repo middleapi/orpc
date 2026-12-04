@@ -135,6 +135,33 @@ describe('middlewareGen', () => {
     await expect(call(procedure, false)).resolves.toBe('died')
   })
 
+  it('dies next when classifying the error throws', async () => {
+    const data = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: () => {
+          throw new Error('__VALIDATE__')
+        },
+      },
+    } as const
+
+    const procedure = os
+      .errors({ CONFLICT: { data } })
+      .use(
+        middlewareGen(function* ({ next }, _, done) {
+          return yield* next().pipe(
+            Effect.catchCause(() => Effect.succeed(done({ output: 'died' }))),
+          )
+        }),
+      )
+      .handler(({ errors }) => {
+        throw errors.CONFLICT()
+      })
+
+    await expect(call(procedure)).resolves.toBe('died')
+  })
+
   it.each([
     ['plain error', new Error('__DOWNSTREAM__')],
     ['undeclared ORPCError', new ORPCError('FORBIDDEN')],

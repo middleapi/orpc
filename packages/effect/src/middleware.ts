@@ -139,12 +139,10 @@ export function middlewareGen<
 
           promise.then(
             (result) => resume(Effect.succeed(result)),
-            async (error) =>
-              resume(
-                (await isDeclaredError(opts.procedure, error))
-                  ? Effect.fail(error as MiddlewareGenNextError)
-                  : Effect.die(error),
-              ),
+            async (error) => {
+              const declared = await isDeclaredError(opts.procedure, error).catch(() => false)
+              resume(declared ? Effect.fail(error as MiddlewareGenNextError) : Effect.die(error))
+            },
           )
 
           // On interruption, wait for the chain to settle.
