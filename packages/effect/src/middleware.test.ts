@@ -75,22 +75,51 @@ describe('middlewareGen', () => {
     expect(handlerFn).not.toHaveBeenCalled()
   })
 
-  it('can observe and recover downstream errors via the error channel', async () => {
-    const error = new Error('__DOWNSTREAM__')
+  it('fails next with declared downstream errors', async () => {
+    const procedure = os
+      .errors({ NOT_FOUND: {} })
+      .use(
+        middlewareGen(function* ({ next }, _, done) {
+          return yield* next().pipe(
+            Effect.catch((error) => Effect.sync(() => done({ output: `recovered ${error.code}` }))),
+          )
+        }),
+      )
+      .handler(({ errors }) => {
+        throw errors.NOT_FOUND()
+      })
+
+    await expect(call(procedure)).resolves.toEqual('recovered NOT_FOUND')
+  })
+
+  it.each([
+    ['plain error', new Error('__DOWNSTREAM__')],
+    ['undeclared ORPCError', new ORPCError('FORBIDDEN')],
+  ])('dies next with undeclared downstream errors (%s)', async (_, error) => {
+    const caught = vi.fn()
 
     const procedure = os
       .use(
         middlewareGen(function* ({ next }, _, done) {
           return yield* next().pipe(
-            Effect.catch(() => Effect.sync(() => done({ output: 'recovered' }))),
+            Effect.catch(() => Effect.sync(() => done({ output: 'unreachable' }))),
+            Effect.catchCause((cause) =>
+              Effect.sync(() => {
+                caught(Cause.squash(cause))
+                return done({ output: 'recovered' })
+              }),
+            ),
           )
         }),
       )
-      .handler(() => {
-        throw error
-      })
+      .handler(
+        handlerGen(function* () {
+          return yield* Effect.die(error)
+        }),
+      )
 
     await expect(call(procedure)).resolves.toEqual('recovered')
+    expect(caught).toHaveBeenCalledWith(error)
   })
 
   it('preserves uncaught downstream errors as-is', async () => {
@@ -114,6 +143,7 @@ describe('middlewareGen', () => {
 
     const procedure = os
       .use(
+        // @ts-expect-error - only declared errors are typed, but any failure is preserved at runtime
         middlewareGen(function* ({ next }) {
           yield* Effect.fail(error)
           return yield* next()
@@ -229,16 +259,18 @@ describe('middlewareGen', () => {
   })
 
   it('passes downstream failures through effect/wrap', async () => {
-    const downstreamError = new Error('__DOWNSTREAM__')
+    let downstreamError: unknown
 
     const procedure = os
       .$context<WithEffectContext<never>>()
+      .errors({ NOT_FOUND: {} })
       .use(
         middlewareGen(function* ({ next }) {
           return yield* next()
         }),
       )
-      .handler(() => {
+      .handler(({ errors }) => {
+        downstreamError = errors.NOT_FOUND()
         throw downstreamError
       })
 
@@ -481,7 +513,7 @@ describe('middlewareGen', () => {
       {
         name: 'Effect.timeout around next',
         middleware: middlewareGen(function* ({ next }) {
-          return yield* next().pipe(Effect.timeout('10 millis'))
+          return yield* next().pipe(Effect.timeout('10 millis'), Effect.orDie)
         }),
       },
     ])(

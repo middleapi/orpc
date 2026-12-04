@@ -272,7 +272,7 @@ When a request is aborted, `handlerGen` and `middlewareGen` fibers are interrupt
 
 ## Effectful Middleware
 
-`middlewareGen` allows you to write effectful middleware using generator functions. Inside the generator, you can yield Effect operations and `yield* next()` to continue the chain. Downstream failures land in the error channel of `next`, so you can recover from them with Effect.
+`middlewareGen` allows you to write effectful middleware using generator functions. Inside the generator, you can yield Effect operations and `yield* next()` to continue the chain.
 
 ```ts twoslash
 import { os } from '@orpc/server'
@@ -289,6 +289,21 @@ const procedure = os
     }),
   )
   .handler(({ context }) => context.startedAt)
+```
+
+Like handlers, middleware may only fail with errors declared with `.errors`, plus those from `next`; use `Effect.die` or `Effect.orDie` for anything else. Downstream errors keep the same split: declared errors fail `next`, and everything else dies with it, so observe or recover from those with `Effect.tapCause` or `Effect.catchCause`:
+
+```ts
+const middleware = os.middleware(
+  middlewareGen(function* ({ next }, input, done) {
+    return yield* next().pipe(
+      // declared downstream errors
+      catchORPCErrorCode('NOT_FOUND', () => Effect.succeed(done({ output: null }))),
+      // everything else
+      Effect.tapCause((cause) => Effect.logError(cause)),
+    )
+  }),
+)
 ```
 
 ## Client Calls

@@ -1,3 +1,5 @@
+import type { ORPCErrorCode } from '@orpc/client'
+import { ORPCError } from '@orpc/client'
 import type { ErrorMap } from '@orpc/contract'
 import type {
   Context,
@@ -13,12 +15,27 @@ import { listenAbort, resolveMaybeOptionalOptions } from '@orpc/shared'
 import { Effect, Context as EffectContext } from 'effect'
 
 import type { InferEffectServices, WithEffectContext } from './context'
+import type { ORPCErrorFromConstructorMap } from './handler'
 import { runPromise } from './runtime'
 
+declare const nextErrorBrand: unique symbol
+
+/**
+ * A declared error thrown downstream, which `next` fails with.
+ * Branded so `middlewareGen` can tell it from its own undeclared failures.
+ */
+export type MiddlewareGenNextError = ORPCError<ORPCErrorCode, unknown> & {
+  readonly [nextErrorBrand]: true
+}
+
 export interface MiddlewareGenNext<TOutput> {
+  /**
+   * Continues the chain. Declared errors (created by `errors.X()`) fail the effect,
+   * anything else downstream throws dies with it as a defect.
+   */
   <U extends Context = object>(
     ...rest: MaybeOptionalOptions<MiddlewareNextOptions<U>>
-  ): Effect.Effect<MiddlewareResult<U, TOutput>, unknown>
+  ): Effect.Effect<MiddlewareResult<U, TOutput>, MiddlewareGenNextError>
 }
 
 export interface MiddlewareGenOptions<
@@ -35,7 +52,11 @@ export interface MiddlewareGen<
   TInput,
   TOutput,
   TErrorConstructorMap extends ORPCErrorConstructorMap<any>,
-  TYield extends Effect.Effect<any, any, InferEffectServices<TInContext>>,
+  TYield extends Effect.Effect<
+    any,
+    ORPCErrorFromConstructorMap<TErrorConstructorMap> | MiddlewareGenNextError,
+    InferEffectServices<TInContext>
+  >,
 > {
   (
     opts: MiddlewareGenOptions<TInContext, TOutput, TErrorConstructorMap>,
@@ -52,6 +73,9 @@ export type AnyMiddlewareGen = MiddlewareGen<any, any, any, any, any, any>
  * to continue the chain, and `middlewareGen` handles the execution and
  * error handling for you.
  *
+ * Yielded effects may only fail with errors declared with `.errors` or from `next`.
+ * Use `Effect.die` or `Effect.orDie` for anything else.
+ *
  * @see {@link https://orpc.dev/docs/integrations/effect#effectful-middleware | Effect Integration - Effectful Middleware}
  */
 export function middlewareGen<
@@ -60,9 +84,13 @@ export function middlewareGen<
   TInput = unknown,
   TOutput = any, // TOutput = any by default is important to make middleware can be used in any output by default
   TErrorMap extends ErrorMap = {},
-  TYield extends Effect.Effect<any, any, InferEffectServices<TInContext>> = Effect.Effect<
+  TYield extends Effect.Effect<
     any,
+    ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>> | MiddlewareGenNextError,
+    InferEffectServices<TInContext>
+  > = Effect.Effect<
     any,
+    ORPCErrorFromConstructorMap<ORPCErrorConstructorMap<TErrorMap>> | MiddlewareGenNextError,
     InferEffectServices<TInContext>
   >,
 >(
@@ -84,7 +112,7 @@ export function middlewareGen<
       ...rest: MaybeOptionalOptions<MiddlewareNextOptions<U>>
     ) =>
       Effect.contextWith((fiberContext) =>
-        Effect.callback<MiddlewareResult<U, TOutput>, unknown>((resume) => {
+        Effect.callback<MiddlewareResult<U, TOutput>, MiddlewareGenNextError>((resume) => {
           const nextOptions = resolveMaybeOptionalOptions(rest)
           const upstream = nextOptions.signal ?? opts.signal
 
@@ -108,7 +136,12 @@ export function middlewareGen<
 
           promise.then(
             (result) => resume(Effect.succeed(result)),
-            (error) => resume(Effect.fail(error)),
+            (error) =>
+              resume(
+                error instanceof ORPCError && error.defined
+                  ? Effect.fail(error as MiddlewareGenNextError)
+                  : Effect.die(error),
+              ),
           )
 
           // On interruption, wait for the chain to settle.

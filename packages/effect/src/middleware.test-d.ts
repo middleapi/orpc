@@ -1,9 +1,10 @@
 import type { Middleware, ORPCErrorConstructorMap } from '@orpc/server'
-import { os } from '@orpc/server'
+import { ORPCError, os } from '@orpc/server'
 import { Context, Effect } from 'effect'
 import { z } from 'zod'
 
 import type { WithEffectContext } from './context'
+import type { MiddlewareGenNextError } from './middleware'
 import { middlewareGen } from './middleware'
 
 class Service1 extends Context.Service<
@@ -47,24 +48,58 @@ describe('middlewareGen', () => {
     void procedure
   })
 
-  it('exposes downstream failures in the error channel of next', () => {
+  it('exposes declared downstream errors in the error channel of next', () => {
     void os.use(
       middlewareGen(function* ({ next }) {
         expectTypeOf(next()).toEqualTypeOf<
-          Effect.Effect<{ context: object; output: unknown }, unknown>
+          Effect.Effect<{ context: object; output: unknown }, MiddlewareGenNextError>
         >()
         expectTypeOf(next({ context: { user: 'user' as const } })).toEqualTypeOf<
-          Effect.Effect<{ context: { user: 'user' }; output: unknown }, unknown>
+          Effect.Effect<{ context: { user: 'user' }; output: unknown }, MiddlewareGenNextError>
         >()
 
         const recovered = next().pipe(
           Effect.catch((error) => {
-            expectTypeOf(error).toEqualTypeOf<unknown>()
+            expectTypeOf(error).toEqualTypeOf<MiddlewareGenNextError>()
             return Effect.fail(error)
           }),
         )
 
         return yield* recovered
+      }),
+    )
+  })
+
+  it('only allows declared error failures', () => {
+    void os.errors(errorMap).middleware(
+      middlewareGen(function* ({ next, errors }) {
+        yield* Effect.fail(errors.UNAUTHORIZED({ data: { reason: 'r' } }))
+        yield* Effect.die(new ORPCError('UNDECLARED'))
+        yield* Effect.orDie(Effect.fail(new Error('boom')))
+        return yield* next()
+      }),
+    )
+
+    void os.errors(errorMap).middleware(
+      // @ts-expect-error - undeclared ORPCError failure
+      middlewareGen(function* ({ next }) {
+        yield* Effect.fail(new ORPCError('UNDECLARED'))
+        return yield* next()
+      }),
+    )
+
+    void os.errors(errorMap).middleware(
+      // @ts-expect-error - non-ORPCError failure
+      middlewareGen(function* ({ next }) {
+        yield* Effect.fail(new Error('boom'))
+        return yield* next()
+      }),
+    )
+
+    void os.use(
+      // @ts-expect-error - downstream errors mixed with an undeclared failure
+      middlewareGen(function* ({ next }) {
+        return yield* next().pipe(Effect.timeout('1 second'))
       }),
     )
   })
