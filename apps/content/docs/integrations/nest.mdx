@@ -158,6 +158,10 @@ export class AppModule {}
 
 </CodeGroup>
 
+:::info
+Register the class, not an instance like `new ORPCExceptionFilter()`, so NestJS can inject its dependencies.
+:::
+
 It catches every exception, so filters NestJS checks after it never run. NestJS checks method filters first, then controller filters, then global filters, and within each scope the last registered first. To keep your own filter, register it after `ORPCExceptionFilter` in the same scope, or in a narrower one:
 
 ```ts

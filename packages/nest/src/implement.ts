@@ -358,6 +358,9 @@ export class ORPCHttpException extends HttpException {}
  * as oRPC error responses, using the error options from `ORPCModule`.
  * Unknown exceptions are sent as `INTERNAL_SERVER_ERROR` and logged.
  *
+ * @remarks
+ * Register the class, not an instance, so NestJS can inject its dependencies.
+ *
  * @see {@link https://orpc.dev/docs/integrations/nest#exception-filter | Implement oRPC contract with NestJS - Exception Filter}
  */
 @Catch()
