@@ -1,7 +1,9 @@
-import type { ORPCError, ORPCErrorCode } from '@orpc/client'
-import { isDefinedError } from '@orpc/client'
+import type { ORPCErrorCode } from '@orpc/client'
+import { ORPCError } from '@orpc/client'
 import type { ErrorMap } from '@orpc/contract'
+import { reconcileORPCError } from '@orpc/contract'
 import type {
+  AnyProcedure,
   Context,
   Middleware,
   MiddlewareDone,
@@ -42,7 +44,7 @@ export type MiddlewareGenYield<
 
 export interface MiddlewareGenNext<TOutput> {
   /**
-   * Continues the chain. Declared errors (created by `errors.X()`) fail the effect,
+   * Continues the chain. Errors the procedure declares fail the effect,
    * anything else downstream throws dies with it as a defect.
    */
   <U extends Context = object>(
@@ -137,9 +139,9 @@ export function middlewareGen<
 
           promise.then(
             (result) => resume(Effect.succeed(result)),
-            (error) =>
+            async (error) =>
               resume(
-                isDefinedError(error)
+                (await isDeclaredError(opts.procedure, error))
                   ? Effect.fail(error as MiddlewareGenNextError)
                   : Effect.die(error),
               ),
@@ -204,4 +206,19 @@ function layerChangedServices(
   }
 
   return EffectContext.makeUnsafe(services)
+}
+
+/**
+ * Whether the procedure declares `error`, by the same rule it applies to the errors it throws.
+ */
+async function isDeclaredError(procedure: AnyProcedure, error: unknown): Promise<boolean> {
+  if (!(error instanceof ORPCError)) {
+    return false
+  }
+
+  if (procedure['~orpc'].disableErrorValidation) {
+    return error.defined
+  }
+
+  return (await reconcileORPCError(procedure['~orpc'].errorMap, error)).defined
 }

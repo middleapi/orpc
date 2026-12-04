@@ -291,7 +291,7 @@ const procedure = os
   .handler(({ context }) => context.startedAt)
 ```
 
-Like handlers, middleware may only fail with errors declared with `.errors`, plus those from `next`; use `Effect.die` or `Effect.orDie` for anything else. Downstream errors keep the same split: declared errors fail `next`, and everything else dies with it, so observe or recover from those with `Effect.tapCause` or `Effect.catchCause`:
+Like handlers, middleware may only fail with errors declared with `.errors`, plus those from `next`; use `Effect.die` or `Effect.orDie` for anything else. Downstream errors keep the same split: errors the procedure declares fail `next`, even if a handler passed them to `Effect.die`, and everything else dies with it, so observe or recover from those with `Effect.tapCause` or `Effect.catchCause`:
 
 ```ts
 const middleware = os.middleware(

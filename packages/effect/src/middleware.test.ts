@@ -2,7 +2,7 @@ import { getEventListeners } from 'node:events'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 
-import { call, ORPCError, os } from '@orpc/server'
+import { call, error as errorFactory, ORPCError, os } from '@orpc/server'
 import { sleep } from '@orpc/shared'
 import { Cause, Context, Effect, Option, References } from 'effect'
 import { z } from 'zod'
@@ -90,6 +90,27 @@ describe('middlewareGen', () => {
       })
 
     await expect(call(procedure)).resolves.toEqual('recovered NOT_FOUND')
+  })
+
+  it('fails next with errors the procedure declares, however they are created', async () => {
+    const Missing = errorFactory('NOT_FOUND')
+
+    const procedure = os
+      .errors({ NOT_FOUND: Missing, CONFLICT: {} })
+      .use(
+        middlewareGen(function* ({ next }, input, done) {
+          return yield* next().pipe(
+            Effect.catch((error) => Effect.succeed(done({ output: `recovered ${error.code}` }))),
+          )
+        }),
+      )
+      .input(z.string())
+      .handler(({ input }) => {
+        throw input === 'factory' ? new Missing() : new ORPCError('CONFLICT')
+      })
+
+    await expect(call(procedure, 'factory')).resolves.toBe('recovered NOT_FOUND')
+    await expect(call(procedure, 'manual')).resolves.toBe('recovered CONFLICT')
   })
 
   it.each([
