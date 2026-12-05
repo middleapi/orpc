@@ -38,6 +38,26 @@ describe('encodeCacheKey', () => {
     )
   })
 
+  it('tells apart custom types stacked in another order on one value', () => {
+    class Wrapped {
+      constructor(
+        readonly kind: 'a' | 'b',
+        readonly value: unknown,
+      ) {}
+    }
+
+    const handler = (kind: Wrapped['kind']) => ({
+      condition: (value: unknown) => value instanceof Wrapped && value.kind === kind,
+      serialize: (value: Wrapped) => value.value,
+      deserialize: (value: unknown) => new Wrapped(kind, value),
+    })
+    const custom = new RPCJsonSerializer({ handlers: { a: handler('a'), b: handler('b') } })
+
+    expect(encodeCacheKey(new Wrapped('a', new Wrapped('b', 1)), custom)).not.toBe(
+      encodeCacheKey(new Wrapped('b', new Wrapped('a', 1)), custom),
+    )
+  })
+
   it('throws on blobs', () => {
     expect(() => encodeCacheKey({ file: new Blob(['a']), id: 1 }, serializer)).toThrow(
       'Cache keys cannot contain Blob or File values',

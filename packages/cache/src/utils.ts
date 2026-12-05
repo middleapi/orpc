@@ -24,11 +24,12 @@ export function encodeCacheKey(key: unknown, serializer: Public<RPCJsonSerialize
     throw new TypeError('Cache keys cannot contain Blob or File values. Set a `key` without them.')
   }
 
-  return stringifyJSON({
-    j: deepSortKeys(json),
-    // oxlint-disable-next-line unicorn/no-array-sort
-    m: meta?.map((entry) => stringifyJSON(entry)).sort(),
-  })
+  // Sorted by path only, and stably: types stacked on one path keep their order.
+  const sortedMeta = meta?.map(([type, ...path]) => [stringifyJSON(path), type] as const)
+  // oxlint-disable-next-line unicorn/no-array-sort
+  sortedMeta?.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+
+  return stringifyJSON({ j: deepSortKeys(json), m: sortedMeta })
 }
 
 /**
