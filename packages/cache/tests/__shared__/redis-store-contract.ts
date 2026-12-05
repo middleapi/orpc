@@ -132,9 +132,10 @@ export function describeRedisCacheStoreContract(
       store.getOrSet('no-swr', async () => 'refilled', { ttl: 100 }),
     ).resolves.toMatchObject({ output: 'refilled' })
 
+    // The refreshed entry gets a ttl no round trip to a remote server can use up.
     const waitUntil = vi.fn()
     const stale = await store.getOrSet('swr', async () => 'fresh', {
-      ttl: 100,
+      ttl: 60_000,
       swr: 10_000,
       waitUntil,
     })
@@ -144,7 +145,7 @@ export function describeRedisCacheStoreContract(
     expect(waitUntil).toHaveBeenCalledTimes(1)
     await waitUntil.mock.calls[0]![0]
 
-    const fresh = await store.getOrSet('swr', async () => 'other', { ttl: 100, swr: 10_000 })
+    const fresh = await store.getOrSet('swr', async () => 'other', { ttl: 60_000, swr: 10_000 })
     expect(fresh.output).toBe('fresh')
     expect(fresh.expiresAt).toBeGreaterThan(stale.expiresAt!)
   })
