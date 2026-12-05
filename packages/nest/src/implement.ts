@@ -1,16 +1,20 @@
 import { Readable } from 'node:stream'
 
-import type { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/common'
+import type { ArgumentsHost, CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/common'
 import * as NestCommon from '@nestjs/common'
 import {
   applyDecorators,
+  Catch,
   Delete,
   Get,
   Head,
   HttpCode,
   HttpException,
+  HttpStatus,
   Inject,
   Injectable,
+  IntrinsicException,
+  Logger,
   Optional,
   Options,
   Patch,
@@ -19,14 +23,21 @@ import {
   StreamableFile,
   UseInterceptors,
 } from '@nestjs/common'
-import { HttpAdapterHost } from '@nestjs/core'
+import { BaseExceptionFilter, HttpAdapterHost } from '@nestjs/core'
 import type { NodeRequest, NodeResponse } from '@nestjs/platform-node'
 import type { AnyProcedureContract, RouterContract } from '@orpc/contract'
 import { getPathMeta, ProcedureContract } from '@orpc/contract'
 import { DEFAULT_OPENAPI_METHOD, getDynamicPathParams, getOpenAPIMeta } from '@orpc/openapi'
 import { OpenAPIHandlerCodecCore } from '@orpc/openapi/standard'
 import type { AnyProcedure, Context, ContractedRouter, DefaultInitialContext } from '@orpc/server'
-import { DEFAULT_SUCCESS_STATUS, getRouter, Procedure, unlazy } from '@orpc/server'
+import {
+  COMMON_ERROR_STATUSES,
+  DEFAULT_SUCCESS_STATUS,
+  getRouter,
+  ORPCError,
+  Procedure,
+  unlazy,
+} from '@orpc/server'
 import type {
   ResolvedStandardHandlerHandleOptions,
   StandardHandlerCodec,
@@ -316,25 +327,13 @@ export class ImplementInterceptor implements NestInterceptor {
           )
         }
 
-        const [nestBody, headers] = toNestHttpBody(
+        const nestBody = prepareNestResponse(
+          this.httpAdapterHost.httpAdapter,
+          res,
           result.response,
           standardRequest.signal,
           this.config.toNestResponse,
         )
-
-        const httpAdapter = this.httpAdapterHost.httpAdapter
-
-        httpAdapter.status(res, result.response.status)
-
-        for (const key of Object.keys(headers)) {
-          toArray(headers[key]).forEach((value, index) => {
-            if (index === 0) {
-              httpAdapter.setHeader(res, key, value)
-            } else {
-              httpAdapter.appendHeader(res, key, value)
-            }
-          })
-        }
 
         if (nestBody instanceof ORPCHttpException) {
           throw nestBody
@@ -353,6 +352,120 @@ export class ImplementInterceptor implements NestInterceptor {
  * @see {@link https://orpc.dev/docs/integrations/nest#error-handling | Implement oRPC contract with NestJS - Error Handling}
  */
 export class ORPCHttpException extends HttpException {}
+
+/**
+ * Exception filter that sends exceptions thrown outside oRPC, like by guards, body parsing or unmatched routes,
+ * as oRPC error responses, using the error options from `ORPCModule`.
+ * Unknown exceptions are sent as `INTERNAL_SERVER_ERROR` and logged.
+ *
+ * @see {@link https://orpc.dev/docs/integrations/nest#exception-filter | Implement oRPC contract with NestJS - Exception Filter}
+ */
+@Catch()
+@Injectable()
+export class experimental_ORPCExceptionFilter extends BaseExceptionFilter {
+  private static readonly errorLogger = new Logger('ExceptionsHandler')
+
+  private readonly config: ORPCModuleConfig
+  private readonly codec: OpenAPIHandlerCodecCore<DefaultInitialContext>
+
+  constructor(@Inject(ORPC_MODULE_CONFIG_SYMBOL) @Optional() config?: ORPCModuleConfig) {
+    super()
+    this.config = config ?? ({} as ORPCModuleConfig)
+    this.codec = new OpenAPIHandlerCodecCore(this.config)
+  }
+
+  override catch(exception: unknown, host: ArgumentsHost): void {
+    // returning nothing leaves other transports, like microservices, to their own handler
+    if (host.getType() !== 'http') {
+      return
+    }
+
+    const httpAdapter = this.httpAdapterHost!.httpAdapter
+    const res = host.switchToHttp().getResponse()
+
+    if (exception instanceof ORPCHttpException || httpAdapter.isHeadersSent(res)) {
+      return super.catch(exception, host)
+    }
+
+    let response: StandardResponse
+
+    if (exception instanceof ORPCError) {
+      response = this.codec.encodeError(exception)
+    } else if (exception instanceof HttpException) {
+      const body = exception.getResponse()
+      // e.g. ValidationPipe sends its messages as an array
+      const message =
+        isNonPrimitive(body) && Array.isArray(body.message)
+          ? body.message.join(', ')
+          : exception.message
+      response = this.encodeStatusError(exception.getStatus(), message, exception)
+    } else if (this.isHttpError(exception)) {
+      // e.g. Express body-parser errors, which NestJS < 12.3 does not map to HttpException
+      const message = exception.expose === false ? undefined : exception.message
+      response = this.encodeStatusError(exception.statusCode, message, exception)
+    } else {
+      if (!(exception instanceof IntrinsicException)) {
+        experimental_ORPCExceptionFilter.errorLogger.error(exception)
+      }
+
+      response = this.codec.encodeError(
+        new ORPCError('INTERNAL_SERVER_ERROR', { cause: exception }),
+      )
+    }
+
+    const nestBody = prepareNestResponse(
+      httpAdapter,
+      res,
+      response,
+      undefined,
+      this.config.toNestResponse,
+    )
+
+    if (nestBody instanceof ORPCHttpException) {
+      return super.catch(nestBody, host)
+    }
+
+    httpAdapter.reply(res, nestBody, response.status)
+  }
+
+  private encodeStatusError(
+    status: number,
+    message: string | undefined,
+    cause: unknown,
+  ): StandardResponse {
+    const errorStatuses = this.config.errorStatuses ?? COMMON_ERROR_STATUSES
+    const code =
+      Object.entries(errorStatuses).find(([, codeStatus]) => codeStatus === status)?.[0] ??
+      HttpStatus[status] ??
+      String(status)
+
+    return { ...this.codec.encodeError(new ORPCError(code, { message, cause })), status }
+  }
+}
+
+function prepareNestResponse(
+  httpAdapter: HttpAdapterHost['httpAdapter'],
+  res: unknown,
+  response: StandardResponse,
+  signal: AbortSignal | undefined,
+  options: ORPCModuleConfig['toNestResponse'],
+): unknown {
+  const [nestBody, headers] = toNestHttpBody(response, signal, options)
+
+  httpAdapter.status(res, response.status)
+
+  for (const key of Object.keys(headers)) {
+    toArray(headers[key]).forEach((value, index) => {
+      if (index === 0) {
+        httpAdapter.setHeader(res, key, value)
+      } else {
+        httpAdapter.appendHeader(res, key, value)
+      }
+    })
+  }
+
+  return nestBody
+}
 
 /**
  * Mirrors `toNodeHttpBody` from `@standard-server/node`, but returns a body NestJS can respond with.

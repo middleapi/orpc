@@ -7,21 +7,27 @@ import type {
   ArgumentsHost,
   CallHandler,
   CanActivate,
+  ExceptionFilter,
   ExecutionContext,
   NestInterceptor,
 } from '@nestjs/common'
 import {
+  BadRequestException,
   Catch,
   Controller,
+  Get,
   HttpException,
+  IntrinsicException,
+  Logger,
   Req,
   Res,
   SetMetadata,
   StreamableFile,
+  UseFilters,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common'
-import { BaseExceptionFilter, Reflector } from '@nestjs/core'
+import { APP_FILTER, BaseExceptionFilter, Reflector } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { NodeAdapter } from '@nestjs/platform-node'
 import { Test } from '@nestjs/testing'
@@ -37,7 +43,11 @@ import supertest from 'supertest'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 
-import { Implement, ORPCHttpException } from './implement'
+import {
+  experimental_ORPCExceptionFilter as ORPCExceptionFilter,
+  Implement,
+  ORPCHttpException,
+} from './implement'
 import type { NestStandardLazyRequest } from './module'
 import { ORPCModule } from './module'
 
@@ -2404,5 +2414,399 @@ describe('catch-all exception filter', () => {
       expect(res.statusCode).toEqual(500)
       expect(res.body).toEqual({ custom: true })
     })
+  })
+})
+
+describe('oRPCExceptionFilter', () => {
+  const contract = oc
+    .meta(openapi({ method: 'POST', path: '/exception-filter' }))
+    .input(z.object({ value: z.string() }))
+
+  const handler = vi.fn(() => 'ok')
+  const canActivate = vi.fn((_ctx: ExecutionContext): boolean => true)
+  const loggerError = vi.spyOn(Logger.prototype, 'error')
+
+  beforeEach(() => {
+    loggerError.mockReset().mockImplementation(() => {})
+  })
+
+  afterAll(() => {
+    loggerError.mockRestore()
+  })
+
+  class TestGuard implements CanActivate {
+    canActivate(ctx: ExecutionContext) {
+      return canActivate(ctx)
+    }
+  }
+
+  @Controller()
+  class ImplController {
+    @UseGuards(TestGuard)
+    @Implement(contract)
+    exceptionFilter() {
+      return implement(contract).handler(handler)
+    }
+  }
+
+  describe.each([
+    ['express adapter', undefined],
+    ['fastify adapter', new FastifyAdapter({ bodyLimit: 30 })],
+    ['node adapter', new NodeAdapter()],
+  ] as const)('with %s', async (_, adapter) => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ImplController],
+      imports: [ORPCModule.forRoot({})],
+      providers: [{ provide: APP_FILTER, useClass: ORPCExceptionFilter }],
+    }).compile()
+
+    const app = moduleRef.createNestApplication(adapter as any)
+
+    if (!(adapter instanceof FastifyAdapter)) {
+      ;(app as any).useBodyParser('json', { limit: 30 })
+    }
+
+    await app.init()
+
+    if (adapter instanceof FastifyAdapter) {
+      await app.getHttpAdapter().getInstance().ready()
+    }
+
+    afterAll(async () => {
+      await app.close()
+    })
+
+    it('encodes an HttpException thrown by a guard', async () => {
+      canActivate.mockReturnValueOnce(false)
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(403)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'FORBIDDEN',
+        message: 'Forbidden resource',
+      })
+      expect(loggerError).not.toHaveBeenCalled()
+    })
+
+    it('encodes an ORPCError thrown by a guard', async () => {
+      const error = new ORPCError('UNAUTHORIZED', { data: { reason: 'test' } })
+      canActivate.mockImplementationOnce(() => {
+        throw error
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(401)
+      expect(res.body).toEqual(error.toJSON())
+      expect(loggerError).not.toHaveBeenCalled()
+    })
+
+    it('keeps the status of an HttpException without a matching code', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw new HttpException('teapot', 418)
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(418)
+      expect(res.body).toEqual({ defined: false, code: 'I_AM_A_TEAPOT', message: 'teapot' })
+
+      canActivate.mockImplementationOnce(() => {
+        throw new HttpException('unnamed', 599)
+      })
+
+      const res2 = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res2.statusCode).toEqual(599)
+      expect(res2.body).toEqual({ defined: false, code: '599', message: 'unnamed' })
+    })
+
+    it('joins the message array of an HttpException', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw new BadRequestException(['value is invalid', 'other is required'])
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(400)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'BAD_REQUEST',
+        message: 'value is invalid, other is required',
+      })
+    })
+
+    it('encodes a 4xx http-errors error', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw Object.assign(new Error('too large'), { status: 413, statusCode: 413, expose: true })
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(413)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'too large',
+      })
+    })
+
+    it('hides the message of an http-errors error when expose is false', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw Object.assign(new Error('secret'), { status: 413, statusCode: 413, expose: false })
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(413)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Payload Too Large',
+      })
+    })
+
+    it('leaves the response to NestJS once headers are sent', async () => {
+      canActivate.mockImplementationOnce((ctx) => {
+        const response = ctx.switchToHttp().getResponse()
+        const raw = response.raw ?? response
+        raw.writeHead(200, { 'content-type': 'text/plain' })
+        raw.write('partial')
+        throw new HttpException('late', 400)
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(200)
+      expect(res.text).toEqual('partial')
+    })
+
+    it('encodes and logs unknown exceptions', async () => {
+      const error = new Error('secret')
+      canActivate.mockImplementationOnce(() => {
+        throw error
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(500)
+      expect(res.body).toEqual({
+        defined: false,
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'Internal Server Error',
+      })
+      expect(loggerError).toHaveBeenCalledWith(error)
+    })
+
+    it('does not log intrinsic exceptions', async () => {
+      canActivate.mockImplementationOnce(() => {
+        throw new IntrinsicException('quiet')
+      })
+
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'test' })
+
+      expect(res.statusCode).toEqual(500)
+      expect(res.body).toMatchObject({ code: 'INTERNAL_SERVER_ERROR' })
+      expect(loggerError).not.toHaveBeenCalled()
+    })
+
+    it('encodes body parsing errors', async () => {
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 'x'.repeat(100) })
+
+      expect(res.statusCode).toEqual(413)
+      expect(res.body).toMatchObject({ defined: false, code: 'PAYLOAD_TOO_LARGE' })
+      expect(handler).not.toHaveBeenCalled()
+    })
+
+    it('encodes unmatched routes', async () => {
+      const res = await supertest(app.getHttpServer()).post('/not-found')
+
+      expect(res.statusCode).toEqual(404)
+      expect(res.body).toMatchObject({ defined: false, code: 'NOT_FOUND' })
+    })
+
+    it('passes through oRPC error responses', async () => {
+      const res = await supertest(app.getHttpServer())
+        .post('/exception-filter')
+        .send({ value: 123 })
+
+      expect(res.statusCode).toEqual(400)
+      expect(res.body).toMatchObject({ defined: false, code: 'BAD_REQUEST' })
+    })
+  })
+
+  it('uses error options from ORPCModule', async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ImplController],
+      imports: [
+        ORPCModule.forRoot({
+          errorStatuses: { DENIED: 403, CUSTOM_UNAUTHORIZED: 401 },
+          errorResponseBodyEncoder: (error) => ({ type: error.code, detail: error.message }),
+          errorResponseContentType: 'application/problem+json',
+        }),
+      ],
+      providers: [{ provide: APP_FILTER, useClass: ORPCExceptionFilter }],
+    }).compile()
+
+    const app = moduleRef.createNestApplication()
+    await app.init()
+
+    canActivate.mockReturnValueOnce(false)
+    const res1 = await supertest(app.getHttpServer())
+      .post('/exception-filter')
+      .send({ value: 'test' })
+
+    expect(res1.statusCode).toEqual(403)
+    expect(res1.headers['content-type']).toContain('application/problem+json')
+    expect(JSON.parse(res1.text)).toEqual({ type: 'DENIED', detail: 'Forbidden resource' })
+
+    canActivate.mockImplementationOnce(() => {
+      throw new ORPCError('CUSTOM_UNAUTHORIZED')
+    })
+    const res2 = await supertest(app.getHttpServer())
+      .post('/exception-filter')
+      .send({ value: 'test' })
+
+    expect(res2.statusCode).toEqual(401)
+    expect(res2.headers['content-type']).toContain('application/problem+json')
+    expect(JSON.parse(res2.text)).toEqual({
+      type: 'CUSTOM_UNAUTHORIZED',
+      detail: 'Custom Unauthorized',
+    })
+
+    await app.close()
+  })
+
+  it('sends a non-object error body', async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ImplController],
+      imports: [ORPCModule.forRoot({ errorResponseBodyEncoder: (error) => error.message })],
+      providers: [{ provide: APP_FILTER, useClass: ORPCExceptionFilter }],
+    }).compile()
+
+    const app = moduleRef.createNestApplication()
+    await app.init()
+
+    canActivate.mockReturnValueOnce(false)
+    const res = await supertest(app.getHttpServer())
+      .post('/exception-filter')
+      .send({ value: 'test' })
+
+    expect(res.statusCode).toEqual(403)
+    expect(res.body).toEqual('Forbidden resource')
+
+    await app.close()
+  })
+
+  it('leaves non-HTTP hosts to their own handler', () => {
+    const filter = new ORPCExceptionFilter()
+    const host = { getType: () => 'rpc' } as ArgumentsHost
+
+    expect(filter.catch(new ORPCError('BAD_REQUEST'), host)).toBeUndefined()
+  })
+
+  it('can be used on a controller, after which other filters run first', async () => {
+    class CustomError extends Error {}
+
+    @Catch(CustomError)
+    class CustomFilter implements ExceptionFilter {
+      catch(_exception: CustomError, host: ArgumentsHost) {
+        host.switchToHttp().getResponse().status(422).json({ custom: true })
+      }
+    }
+
+    @Controller()
+    @UseFilters(ORPCExceptionFilter, CustomFilter)
+    class FilteredController {
+      @UseGuards(TestGuard)
+      @Implement(contract)
+      exceptionFilter() {
+        return implement(contract).handler(handler)
+      }
+    }
+
+    @Controller()
+    class OtherController {
+      @Get('/other')
+      other() {
+        throw new HttpException('other', 400)
+      }
+    }
+
+    const moduleRef = await Test.createTestingModule({
+      controllers: [FilteredController, OtherController],
+    }).compile()
+
+    const app = moduleRef.createNestApplication()
+    await app.init()
+
+    canActivate.mockReturnValueOnce(false)
+    const res1 = await supertest(app.getHttpServer())
+      .post('/exception-filter')
+      .send({ value: 'test' })
+
+    expect(res1.statusCode).toEqual(403)
+    expect(res1.body).toEqual({ defined: false, code: 'FORBIDDEN', message: 'Forbidden resource' })
+
+    const res2 = await supertest(app.getHttpServer()).get('/other')
+
+    expect(res2.statusCode).toEqual(400)
+    expect(res2.body).toEqual({ statusCode: 400, message: 'other' })
+
+    canActivate.mockImplementationOnce(() => {
+      throw new CustomError()
+    })
+    const res3 = await supertest(app.getHttpServer())
+      .post('/exception-filter')
+      .send({ value: 'test' })
+
+    expect(res3.statusCode).toEqual(422)
+    expect(res3.body).toEqual({ custom: true })
+
+    await app.close()
+  })
+
+  it('works without ORPCModule', async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ImplController],
+      providers: [{ provide: APP_FILTER, useClass: ORPCExceptionFilter }],
+    }).compile()
+
+    const app = moduleRef.createNestApplication()
+    await app.init()
+
+    canActivate.mockReturnValueOnce(false)
+    const res = await supertest(app.getHttpServer())
+      .post('/exception-filter')
+      .send({ value: 'test' })
+
+    expect(res.statusCode).toEqual(403)
+    expect(res.body).toMatchObject({ code: 'FORBIDDEN' })
+
+    await app.close()
   })
 })

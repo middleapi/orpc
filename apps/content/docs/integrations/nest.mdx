@@ -125,6 +125,49 @@ export class CatchEverythingFilter extends BaseExceptionFilter {
 Learn how to customize input and output validation errors in [Validation Errors](/docs/recipes/validation-customization#custom-validation-errors) and the [ORPCModule](#configuration) section.
 :::
 
+### Exception Filter
+
+Errors thrown before `@Implement` runs, like those from guards, never reach oRPC, so NestJS sends them in its own format. `ORPCExceptionFilter` sends them as oRPC errors instead, using the error options from [ORPCModule](#configuration):
+
+- `ORPCError` keeps its code and data.
+- `HttpException` and http-errors errors keep their status and message.
+- Other exceptions are sent as `INTERNAL_SERVER_ERROR` and logged, like NestJS does.
+
+Apply it to a controller, or to the entire app to also cover body parsing errors and unmatched routes, which happen before routing:
+
+<CodeGroup>
+
+```ts controller
+import { UseFilters } from '@nestjs/common'
+import { experimental_ORPCExceptionFilter as ORPCExceptionFilter } from '@orpc/nest'
+
+@Controller()
+@UseFilters(ORPCExceptionFilter) // [!code highlight]
+export class PlanetController {}
+```
+
+```ts app
+import { APP_FILTER } from '@nestjs/core'
+import { experimental_ORPCExceptionFilter as ORPCExceptionFilter } from '@orpc/nest'
+
+@Module({
+  providers: [{ provide: APP_FILTER, useClass: ORPCExceptionFilter }], // [!code highlight]
+})
+export class AppModule {}
+```
+
+</CodeGroup>
+
+It catches every exception, so filters NestJS checks after it never run. NestJS checks method filters first, then controller filters, then global filters, and within each scope the last registered first. To keep your own filter, register it after `ORPCExceptionFilter` in the same scope, or in a narrower one:
+
+```ts
+@UseFilters(ORPCExceptionFilter, PrismaExceptionFilter) // PrismaExceptionFilter runs first
+```
+
+:::warning
+Registered for the entire app, it also changes error responses from non-oRPC controllers.
+:::
+
 ## Body Parser
 
 oRPC uses bodies parsed by NestJS when available, and falls back to its own parser otherwise. In some cases, you may want to disable the NestJS body parser so oRPC can handle parsing directly:
