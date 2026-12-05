@@ -71,9 +71,10 @@ export interface CacheStore {
   /**
    * Resolves the entry under `key`, filling it with the output of `compute` on
    * a miss. Implementations may coalesce concurrent callers of one key into
-   * one fill, and return a stale entry within `swr` while one caller refreshes
-   * it. An entry stored under other tags than the lookup's, or the same in
-   * another order, counts as a miss. A lifetime of zero stores nothing.
+   * one fill. A stale entry within `swr` is refreshed, in the background when
+   * `waitUntil` is given. An entry stored under other tags than the lookup's,
+   * or the same in another order, counts as a miss. A lifetime of zero stores
+   * nothing.
    */
   getOrSet(
     key: string,

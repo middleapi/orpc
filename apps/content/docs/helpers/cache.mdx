@@ -38,7 +38,7 @@ const entry = await store.getOrSet('planet:1', async () => ({ id: 1, name: 'Eart
 await store.revalidate({ tags: ['planets'] }) // the next `getOrSet` fills again
 ```
 
-An entry is fresh for `ttl`, then served stale for `swr` while it refreshes. Durations are in milliseconds.
+An entry is fresh for `ttl`, then stale for `swr`: the next read refreshes it, in the background when `waitUntil` is given. Durations are in milliseconds.
 
 ## Cache Middleware
 
