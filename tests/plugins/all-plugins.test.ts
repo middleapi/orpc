@@ -14,6 +14,7 @@ import {
 import { oc } from '@orpc/contract'
 import { RequestValidationLinkPlugin, ResponseValidationLinkPlugin } from '@orpc/contract/plugins'
 import { EvlogHandlerPlugin } from '@orpc/evlog'
+import { CacheHandlerPlugin, CacheLinkPlugin } from '@orpc/experimental-cache'
 import { HibernationHandlerPlugin } from '@orpc/hibernation'
 import { SmartCoercionHandlerPlugin, SmartCoercionLinkPlugin } from '@orpc/json-schema'
 import {
@@ -86,6 +87,7 @@ const router = implementer.router({
 
 function createHandlerPlugins() {
   return [
+    new CacheHandlerPlugin({ headers: ['cache-control'] }),
     new BatchHandlerPlugin<TestContext>(),
     new BatchResponseCompressionHandlerPlugin<TestContext>({ threshold: 0 }),
     new CORSHandlerPlugin<TestContext>(),
@@ -124,6 +126,7 @@ function createHandlerPlugins() {
 function createLinkPlugins() {
   return [
     new BatchLinkPlugin<TestClientContext>({ groups: [{ condition: () => true, context: {} }] }),
+    new CacheLinkPlugin<TestClientContext>(),
     new CookieJarLinkPlugin<TestClientContext>({ origin: 'http://localhost' }),
     new DedupeLinkPlugin<TestClientContext>({ groups: [{ condition: () => true, context: {} }] }),
     new RequestCompressionLinkPlugin<TestClientContext>({ threshold: 0 }),

@@ -56,6 +56,15 @@ const packages = [
     href: '/docs/helpers/lock',
   },
   {
+    id: 'package-cache',
+    icon: 'database',
+    title: 'Caching',
+    pkg: '@orpc/experimental-cache',
+    body: 'Cache procedure output by key, and revalidate it by tag.',
+    backends: ['In-memory', 'Redis', 'Upstash', 'Bun', 'Vercel', 'Cacheable'],
+    href: '/docs/helpers/cache',
+  },
+  {
     id: 'package-coercion',
     icon: 'wand-sparkles',
     title: 'Smart coercion',
@@ -96,13 +105,6 @@ const packages = [
     pkg: '@orpc/server/plugins',
     body: 'Combine many calls into one request and get their responses together.',
     href: '/docs/plugins/batch',
-  },
-  {
-    id: 'package-cache',
-    icon: 'database',
-    title: 'Caching',
-    body: 'A caching layer for procedures.',
-    soon: true,
   },
 ]
 ---
