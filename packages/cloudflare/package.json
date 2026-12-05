@@ -1,6 +1,6 @@
 {
   "name": "@orpc/cloudflare",
-  "version": "2.0.0-beta.54",
+  "version": "2.0.0-beta.55",
   "description": "Cloudflare integration for oRPC: Durable Object pub/sub and locking, Workers rate limiting, Workers Caching, and Workers Traces adapters",
   "keywords": [
     "cache",

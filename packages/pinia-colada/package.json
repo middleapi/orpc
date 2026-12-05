@@ -1,6 +1,6 @@
 {
   "name": "@orpc/pinia-colada",
-  "version": "2.0.0-beta.54",
+  "version": "2.0.0-beta.55",
   "description": "Pinia Colada integration for oRPC: typesafe queries and mutations for Vue",
   "keywords": [
     "mutation",
