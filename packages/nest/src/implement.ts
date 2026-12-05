@@ -362,7 +362,7 @@ export class ORPCHttpException extends HttpException {}
  */
 @Catch()
 @Injectable()
-export class ORPCExceptionFilter extends BaseExceptionFilter {
+export class experimental_ORPCExceptionFilter extends BaseExceptionFilter {
   private static readonly errorLogger = new Logger('ExceptionsHandler')
 
   private readonly config: ORPCModuleConfig
@@ -405,7 +405,7 @@ export class ORPCExceptionFilter extends BaseExceptionFilter {
       response = this.encodeStatusError(exception.statusCode, message, exception)
     } else {
       if (!(exception instanceof IntrinsicException)) {
-        ORPCExceptionFilter.errorLogger.error(exception)
+        experimental_ORPCExceptionFilter.errorLogger.error(exception)
       }
 
       response = this.codec.encodeError(

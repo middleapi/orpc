@@ -139,7 +139,7 @@ Apply it to a controller, or to the entire app to also cover body parsing errors
 
 ```ts controller
 import { UseFilters } from '@nestjs/common'
-import { ORPCExceptionFilter } from '@orpc/nest'
+import { experimental_ORPCExceptionFilter as ORPCExceptionFilter } from '@orpc/nest'
 
 @Controller()
 @UseFilters(ORPCExceptionFilter) // [!code highlight]
@@ -148,7 +148,7 @@ export class PlanetController {}
 
 ```ts app
 import { APP_FILTER } from '@nestjs/core'
-import { ORPCExceptionFilter } from '@orpc/nest'
+import { experimental_ORPCExceptionFilter as ORPCExceptionFilter } from '@orpc/nest'
 
 @Module({
   providers: [{ provide: APP_FILTER, useClass: ORPCExceptionFilter }], // [!code highlight]

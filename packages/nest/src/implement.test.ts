@@ -43,7 +43,11 @@ import supertest from 'supertest'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 
-import { Implement, ORPCExceptionFilter, ORPCHttpException } from './implement'
+import {
+  experimental_ORPCExceptionFilter as ORPCExceptionFilter,
+  Implement,
+  ORPCHttpException,
+} from './implement'
 import type { NestStandardLazyRequest } from './module'
 import { ORPCModule } from './module'
 
