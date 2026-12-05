@@ -1,6 +1,6 @@
 ---
 title: 'Helpers'
-description: 'Utilities that ship with oRPC for cookies, signing, encryption, base64url, and form data, plus packages for rate limiting, locks, and publish/subscribe.'
+description: 'Utilities that ship with oRPC for cookies, signing, encryption, base64url, and form data, plus packages for rate limiting, locks, publish/subscribe, and caching.'
 seo:
   title: 'Helpers: Cookies, Signing, Rate Limits, and More'
 sidebar:
@@ -26,3 +26,4 @@ Each is a separate package with adapters for memory, Redis, Upstash, Bun, and Cl
 - [Rate Limit](/docs/helpers/ratelimit): limit how often clients call a procedure.
 - [Lock](/docs/helpers/lock): stop the same work from running concurrently (experimental).
 - [Publisher](/docs/helpers/publisher): publish and subscribe to events, with resume support.
+- [Cache](/docs/helpers/cache): cache procedure output and revalidate it by tag (experimental).
