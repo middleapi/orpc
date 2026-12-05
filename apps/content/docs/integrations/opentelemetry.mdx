@@ -41,13 +41,23 @@ sdk.start()
 ```
 
 ```ts client twoslash
-import { WebTracerProvider } from '@opentelemetry/sdk-trace-web'
+import { context, propagation, trace } from '@opentelemetry/api'
+import {
+  CompositePropagator,
+  W3CBaggagePropagator,
+  W3CTraceContextPropagator,
+} from '@opentelemetry/core'
 import { registerInstrumentations } from '@opentelemetry/instrumentation'
+import { StackContextManager, TracerProvider } from '@opentelemetry/sdk-trace'
 import { ORPCInstrumentation } from '@orpc/opentelemetry'
 
-const provider = new WebTracerProvider()
-
-provider.register()
+trace.setGlobalTracerProvider(new TracerProvider())
+context.setGlobalContextManager(new StackContextManager().enable())
+propagation.setGlobalPropagator(
+  new CompositePropagator({
+    propagators: [new W3CTraceContextPropagator(), new W3CBaggagePropagator()],
+  }),
+)
 
 registerInstrumentations({
   instrumentations: [

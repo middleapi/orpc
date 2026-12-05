@@ -1,9 +1,10 @@
 import { context, propagation, trace } from '@opentelemetry/api'
 import {
-  InMemorySpanExporter,
-  NodeTracerProvider,
-  SimpleSpanProcessor,
-} from '@opentelemetry/sdk-trace-node'
+  CompositePropagator,
+  W3CBaggagePropagator,
+  W3CTraceContextPropagator,
+} from '@opentelemetry/core'
+import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import type { TracingHeaders } from '@orpc/shared'
 
 import { OpenTelemetryTracer } from './tracer'
@@ -13,13 +14,18 @@ import { OpenTelemetryTracer } from './tracer'
  * so oRPC passes parents explicitly. Explicit parents and inject must still work there.
  */
 const exporter = new InMemorySpanExporter()
-const provider = new NodeTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] })
+const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
 
 beforeAll(() => {
   trace.disable()
   context.disable()
   propagation.disable()
-  provider.register({ contextManager: null })
+  trace.setGlobalTracerProvider(provider)
+  propagation.setGlobalPropagator(
+    new CompositePropagator({
+      propagators: [new W3CTraceContextPropagator(), new W3CBaggagePropagator()],
+    }),
+  )
 })
 
 afterAll(async () => {

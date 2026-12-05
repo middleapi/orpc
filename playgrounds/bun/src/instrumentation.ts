@@ -2,7 +2,7 @@ import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentation
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 import { resourceFromAttributes } from '@opentelemetry/resources'
 import { NodeSDK } from '@opentelemetry/sdk-node'
-import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-node'
+import { BatchSpanProcessor } from '@opentelemetry/sdk-trace'
 import { ORPCInstrumentation } from '@orpc/opentelemetry'
 
 const traceExporter = new OTLPTraceExporter({
@@ -13,7 +13,7 @@ const sdk = new NodeSDK({
   resource: resourceFromAttributes({
     'service.name': 'bun-playground',
   }),
-  spanProcessors: [new BatchSpanProcessor(traceExporter)],
+  spanProcessors: [new BatchSpanProcessor({ exporter: traceExporter })],
   instrumentations: [getNodeAutoInstrumentations(), new ORPCInstrumentation()],
 })
 
