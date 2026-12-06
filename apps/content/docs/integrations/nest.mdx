@@ -193,19 +193,11 @@ NestJS only limits the bodies it parses itself. Bodies parsed by oRPC (other con
 :::
 
 :::tip
-With the Fastify adapter, content types Fastify has no parser for, such as `multipart/form-data`, are rejected with `415`. Fastify already parses `application/json` and `text/plain` itself. Register a parser only for the content types your procedures use, leaving the body unread so oRPC can parse it. Learn more in the [Fastify Adapter](/docs/adapters/fastify) documentation.
+With the Fastify adapter, content types Fastify has no parser for, such as `multipart/form-data`, are rejected with `415`. Register a catch-all parser that leaves the body unread so oRPC can parse it. Learn more in the [Fastify Adapter](/docs/adapters/fastify) documentation.
 
 ```ts
 const fastify = app.getHttpAdapter().getInstance()
 
-fastify.addContentTypeParser('multipart/form-data', (request, payload, done) => {
-  done(null, undefined)
-})
-```
-
-To let oRPC handle content types that have no matching Fastify parser, register a catch-all parser as a fallback.
-
-```ts
 fastify.addContentTypeParser('*', (request, payload, done) => {
   done(null, undefined)
 })
@@ -214,7 +206,7 @@ fastify.addContentTypeParser('*', (request, payload, done) => {
 :::
 
 :::warning
-If a `POST` route accepts a content type an HTML form can submit, such as `multipart/form-data` or `application/x-www-form-urlencoded`, a cross-site form can reach that route without a CORS preflight. This applies to both specific and catch-all parsers. If the browser sends the session cookie, the request carries the user's credentials. Fastify's `415` response for unsupported content types does not protect accepted types from CSRF. Mark session cookies `SameSite=Lax` or `SameSite=Strict` (see [Cookie Requirements](/docs/plugins/get-method-csrf-protection#cookie-requirements)), or enable NestJS's [CSRF protection](https://docs.nestjs.com/security/csrf). The [GET Method CSRF Protection Plugin](/docs/plugins/get-method-csrf-protection) only guards `GET` navigations. See the [RPC Handler](/docs/rpc/handler) page for more CSRF guidance.
+Browsers can submit form content types cross-site without a CORS preflight. If you authenticate with cookies, mark them `SameSite=Lax` or `SameSite=Strict`. Learn more about [CSRF](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF).
 :::
 
 ## Configuration

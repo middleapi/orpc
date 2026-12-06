@@ -78,19 +78,13 @@ app.listen({ port: 3000 }).then(() => console.log('Listening on port 3000'))
 </CodeGroup>
 
 :::tip
-Fastify only accepts content types it has a registered parser for, and parses request bodies itself. It already parses `application/json` and `text/plain`; for other content types your procedures use, such as `multipart/form-data`, register a parser that leaves the body unread so oRPC can parse it. Bodies oRPC parses skip Fastify's [`bodyLimit`](https://fastify.dev/docs/latest/Reference/Server/#bodylimit), so cap them with [Request Limit](/docs/plugins/request-limit) or [Tmp File Upload](/docs/plugins/tmp-file-upload):
+Fastify only accepts content types it has a registered parser for, and parses request bodies itself. Registering a catch-all parser lets oRPC handle every content type, but bodies it receives skip Fastify's [`bodyLimit`](https://fastify.dev/docs/latest/Reference/Server/#bodylimit), so cap them with [Request Limit](/docs/plugins/request-limit) or [Tmp File Upload](/docs/plugins/tmp-file-upload):
 
 ```ts
-app.addContentTypeParser('multipart/form-data', (request, payload, done) => {
-  done(null, undefined)
-})
-```
-
-To let oRPC parse every content type instead, remove Fastify's own parsers and register a catch-all:
-
-```ts
+// Optional, let oRPC parse all content types
 app.removeAllContentTypeParsers()
 
+// Optional, support all content types
 app.addContentTypeParser('*', (request, payload, done) => {
   done(null, undefined)
 })
@@ -99,7 +93,7 @@ app.addContentTypeParser('*', (request, payload, done) => {
 :::
 
 :::warning
-If a `POST` route accepts a content type an HTML form can submit, such as `multipart/form-data` or `application/x-www-form-urlencoded`, a cross-site form can reach that route without a CORS preflight. This applies to both specific and catch-all parsers. If the browser sends the session cookie, the request carries the user's credentials. Fastify's `415` response for unsupported content types does not protect accepted types from CSRF. Mark session cookies `SameSite=Lax` or `SameSite=Strict` (see [Cookie Requirements](/docs/plugins/get-method-csrf-protection#cookie-requirements)). The [GET Method CSRF Protection Plugin](/docs/plugins/get-method-csrf-protection) only guards `GET` navigations. See the [RPC Handler](/docs/rpc/handler) page for more CSRF guidance.
+Browsers can submit form content types cross-site without a CORS preflight. If you authenticate with cookies, mark them `SameSite=Lax` or `SameSite=Strict`. Learn more about [CSRF](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF).
 :::
 
 :::warning
