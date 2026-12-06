@@ -205,6 +205,10 @@ fastify.addContentTypeParser('*', (request, payload, done) => {
 
 :::
 
+:::warning
+Browsers can submit form content types cross-site without a CORS preflight. If you authenticate with cookies, mark them `SameSite=Lax` or `SameSite=Strict`. Learn more about [CSRF](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF).
+:::
+
 ## Configuration
 
 Configure `@orpc/nest` by importing `ORPCModule` into your NestJS module. It supports the same

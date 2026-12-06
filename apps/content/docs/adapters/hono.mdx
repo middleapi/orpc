@@ -80,3 +80,7 @@ app.use('/rpc/*', async (c, next) => {
 :::info
 The `handler` can be any supported oRPC handler, such as [RPCHandler](/docs/rpc/handler), [OpenAPIHandler](/docs/openapi/handler), or another custom handler.
 :::
+
+:::warning
+Browsers can submit form content types cross-site without a CORS preflight. If you authenticate with cookies, mark them `SameSite=Lax` or `SameSite=Strict`. Learn more about [CSRF](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF).
+:::

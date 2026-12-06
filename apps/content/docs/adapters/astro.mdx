@@ -46,6 +46,10 @@ Astro's [CSRF protection](https://docs.astro.build/en/reference/configuration-re
 The `handler` can be any supported oRPC handler, such as [RPCHandler](/docs/rpc/handler), [OpenAPIHandler](/docs/openapi/handler), or another custom handler.
 :::
 
+:::warning
+Browsers can submit form content types cross-site without a CORS preflight. If you authenticate with cookies, mark them `SameSite=Lax` or `SameSite=Strict`. Learn more about [CSRF](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF).
+:::
+
 ## Optimize SSR
 
 To reduce HTTP requests and improve latency during SSR, you can use a [server-side client](/docs/client/server-side) during SSR. Below is a quick setup, see [Optimizing SSR](/docs/recipes/optimizing-ssr) for more details.
