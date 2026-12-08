@@ -130,6 +130,28 @@ const procedure = os
 Don't `Effect.provide` layers in `effect/wrap`: it runs for every `middlewareGen` and `handlerGen`, so the layer would be rebuilt several times per request.
 :::
 
+### Generic Procedure Factories
+
+When a procedure factory takes a builder with a generic context, TypeScript defers inferring the services available to `.effect()`. Use `handlerGen` and annotate the handler with the minimum context it needs. The builder checks that it provides that context and preserves its full context type in the returned procedure.
+
+```ts twoslash
+import { handlerGen } from '@orpc/effect'
+import type { WithEffectContext } from '@orpc/effect'
+import type { Builder } from '@orpc/server'
+import { Context, Effect } from 'effect'
+
+class Db extends Context.Service<Db, { readonly query: Effect.Effect<number> }>()('app/Db') {}
+
+export function makeCount<T extends WithEffectContext<Db>>(builder: Builder<T, {}>) {
+  return builder.handler(
+    handlerGen(function* ({ context }: { context: WithEffectContext<Db> }) {
+      const db = yield* Db
+      return yield* db.query
+    }),
+  )
+}
+```
+
 ### Error Handling
 
 Handlers may only fail with errors declared in `.errors`. For anything else, use `Effect.die` or `Effect.orDie`: an `ORPCError` keeps its code and status, other errors become `INTERNAL_SERVER_ERROR`.

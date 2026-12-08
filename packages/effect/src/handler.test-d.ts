@@ -1,5 +1,8 @@
 import type { InitialInputSchema, Schema } from '@orpc/contract'
 import type {
+  Builder,
+  BuilderWithInput,
+  Context as ORPCContext,
   DecoratedProcedure,
   DefaultInitialContext,
   ORPCErrorConstructorMap,
@@ -171,6 +174,94 @@ describe('handlerGen', () => {
     })
     expectTypeOf(defaults).toEqualTypeOf<
       ProcedureHandler<WithEffectContext<Service1>, unknown, unknown, ORPCErrorConstructorMap<{}>>
+    >()
+  })
+
+  it('preserves the builder context when a generic factory declares its required services', () => {
+    const makeProcedure = <T extends WithEffectContext<Service1>>(builder: Builder<T, {}>) => {
+      const procedure = builder.handler(
+        handlerGen(function* ({ context }: { context: WithEffectContext<Service1> }) {
+          const service = yield* Service1
+          return service.id.length
+        }),
+      )
+
+      expectTypeOf(procedure).toEqualTypeOf<
+        DecoratedProcedure<T, object, InitialInputSchema, Schema<number>, {}>
+      >()
+      return procedure
+    }
+
+    type AuthContext = WithEffectContext<Service1> & { auth: boolean }
+    type RequestContext = WithEffectContext<Service1 | Service2> & { requestId: string }
+
+    expectTypeOf(makeProcedure(os.$context<AuthContext>())).toEqualTypeOf<
+      DecoratedProcedure<AuthContext & object, object, InitialInputSchema, Schema<number>, {}>
+    >()
+    expectTypeOf(makeProcedure(os.$context<RequestContext>())).toEqualTypeOf<
+      DecoratedProcedure<RequestContext & object, object, InitialInputSchema, Schema<number>, {}>
+    >()
+
+    // @ts-expect-error - the builder does not guarantee Service1
+    makeProcedure(os.$context<WithEffectContext<Service2>>())
+  })
+
+  it('checks generic builder contexts and yielded services independently', () => {
+    const check = <T extends WithEffectContext<Service1>>(builder: Builder<T, {}>) => {
+      builder.handler(
+        // @ts-expect-error - the annotated context only supplies Service1
+        handlerGen(function* ({ context }: { context: WithEffectContext<Service1> }) {
+          yield* Service1
+          yield* Service2
+        }),
+      )
+
+      builder.handler(
+        // @ts-expect-error - the builder only guarantees Service1
+        handlerGen(function* ({ context }: { context: WithEffectContext<Service1 | Service2> }) {
+          yield* Service1
+          yield* Service2
+        }),
+      )
+    }
+  })
+
+  it('infers input and output when middleware provides the services for a generic factory', () => {
+    type Services = WithEffectContext<Service1 | Service2>
+    const makeProcedure = <T extends ORPCContext>(
+      builder: BuilderWithInput<T, object & Services, typeof schema1, typeof errorMap>,
+    ) =>
+      builder.handler(
+        handlerGen(function* ({ context }: { context: Services }, input) {
+          expectTypeOf(input).toEqualTypeOf<{ schema1: string }>()
+          const first = yield* Service1
+          const second = yield* Service2
+          return input.schema1.length + first.id.length + second.id.length
+        }),
+      )
+
+    const builder = os
+      .$context<{ auth: boolean }>()
+      .errors(errorMap)
+      .use(({ next }) =>
+        next({
+          context: {
+            'effect/context': Context.make(Service1, { id: 'Service1' }).pipe(
+              Context.add(Service2, { id: 'Service2' }),
+            ),
+          },
+        }),
+      )
+      .input(schema1)
+
+    expectTypeOf(makeProcedure(builder)).toEqualTypeOf<
+      DecoratedProcedure<
+        { auth: boolean } & object,
+        object & Services,
+        typeof schema1,
+        Schema<number>,
+        typeof errorMap
+      >
     >()
   })
 })
