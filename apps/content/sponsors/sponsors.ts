@@ -509,7 +509,7 @@ export default [
     "name": "Andrey Gubanov",
     "login": "finom",
     "avatar": "https://avatars.githubusercontent.com/u/1082083?u=c5f2daf7ebece498e85c83367bb37b4e10e2649d&v=4",
-    "link": "https://opensource.gubanov.eu/?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
+    "link": "https://gubanov.ae/?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
     "rel": "sponsored",
     "tierTitle": "Backer",
     "tierLevel": 1,
