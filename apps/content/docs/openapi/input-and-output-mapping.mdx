@@ -186,7 +186,6 @@ const savePlanet = os
       method: 'PUT',
       path: '/planets/{id}',
       outputStructure: 'detailed',
-      successStatus: 200,
     }),
   )
   .input(z.object({ id: z.string() }))
@@ -194,6 +193,7 @@ const savePlanet = os
     z.union([
       z.object({
         status: z.literal(201).meta({ description: 'Created' }),
+        headers: z.object({ 'x-created': z.literal('true') }),
         body: z.object({ id: z.string(), name: z.string() }),
       }),
       z.object({
@@ -212,6 +212,7 @@ const savePlanet = os
     }
 
     return {
+      status: 200,
       body: { id: 'earth', name: 'Earth' },
     }
   })
