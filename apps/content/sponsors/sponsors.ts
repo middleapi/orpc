@@ -868,7 +868,7 @@ export default [
   {
     "name": "Sam",
     "login": "SSam0419",
-    "avatar": "https://avatars.githubusercontent.com/u/102863520?u=3c89611f549d5070be232eb4532f690c8f2e7a65&v=4",
+    "avatar": "https://avatars.githubusercontent.com/u/102863520?u=ae039ad6a78544f1ac2d382fe0df94530a7ba864&v=4",
     "link": "https://lee-sam.com/?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
     "rel": "sponsored",
     "tierTitle": "Past Sponsor",
