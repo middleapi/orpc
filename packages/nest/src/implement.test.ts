@@ -47,6 +47,7 @@ import {
   experimental_ORPCExceptionFilter as ORPCExceptionFilter,
   Implement,
   ORPCHttpException,
+  toNestPath,
 } from './implement'
 import type { NestStandardLazyRequest } from './module'
 import { ORPCModule } from './module'
@@ -341,6 +342,26 @@ describe('requirements', () => {
     const res = await supertest(app.getHttpServer()).post('/procedure')
     expect(res.status).toBe(500)
     expect(handler).not.toHaveBeenCalled()
+  })
+})
+
+describe('toNestPath', () => {
+  it.each([
+    ['/planets', undefined, '/planets'],
+    ['/planets/{id}', undefined, '/planets/:id'],
+    ['/files/{+path}', undefined, '/files/*'],
+    ['/files/{name}.json', undefined, '/files/:name.json'],
+    ['/planets/{id}', '/api/{version}', '/api/:version/planets/:id'],
+    ['/', undefined, '/'],
+    ['/planets/', undefined, '/planets'],
+    ['/', '/api', '/api'],
+    ['/planets//', undefined, '/planets/'],
+  ] as const)('converts %s with prefix %s to %s', (path, prefix, expected) => {
+    expect(toNestPath(oc.meta(openapi({ path, prefix })))).toBe(expected)
+  })
+
+  it('throws if the contract has no openapi.path', () => {
+    expect(() => toNestPath(oc.meta(openapi({ method: 'GET' })))).toThrow(/openapi\.path/)
   })
 })
 
