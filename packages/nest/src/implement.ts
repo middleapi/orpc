@@ -156,7 +156,10 @@ export function toNestPath(contract: AnyProcedureContract): `/${string}` {
     `)
   }
 
-  return toNestPattern(meta.prefix ? mergeHttpPath(meta.prefix, meta.path) : meta.path)
+  const path = toNestPattern(meta.prefix ? mergeHttpPath(meta.prefix, meta.path) : meta.path)
+
+  // NestJS strips a trailing slash from non-root paths when registering routes
+  return path !== '/' && path.endsWith('/') ? (path.slice(0, -1) as `/${string}`) : path
 }
 
 function toNestRouteDecorator(contract: AnyProcedureContract): MethodDecorator {
