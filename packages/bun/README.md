@@ -210,7 +210,7 @@ With thanks to [40 past sponsors](https://orpc.dev/sponsors#past-sponsors) who h
   <tr>
    <td align="center"><a href="https://claude.com/contact-sales/claude-for-oss" target="_blank" rel="noopener" title="Claude for Open Source"><img src="https://cdn.simpleicons.org/claude" width="64" alt="Claude"/><br />Claude</a></td>
    <td align="center"><a href="https://pullfrog.com/for-oss" target="_blank" rel="noopener" title="Pullfrog for OSS"><img src="https://avatars.githubusercontent.com/in/1768019?s=128&amp;v=4" width="64" alt="Pullfrog"/><br />Pullfrog</a></td>
-   <td align="center"><a href="https://developers.openai.com/codex/community/codex-for-oss" target="_blank" rel="noopener" title="Codex for Open Source"><img src="https://avatars.githubusercontent.com/in/1144995?s=128&amp;v=4" width="64" alt="Codex"/><br />Codex</a></td>
+   <td align="center"><a href="https://developers.openai.com/codex/community/codex-for-oss" target="_blank" rel="noopener" title="Codex for Open Source"><img src="https://avatars.githubusercontent.com/in/1144995?s=128&amp;v=4" width="64" alt="OpenAI"/><br />OpenAI</a></td>
   </tr>
 </table>
 
