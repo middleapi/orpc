@@ -146,6 +146,13 @@ export function Implement<T extends RouterContract>(
  * @see {@link https://orpc.dev/docs/integrations/nest#route-path | Implement oRPC contract with NestJS - Route Path}
  */
 export function toNestPath(contract: AnyProcedureContract): `/${string}` {
+  const path = toNestDecoratorPath(contract)
+
+  // NestJS strips one trailing slash from non-root paths when registering routes
+  return path !== '/' && path.endsWith('/') ? (path.slice(0, -1) as `/${string}`) : path
+}
+
+function toNestDecoratorPath(contract: AnyProcedureContract): `/${string}` {
   const meta = getOpenAPIMeta(contract)
 
   if (meta?.path === undefined) {
@@ -156,15 +163,12 @@ export function toNestPath(contract: AnyProcedureContract): `/${string}` {
     `)
   }
 
-  const path = toNestPattern(meta.prefix ? mergeHttpPath(meta.prefix, meta.path) : meta.path)
-
-  // NestJS strips a trailing slash from non-root paths when registering routes
-  return path !== '/' && path.endsWith('/') ? (path.slice(0, -1) as `/${string}`) : path
+  return toNestPattern(meta.prefix ? mergeHttpPath(meta.prefix, meta.path) : meta.path)
 }
 
 function toNestRouteDecorator(contract: AnyProcedureContract): MethodDecorator {
   const meta = getOpenAPIMeta(contract)
-  const path = toNestPath(contract)
+  const path = toNestDecoratorPath(contract)
   const method = meta?.method ?? DEFAULT_OPENAPI_METHOD
   const successStatus = meta?.successStatus ?? DEFAULT_SUCCESS_STATUS
 

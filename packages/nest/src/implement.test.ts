@@ -355,6 +355,7 @@ describe('toNestPath', () => {
     ['/', undefined, '/'],
     ['/planets/', undefined, '/planets'],
     ['/', '/api', '/api'],
+    ['/planets//', undefined, '/planets/'],
   ] as const)('converts %s with prefix %s to %s', (path, prefix, expected) => {
     expect(toNestPath(oc.meta(openapi({ path, prefix })))).toBe(expected)
   })
