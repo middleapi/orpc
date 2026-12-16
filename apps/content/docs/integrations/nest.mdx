@@ -100,6 +100,21 @@ export class PlanetController {
 When you use the `@Implement` decorator with a router contract, under the hood it creates a corresponding NestJS method for each procedure contract. All decorators applied to the original method are reflected on these methods.
 :::
 
+### Route Path
+
+`toNestPath` returns the NestJS route path `@Implement` registers for a procedure contract, including its `openapi.prefix`. Use it when you need the route before any request arrives, for example to match `request.routeOptions.url` in a Fastify hook.
+
+```ts
+import { toNestPath } from '@orpc/nest'
+
+toNestPath(contract.planet.find) // '/planets/{id}' → '/planets/:id'
+toNestPath(contract.file.download) // '/files/{+path}' → '/files/*'
+```
+
+:::info
+Controller prefixes, the global prefix and versioning are not included. Add them yourself if your app uses them.
+:::
+
 ## Error Handling
 
 By default, errors thrown in implemented procedures are caught and handled by oRPC, which then rethrows an `ORPCHttpException` (a subclass of `HttpException`) to NestJS. If you want NestJS to catch the original error instead, use the [Rethrow Plugin](/docs/plugins/rethrow) to bypass oRPC error handling and let NestJS handle the error directly.

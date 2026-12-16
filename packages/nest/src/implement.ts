@@ -136,20 +136,34 @@ export function Implement<T extends RouterContract>(
   }
 }
 
-function toNestRouteDecorator(contract: AnyProcedureContract): MethodDecorator {
+/**
+ * Returns the NestJS route path `@Implement` registers for a procedure contract,
+ * including its `openapi.prefix`, e.g. `/files/{+path}` becomes `/files/*`.
+ *
+ * @remarks
+ * **Note**: Controller prefixes, the global prefix and versioning are not included.
+ *
+ * @see {@link https://orpc.dev/docs/integrations/nest#route-path | Implement oRPC contract with NestJS - Route Path}
+ */
+export function toNestPath(contract: AnyProcedureContract): `/${string}` {
   const meta = getOpenAPIMeta(contract)
 
   if (meta?.path === undefined) {
     throw new TypeError(`
-      @Implement decorator requires contract to have a 'openapi.path' meta.
+      NestJS routing requires contract to have a 'openapi.path' meta.
       Please define one using '.meta(openapi({ path: '/example' }))'.
       Or use "populateRouterContractOpenAPIPaths" from "@orpc/openapi" utility to automatically fill in any missing paths.
     `)
   }
 
-  const method = meta.method ?? DEFAULT_OPENAPI_METHOD
-  const path = toNestPattern(meta.prefix ? mergeHttpPath(meta.prefix, meta.path) : meta.path)
-  const successStatus = meta.successStatus ?? DEFAULT_SUCCESS_STATUS
+  return toNestPattern(meta.prefix ? mergeHttpPath(meta.prefix, meta.path) : meta.path)
+}
+
+function toNestRouteDecorator(contract: AnyProcedureContract): MethodDecorator {
+  const meta = getOpenAPIMeta(contract)
+  const path = toNestPath(contract)
+  const method = meta?.method ?? DEFAULT_OPENAPI_METHOD
+  const successStatus = meta?.successStatus ?? DEFAULT_SUCCESS_STATUS
 
   if (method === 'QUERY') {
     if (!QueryMethod) {
