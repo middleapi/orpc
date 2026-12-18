@@ -7,7 +7,7 @@ import type { Shelf } from './generator-partly-installed'
 import type { Missing } from './jsdoc-sources/missing'
 
 /**
- * Inputs Zod documents as any value, whose types the compiler can resolve and send, or not
+ * Inputs Zod documents as any value, whose types the compiler can resolve and JSON can write, or not
  */
 export const unreadableCustomTypes = {
   readable: os.input(z.custom<{ id: string }>()).handler(() => 'ok'),

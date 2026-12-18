@@ -419,8 +419,8 @@ export class OpenAPIGenerator {
      * the procedure type, `undefined` when it has none. Schemas the stock converters document (as
      * any value, when their conversion throws) keep that result (`undefined`) when the type can not
      * be read, like the type of a procedure typed `any`, see {@link inferWhenReadable}, or when
-     * `keepsStock` rejects what is inferred. Any slot keeps it when the compiler can not send one
-     * of its types, see {@link isUnsendableTypeError}.
+     * `keepsStock` rejects what is inferred. Any slot keeps it when one of its types is a literal
+     * JSON can not write, see {@link isUnsendableTypeError}.
      */
     const inferSlot = <T>(
       schemas: AnySchema[],

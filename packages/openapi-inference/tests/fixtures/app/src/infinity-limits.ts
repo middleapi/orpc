@@ -1,7 +1,7 @@
 import { os, type } from '@orpc/server'
 import type { NegativeInfinity, PositiveInfinity, TupleToObject } from 'type-fest'
 
-/** Limits the compiler can not send the type of, which JSON writes as `null` */
+/** Limits typed as the literals of `Infinity` and `-Infinity`, which JSON writes as `null` */
 export interface Limits {
   max: PositiveInfinity
   min: NegativeInfinity

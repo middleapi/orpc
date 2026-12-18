@@ -3025,7 +3025,7 @@ describe('generated schemas match serialized outputs', async () => {
   })
 
   describe('Infinity literals and object types of indexes', () => {
-    it('documents inputs and outputs holding the literal of Infinity, which the compiler can not send, as any value', async () => {
+    it('documents inputs and outputs holding the literal of Infinity, which JSON can not write, as any value', async () => {
       for (const name of ['limits', 'infinite']) {
         // `Infinity` is sent as `null`
         expect(serialize(await call((router as any)[name], undefined))).not.toBeUndefined()

@@ -5966,7 +5966,7 @@ describe('openAPIGenerator', () => {
       },
     })
 
-    it('keeps the stock documentation of inputs Zod documents as any value, when the compiler can not resolve or send their types', async () => {
+    it('keeps the stock documentation of inputs Zod documents as any value, when the compiler can not resolve their types or JSON can not write them', async () => {
       const spec = await generator.generate(unreadableCustomTypes, {
         source: { file: fixture('generator-slots.ts'), export: 'unreadableCustomTypes' },
       })
