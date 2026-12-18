@@ -602,7 +602,8 @@ class UploadWriter {
     this.file.charge(chunk.length)
 
     if (this.tmpPath !== undefined) {
-      return this.tmpFiles.append(this.tmpPath, chunk)
+      await this.tmpFiles.append(this.tmpPath, chunk)
+      return
     }
 
     if (

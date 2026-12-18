@@ -54,7 +54,11 @@ import type {
   TypeToJsonSchemaConverterOptions,
   TypeToJsonSchemaConverterConvertOptions,
 } from './type-converter'
-import { TypeScriptTypeResolutionError, TypeToJsonSchemaConverter } from './type-converter'
+import {
+  NonFiniteLiteralError,
+  TypeScriptTypeResolutionError,
+  TypeToJsonSchemaConverter,
+} from './type-converter'
 import type { SourceKind } from './utils'
 import {
   createSourceKindChecker,
@@ -832,11 +836,11 @@ function inferWhenReadable<T>(
 }
 
 /**
- * The compiler fails to send a type JSON can not write, the literal of `Infinity` (type-fest's
- * `PositiveInfinity`) or of `-Infinity`, also among the types of a request.
+ * A type JSON can not write, the literal of `Infinity` (type-fest's `PositiveInfinity`) or of
+ * `-Infinity`, also among the types of a request.
  */
 function isUnsendableTypeError(error: unknown): boolean {
-  return error instanceof Error && /unsupported value: [+-]Inf\b/u.test(error.message)
+  return error instanceof NonFiniteLiteralError
 }
 
 /**

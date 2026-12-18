@@ -405,7 +405,8 @@ export class experimental_ORPCExceptionFilter extends BaseExceptionFilter {
     const res = host.switchToHttp().getResponse()
 
     if (exception instanceof ORPCHttpException || httpAdapter.isHeadersSent(res)) {
-      return super.catch(exception, host)
+      super.catch(exception, host)
+      return
     }
 
     let response: StandardResponse
@@ -443,7 +444,8 @@ export class experimental_ORPCExceptionFilter extends BaseExceptionFilter {
     )
 
     if (nestBody instanceof ORPCHttpException) {
-      return super.catch(nestBody, host)
+      super.catch(nestBody, host)
+      return
     }
 
     httpAdapter.reply(res, nestBody, response.status)

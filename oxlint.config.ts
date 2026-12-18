@@ -24,6 +24,8 @@ export default defineConfig({
     // its fixes break type checking on generic code
     'typescript/no-unnecessary-type-assertion': 'off',
     'typescript/unbound-method': 'off',
+    // flags `void new Class()`, and `void value.getter` read for its side effect
+    'typescript/no-meaningless-void-operator': 'off',
     'no-shadow': 'off',
 
     'eqeqeq': 'error',

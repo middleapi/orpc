@@ -1323,10 +1323,14 @@ describe('generated schemas match serialized outputs', async () => {
     })
 
     it('adds the built-in of every class behind an interface, in any order', () => {
-      for (const name of ['IdTags', 'TagsId']) {
+      // the properties in the order of the interfaces extended
+      for (const [name, required] of [
+        ['IdTags', ['id', 'label']],
+        ['TagsId', ['label', 'id']],
+      ] as const) {
         expect(schemas()[name].anyOf[0]).toEqual(setArray)
         expect(schemas()[name].anyOf.at(-1)).toEqual(
-          expect.objectContaining({ type: 'object', required: ['id', 'label'] }),
+          expect.objectContaining({ type: 'object', required }),
         )
       }
     })

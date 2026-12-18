@@ -115,6 +115,23 @@ export class TypeScriptTypeResolutionError extends TypeError {
   }
 }
 
+/**
+ * The literal type of `Infinity` or `-Infinity` (type-fest's `PositiveInfinity`), which JSON writes
+ * as `null`. A slot holding it is documented as any value.
+ */
+export class NonFiniteLiteralError extends TypeError {}
+
+/** The value of a number literal type, throwing for `Infinity` and `-Infinity` */
+function getNumberLiteralValue(type: Type): number {
+  const value = (type as any).value as number
+
+  if (!Number.isFinite(value)) {
+    throw new NonFiniteLiteralError(`Can not document the literal type of ${value}.`)
+  }
+
+  return value
+}
+
 export interface TypeToJsonSchemaConverterOptions {
   /**
    * Which named types become `$defs` (and so OpenAPI components).
@@ -911,7 +928,7 @@ export class TypeToJsonSchemaConverter {
     }
 
     if (flags & TypeFlags.NumberLiteral) {
-      return { type: 'number', const: (type as any).value }
+      return { type: 'number', const: getNumberLiteralValue(type) }
     }
 
     if (flags & TypeFlags.BigIntLike) {
@@ -1054,7 +1071,7 @@ export class TypeToJsonSchemaConverter {
         if (member.flags & TypeFlags.StringLiteral) {
           strings.add(value)
         } else if (member.flags & TypeFlags.NumberLiteral) {
-          numbers.add(value)
+          numbers.add(getNumberLiteralValue(member))
         } else {
           booleans.add(value)
         }

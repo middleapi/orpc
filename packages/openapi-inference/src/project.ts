@@ -111,6 +111,18 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
   let current: Snapshot | undefined
   const updateSnapshot = (params: Parameters<Snapshot['update']>[0]): Snapshot =>
     (current = current ? current.update(params) : api.createSnapshot(params))
+  const nearest = findAncestorTsconfigs(path.dirname(file)).next().value
+  /**
+   * Opens the file, with the projects, its nearest tsconfig first: TypeScript 7.1 crashes
+   * opening a file whose nearest tsconfig has no inputs, unless the tsconfig is open already
+   */
+  const openFile = (openProjects: string[] = []): Snapshot => {
+    if (nearest !== undefined) {
+      updateSnapshot({ openProjects: [...openProjects, nearest] })
+    }
+
+    return updateSnapshot({ openProjects, openFiles: [file] })
+  }
 
   try {
     /** The project of the first tsconfig that includes the file */
@@ -133,7 +145,7 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
       return undefined
     }
 
-    const snapshot = updateSnapshot(tsconfig ? { openProjects: [tsconfig] } : { openFiles: [file] })
+    const snapshot = tsconfig ? updateSnapshot({ openProjects: [tsconfig] }) : openFile()
 
     let project = tsconfig
       ? snapshot.getConfiguredProject(tsconfig)
@@ -149,10 +161,7 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
       !project.program.getSourceFile(file)
     ) {
       const references = getReferencedTsconfigs(tsconfig)
-      const picked = updateSnapshot({
-        openProjects: [tsconfig],
-        openFiles: [file],
-      }).getDefaultProjectForFile(file)
+      const picked = openFile([tsconfig]).getDefaultProjectForFile(file)
       const referenced =
         picked?.configFileName !== undefined && references.has(path.resolve(picked.configFileName))
           ? picked
@@ -163,7 +172,6 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
       }
     }
 
-    const nearest = findAncestorTsconfigs(path.dirname(file)).next().value
     // the nearest tsconfig.json, when it does not include the file, with why (`No inputs were found`)
     let skipped: string[] = []
 
