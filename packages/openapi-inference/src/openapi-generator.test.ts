@@ -16,7 +16,7 @@ import { OpenAPIHandler, OpenAPILink } from '@orpc/openapi/fetch'
 import { call, os, Procedure } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod'
 import { Ajv2020 } from 'ajv/dist/2020.js'
-import { Checker, Program } from 'typescript/unstable/sync'
+import { Checker, Program } from 'typescript/sync'
 import * as z from 'zod'
 
 import { canGenerateWithin, generateWithin } from '../tests/bounded-generate'

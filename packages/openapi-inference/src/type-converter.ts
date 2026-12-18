@@ -1,7 +1,7 @@
 import type { JsonSchema } from '@orpc/json-schema'
 import { ensureJsonSchemaObject } from '@orpc/json-schema'
 import { setOwn } from '@orpc/shared'
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 import type {
   Checker,
   NodeHandle,
@@ -9,14 +9,8 @@ import type {
   Symbol as TSSymbol,
   Type,
   TypeReference,
-} from 'typescript/unstable/sync'
-import {
-  ElementFlags,
-  ObjectFlags,
-  SignatureKind,
-  SymbolFlags,
-  TypeFlags,
-} from 'typescript/unstable/sync'
+} from 'typescript/sync'
+import { ElementFlags, ObjectFlags, SignatureKind, SymbolFlags, TypeFlags } from 'typescript/sync'
 
 import {
   addsOwnToJSON,

@@ -1,7 +1,7 @@
 import type { JsonSchema } from '@orpc/json-schema'
 import { stringifyJSON } from '@orpc/shared'
-import type { IndexInfo, Symbol as TSSymbol, Type } from 'typescript/unstable/sync'
-import { ObjectFlags, SignatureKind, SymbolFlags, TypeFlags } from 'typescript/unstable/sync'
+import type { IndexInfo, Symbol as TSSymbol, Type } from 'typescript/sync'
+import { ObjectFlags, SignatureKind, SymbolFlags, TypeFlags } from 'typescript/sync'
 
 import { bigintSchema, getLeafBuiltinSchema } from './schema-utils'
 import type { TypeQueries } from './type-queries'

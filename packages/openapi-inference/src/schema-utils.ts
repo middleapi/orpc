@@ -9,7 +9,7 @@ import {
   visitJsonSchemaRefs,
 } from '@orpc/json-schema'
 import { setOwn, stringifyJSON } from '@orpc/shared'
-import type { JSDocTagInfo } from 'typescript/unstable/sync'
+import type { JSDocTagInfo } from 'typescript/sync'
 
 export type ObjectJsonSchema = Exclude<JsonSchema, boolean>
 

@@ -80,7 +80,7 @@ describe('built-ins without return types', () => {
     const project = openTypeScriptProject({ file: BUILTINS })
 
     try {
-      vi.spyOn(project.checker, 'getReturnTypeOfSignature').mockReturnValue(undefined)
+      vi.spyOn(project.checker, 'getReturnTypeOfSignature').mockReturnValue(undefined as never)
 
       expect(getNodeBuffer(new TypeQueries(project.checker, project.program))).toBeUndefined()
     } finally {

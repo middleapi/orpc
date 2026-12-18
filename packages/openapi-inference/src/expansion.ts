@@ -1,5 +1,5 @@
-import type { Symbol as TSSymbol, Type } from 'typescript/unstable/sync'
-import { ObjectFlags, TypeFlags } from 'typescript/unstable/sync'
+import type { Symbol as TSSymbol, Type } from 'typescript/sync'
+import { ObjectFlags, TypeFlags } from 'typescript/sync'
 
 import { getIndexInfos } from './builtins'
 import type { TypeQueries } from './type-queries'
