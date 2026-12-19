@@ -2054,7 +2054,7 @@ export class TypeToJsonSchemaConverter {
     const array = (schema: JsonSchema) => ({ schema, only })
 
     const fixed = lengths.every((t) => t.flags & TypeFlags.NumberLiteral)
-      ? lengths.map((t) => getNumberLiteralValue(t))
+      ? lengths.map(getNumberLiteralValue)
       : undefined
 
     // an element a view leaves out (`Pick<[number, string], 0 | 'length' | 'slice'>`) is still

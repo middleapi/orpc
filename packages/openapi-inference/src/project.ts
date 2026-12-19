@@ -3,9 +3,14 @@ import path from 'node:path'
 
 import type { SourceFile } from 'typescript/ast'
 import type { Checker, Program, Snapshot, Symbol as TSSymbol, Type } from 'typescript/sync'
-import { API, DiagnosticCategory } from 'typescript/sync'
+import { API } from 'typescript/sync'
 
-import { createTypeScriptProject, formatDiagnostic, toAbsolutePath } from './utils'
+import {
+  createTypeScriptProject,
+  formatDiagnostic,
+  isErrorDiagnostic,
+  toAbsolutePath,
+} from './utils'
 
 /** The extensions of the files TypeScript parses, also of declaration files (`.d.ts`) */
 const SOURCE_EXTENSIONS = new Set([
@@ -163,7 +168,9 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
       const references = getReferencedTsconfigs(tsconfig)
       const picked = openFile([tsconfig]).getDefaultProjectForFile(file)
       const referenced =
-        picked?.configFileName !== undefined && references.has(path.resolve(picked.configFileName))
+        picked &&
+        !isInferred(picked.configFileName) &&
+        references.has(path.resolve(picked.configFileName))
           ? picked
           : findIncluding(references)
 
@@ -252,11 +259,7 @@ function getConfigErrors(program: Program | undefined, all = false): string[] {
   ]
 
   return [
-    ...new Set(
-      diagnostics
-        .filter((d) => d.category === (DiagnosticCategory.Error as number))
-        .map((d) => formatDiagnostic(program, d)),
-    ),
+    ...new Set(diagnostics.filter(isErrorDiagnostic).map((d) => formatDiagnostic(program, d))),
   ]
 }
 

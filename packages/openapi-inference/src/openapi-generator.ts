@@ -420,7 +420,7 @@ export class OpenAPIGenerator {
      * any value, when their conversion throws) keep that result (`undefined`) when the type can not
      * be read, like the type of a procedure typed `any`, see {@link inferWhenReadable}, or when
      * `keepsStock` rejects what is inferred. Any slot keeps it when one of its types is a literal
-     * JSON can not write, see {@link isUnsendableTypeError}.
+     * JSON can not write, see {@link NonFiniteLiteralError}.
      */
     const inferSlot = <T>(
       schemas: AnySchema[],
@@ -442,7 +442,7 @@ export class OpenAPIGenerator {
         const type = getType(resolved.type)
         return type && infer(type)
       } catch (error) {
-        if (isUnsendableTypeError(error)) {
+        if (error instanceof NonFiniteLiteralError) {
           return undefined
         }
 
@@ -833,14 +833,6 @@ function inferWhenReadable<T>(
 
     throw e
   }
-}
-
-/**
- * A type JSON can not write, the literal of `Infinity` (type-fest's `PositiveInfinity`) or of
- * `-Infinity`, also among the types of a request.
- */
-function isUnsendableTypeError(error: unknown): boolean {
-  return error instanceof NonFiniteLiteralError
 }
 
 /**

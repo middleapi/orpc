@@ -352,8 +352,16 @@ export function createTypeScriptProject(
  */
 export function getFileErrors(program: Program, file: string): string[] {
   return [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)]
-    .filter((d) => d.category === (DiagnosticCategory.Error as number))
+    .filter(isErrorDiagnostic)
     .map((d) => formatDiagnostic(program, d))
+}
+
+/**
+ * Whether a diagnostic is an error, not a warning or a suggestion.
+ */
+export function isErrorDiagnostic(diagnostic: Diagnostic): boolean {
+  // TypeScript 7.1 types `category` as a number, not the enum
+  return diagnostic.category === (DiagnosticCategory.Error as number)
 }
 
 /**
