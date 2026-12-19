@@ -2,6 +2,7 @@ it('exports OpenAPIGenerator, openTypeScriptProject, TypeToJsonSchemaConverter, 
   const exported = await import('./index')
 
   expect(Object.keys(exported).toSorted()).toEqual([
+    'NonFiniteLiteralError',
     'OpenAPIGenerator',
     'TypeScriptTypeResolutionError',
     'TypeToJsonSchemaConverter',

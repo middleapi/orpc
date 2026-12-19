@@ -80,7 +80,9 @@ describe('built-ins without return types', () => {
     const project = openTypeScriptProject({ file: BUILTINS })
 
     try {
-      vi.spyOn(project.checker, 'getReturnTypeOfSignature').mockReturnValue(undefined)
+      // TypeScript defines a checker method on its first access, by a getter vi.spyOn can not spy
+      expect(project.checker.getReturnTypeOfSignature).toBeTypeOf('function')
+      vi.spyOn(project.checker, 'getReturnTypeOfSignature').mockReturnValue(undefined as never)
 
       expect(getNodeBuffer(new TypeQueries(project.checker, project.program))).toBeUndefined()
     } finally {

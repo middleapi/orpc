@@ -1,6 +1,6 @@
-import { SyntaxKind } from 'typescript/unstable/ast'
-import type { Symbol as TSSymbol, Type } from 'typescript/unstable/sync'
-import { ObjectFlags, SignatureKind, SymbolFlags, TypeFlags } from 'typescript/unstable/sync'
+import { SyntaxKind } from 'typescript/ast'
+import type { Symbol as TSSymbol, Type } from 'typescript/sync'
+import { ObjectFlags, SignatureKind, SymbolFlags, TypeFlags } from 'typescript/sync'
 
 import {
   extendsBuiltinClass,

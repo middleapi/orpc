@@ -1,7 +1,7 @@
 import type { JsonSchema } from '@orpc/json-schema'
 import { ensureJsonSchemaObject } from '@orpc/json-schema'
 import { setOwn } from '@orpc/shared'
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 import type {
   Checker,
   NodeHandle,
@@ -9,14 +9,8 @@ import type {
   Symbol as TSSymbol,
   Type,
   TypeReference,
-} from 'typescript/unstable/sync'
-import {
-  ElementFlags,
-  ObjectFlags,
-  SignatureKind,
-  SymbolFlags,
-  TypeFlags,
-} from 'typescript/unstable/sync'
+} from 'typescript/sync'
+import { ElementFlags, ObjectFlags, SignatureKind, SymbolFlags, TypeFlags } from 'typescript/sync'
 
 import {
   addsOwnToJSON,
@@ -119,6 +113,23 @@ export class TypeScriptTypeResolutionError extends TypeError {
       this.files.add(declaration.path)
     }
   }
+}
+
+/**
+ * The literal type of `Infinity` or `-Infinity` (type-fest's `PositiveInfinity`), which JSON writes
+ * as `null`. A slot holding it is documented as any value.
+ */
+export class NonFiniteLiteralError extends TypeError {}
+
+/** The value of a number literal type, throwing for `Infinity` and `-Infinity` */
+function getNumberLiteralValue(type: Type): number {
+  const value = (type as any).value as number
+
+  if (!Number.isFinite(value)) {
+    throw new NonFiniteLiteralError(`Can not document the literal type of ${value}.`)
+  }
+
+  return value
 }
 
 export interface TypeToJsonSchemaConverterOptions {
@@ -917,7 +928,7 @@ export class TypeToJsonSchemaConverter {
     }
 
     if (flags & TypeFlags.NumberLiteral) {
-      return { type: 'number', const: (type as any).value }
+      return { type: 'number', const: getNumberLiteralValue(type) }
     }
 
     if (flags & TypeFlags.BigIntLike) {
@@ -1060,7 +1071,7 @@ export class TypeToJsonSchemaConverter {
         if (member.flags & TypeFlags.StringLiteral) {
           strings.add(value)
         } else if (member.flags & TypeFlags.NumberLiteral) {
-          numbers.add(value)
+          numbers.add(getNumberLiteralValue(member))
         } else {
           booleans.add(value)
         }
@@ -2043,7 +2054,7 @@ export class TypeToJsonSchemaConverter {
     const array = (schema: JsonSchema) => ({ schema, only })
 
     const fixed = lengths.every((t) => t.flags & TypeFlags.NumberLiteral)
-      ? lengths.map((t) => (t as any).value as number)
+      ? lengths.map(getNumberLiteralValue)
       : undefined
 
     // an element a view leaves out (`Pick<[number, string], 0 | 'length' | 'slice'>`) is still

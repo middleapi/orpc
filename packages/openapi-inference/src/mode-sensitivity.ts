@@ -1,5 +1,5 @@
-import type { Type } from 'typescript/unstable/sync'
-import { ObjectFlags, SymbolFlags, TypeFlags } from 'typescript/unstable/sync'
+import type { Type } from 'typescript/sync'
+import { ObjectFlags, SymbolFlags, TypeFlags } from 'typescript/sync'
 
 import {
   getBuiltinBaseName,

@@ -132,7 +132,7 @@ describe('toJSON without return types', () => {
         ),
       ).toEqual(['string'])
 
-      vi.spyOn(project.checker, 'getReturnTypeOfSignature').mockReturnValue(undefined)
+      vi.spyOn(project.checker, 'getReturnTypeOfSignature').mockReturnValue(undefined as never)
 
       expect(
         getWrittenToJSONResultTypes(new TypeQueries(project.checker, project.program), money),

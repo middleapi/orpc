@@ -1388,6 +1388,8 @@ describe('typeToJsonSchemaConverter', () => {
       })
 
       try {
+        // TypeScript defines a checker method on its first access, by a getter vi.spyOn can not spy
+        expect(project.checker.getSignaturesOfType).toBeTypeOf('function')
         const spy = vi.spyOn(project.checker, 'getSignaturesOfType')
         const [schema] = new TypeToJsonSchemaConverter(project.checker, project.program).convert(
           project.getExportType('Wide').type,

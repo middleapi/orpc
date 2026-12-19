@@ -5,7 +5,7 @@ import { AsyncIdQueue } from './queue'
 import type { StartSpanOptions } from './tracing'
 import { recordSpanError, runInSpanContext, startSpan } from './tracing'
 import type { Promisable } from './types'
-import type { PromiseWithError, ThrowableError } from './types'
+import type { ThrowableError } from './types'
 
 export interface WrapAsyncIteratorOptions<TYield, TReturn, TMappedYield, TMappedReturn> {
   /**
@@ -207,7 +207,11 @@ export interface ConsumeAsyncIteratorOptions<T, TReturn, TError> {
  * @see {@link https://orpc.dev/docs/client/async-iterator-object#using-consumeasynciterator | AsyncIteratorObject in Client - Using consumeAsyncIterator}
  */
 export function consumeAsyncIterator<T, TReturn, TError = ThrowableError>(
-  iterator: AsyncIterator<T, TReturn> | PromiseWithError<AsyncIterator<T, TReturn>, TError>,
+  iterator:
+    | AsyncIterator<T, TReturn>
+    // `PromiseWithError<AsyncIterator<T, TReturn>, TError>` written out:
+    // TypeScript 7.1 infers no `T` for the callbacks through the alias
+    | (Promise<AsyncIterator<T, TReturn>> & { __error?: { type: TError } }),
   options: ConsumeAsyncIteratorOptions<T, TReturn, TError | ThrowableError>,
 ): () => Promise<void> {
   // The typed error should always be combined with `ThrowableError`

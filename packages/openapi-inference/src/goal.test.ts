@@ -57,7 +57,7 @@ describe('goal', async () => {
     ).toEqual([])
     expect(
       readFileSync(new URL('./project.ts', import.meta.url), 'utf8').includes(
-        "from 'typescript/unstable/sync'",
+        "from 'typescript/sync'",
       ),
     ).toBe(true)
   })

@@ -1,6 +1,6 @@
-import { SyntaxKind } from 'typescript/unstable/ast'
-import type { Checker, Program, Symbol as TSSymbol, Type } from 'typescript/unstable/sync'
-import { TypeFlags } from 'typescript/unstable/sync'
+import { SyntaxKind } from 'typescript/ast'
+import type { Checker, Program, Symbol as TSSymbol, Type } from 'typescript/sync'
+import { TypeFlags } from 'typescript/sync'
 
 import { ExpansionGuard } from './expansion'
 import { getIndexKeyType, toPattern } from './key-patterns'
