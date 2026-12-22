@@ -39,6 +39,28 @@ When the server validates the output, it transforms the `number` into a `string`
 
 This plugin reconciles ORPC errors from other interceptors and plugins, allowing you to use `ORPCError` for [typesafe errors](/docs/error-handling#orpcerror-compatibility).
 
+## Custom Validation
+
+Use `validateOutput` to control how schemas validate, for example to localize issue messages. It receives the same call options as an interceptor, including `context` and `path`, plus the contract `procedure`.
+
+```ts
+const link = new RPCLink<{ locale?: 'en' | 'vi' }>({
+  plugins: [
+    new ResponseValidationLinkPlugin(contract, {
+      validateOutput: async (schema, output, { context }) => {
+        const result = await (schema as z.ZodType).safeParseAsync(output, {
+          error: locales[context.locale ?? 'en'].localeError,
+        })
+
+        return result.success ? { value: result.data } : { issues: result.error.issues }
+      },
+    }),
+  ],
+})
+```
+
+See [Validation Customization](/docs/recipes/validation-customization#custom-validation) for the server-side equivalent.
+
 ## Custom Validation Errors
 
 If you have already [customized validation errors on the server](/docs/recipes/validation-customization#custom-validation-errors), you can use interceptors to catch and map the validation errors thrown by this plugin so they match your server-side errors.

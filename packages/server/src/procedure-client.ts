@@ -162,11 +162,20 @@ export function createProcedureClient<
   }
 }
 
-async function validateInput(i: number, schema: AnySchema, input: unknown): Promise<any> {
+async function validateInput(
+  i: number,
+  schema: AnySchema,
+  input: unknown,
+  options: ProcedureHandlerOptions<any, unknown, any>,
+): Promise<any> {
+  const customValidate = options.procedure['~orpc'].validateInput
+
   return runWithSpan(`validate_input.${i}`, async (span) => {
     span?.setAttribute('input_schema.index', i)
 
-    const result = await schema['~standard'].validate(input)
+    const result = await (customValidate
+      ? customValidate(schema, input, options)
+      : schema['~standard'].validate(input))
 
     if (result.issues) {
       throw new ORPCError('BAD_REQUEST', {
@@ -186,11 +195,20 @@ async function validateInput(i: number, schema: AnySchema, input: unknown): Prom
   })
 }
 
-async function validateOutput(i: number, schema: AnySchema, output: unknown): Promise<any> {
+async function validateOutput(
+  i: number,
+  schema: AnySchema,
+  output: unknown,
+  options: ProcedureHandlerOptions<any, unknown, any>,
+): Promise<any> {
+  const customValidate = options.procedure['~orpc'].validateOutput
+
   return runWithSpan(`validate_output.${i}`, async (span) => {
     span?.setAttribute('output_schema.index', i)
 
-    const result = await schema['~standard'].validate(output)
+    const result = await (customValidate
+      ? customValidate(schema, output, options)
+      : schema['~standard'].validate(output))
 
     if (result.issues) {
       throw new ORPCError('INTERNAL_SERVER_ERROR', {
@@ -252,6 +270,7 @@ async function executeProcedureInternal(
           i,
           inputSchemas[i]!,
           i !== 0 ? mergeTwoLevels(options.input, currentInput) : currentInput,
+          { ...options, context, signal },
         )
 
         currentInput = i !== 0 ? mergeTwoLevels(currentInput, validated) : validated
@@ -316,7 +335,11 @@ async function executeProcedureInternal(
 
     if (!procedure['~orpc'].disableOutputValidation) {
       for (let i = endOutputIndex - 1; i >= startOutputIndex; i--) {
-        currentOutput = await validateOutput(i, outputSchemas[i]!, currentOutput)
+        currentOutput = await validateOutput(i, outputSchemas[i]!, currentOutput, {
+          ...options,
+          context,
+          signal,
+        })
       }
     }
 

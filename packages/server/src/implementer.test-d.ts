@@ -26,6 +26,13 @@ describe('Implementer', () => {
   it('.$config', () => {
     const withConfig = implementer.$config({ disableInputValidation: true })
     expectTypeOf(withConfig).toEqualTypeOf<typeof implementer>()
+
+    implementer.$config({
+      validateInput: (schema, input, { context }) => {
+        expectTypeOf(context).toEqualTypeOf<{ auth: boolean }>()
+        return schema['~standard'].validate(input)
+      },
+    })
   })
 
   it('is a RouterImplementer', () => {

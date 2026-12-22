@@ -960,6 +960,120 @@ describe('createProcedureClient', () => {
     })
   })
 
+  describe('custom validation', () => {
+    it('validates each schema with the context available at that point', async () => {
+      const schemas = [z.object({ a: z.string() }), z.object({ b: z.string() })] as const
+      const outputSchemas = [z.string(), z.string().transform((v) => `${v}!`)] as const
+      const validateInput = vi.fn((schema: any, input: unknown, _options: any) =>
+        schema['~standard'].validate(input),
+      )
+      const validateOutput = vi.fn((schema: any, output: unknown, _options: any) =>
+        schema['~standard'].validate(output),
+      )
+      const signal = new AbortController().signal
+
+      const procedure = os
+        .$context<{ locale: string }>()
+        .$config({ validateInput, validateOutput })
+        .input(schemas[0])
+        .output(outputSchemas[0])
+        .use(({ next }) => next({ context: { user: 'USER' }, signal }))
+        .input(schemas[1])
+        .output(outputSchemas[1])
+        .handler(({ input }) => input.a + input.b)
+
+      const client = createProcedureClient(procedure, { context: { locale: 'vi' }, path: ['p'] })
+      const input = { a: 'A', b: 'B' }
+
+      await expect(client(input)).resolves.toBe('AB!')
+
+      const outer = { context: { locale: 'vi' }, path: ['p'], procedure, input, signal: undefined }
+      const inner = { ...outer, context: { locale: 'vi', user: 'USER' }, signal }
+
+      expect(validateInput.mock.calls).toEqual([
+        [schemas[0], input, expect.objectContaining(outer)],
+        [schemas[1], input, expect.objectContaining(inner)],
+      ])
+      expect(validateOutput.mock.calls).toEqual([
+        [outputSchemas[1], 'AB', expect.objectContaining(inner)],
+        [outputSchemas[0], 'AB!', expect.objectContaining(outer)],
+      ])
+    })
+
+    it('localizes issues per request', async () => {
+      const locales = { en: z.locales.en(), vi: z.locales.vi() }
+      const procedure = os
+        .$context<{ locale: 'en' | 'vi' }>()
+        .$config({
+          validateInput: async (schema, input, { context }) => {
+            const result = await (schema as unknown as z.ZodType).safeParseAsync(input, {
+              error: locales[context.locale].localeError,
+            })
+            return result.success ? { value: result.data } : { issues: result.error.issues }
+          },
+        })
+        .input(z.string())
+        .handler(({ input }) => input)
+
+      const messageOf = async (locale: 'en' | 'vi') => {
+        const error: any = await createProcedureClient(procedure, { context: { locale } })(
+          123 as any,
+        ).catch((e) => e)
+        expect(error.code).toBe('BAD_REQUEST')
+        expect(error.cause).toBeInstanceOf(ValidationError)
+        return error.data.issues[0].message
+      }
+
+      await expect(messageOf('en')).resolves.toContain('Invalid input')
+      await expect(messageOf('vi')).resolves.toContain('Đầu vào không hợp lệ')
+    })
+
+    it('wraps output issues and rethrows errors thrown by the validator', async () => {
+      const issues = [{ message: 'CUSTOM' }]
+      await expect(
+        createProcedureClient(
+          os
+            .$config({ validateOutput: () => ({ issues }) })
+            .output(z.string())
+            .handler(() => 'ok'),
+        )(),
+      ).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR', cause: { issues } })
+
+      const error = new ORPCError('CUSTOM')
+      await expect(
+        createProcedureClient(
+          os
+            .$config({
+              validateInput: () => {
+                throw error
+              },
+            })
+            .input(z.string())
+            .handler(() => 'ok'),
+        )('input'),
+      ).rejects.toBe(error)
+    })
+
+    it('is not called when validation is disabled', async () => {
+      const validateInput = vi.fn()
+      const validateOutput = vi.fn()
+      const procedure = os
+        .$config({
+          disableInputValidation: true,
+          disableOutputValidation: true,
+          validateInput,
+          validateOutput,
+        })
+        .input(z.string())
+        .output(z.string())
+        .handler(() => 'ok')
+
+      await expect(createProcedureClient(procedure)('input')).resolves.toBe('ok')
+      expect(validateInput).not.toHaveBeenCalled()
+      expect(validateOutput).not.toHaveBeenCalled()
+    })
+  })
+
   it('next method can be called multiple times (with transforming schemas)', async () => {
     const inputSchema = z.string().transform((v) => `inputSchema__${v}`)
     const outputSchema = z.string().transform((v) => `outputSchema__${v}`)

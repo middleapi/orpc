@@ -1,13 +1,40 @@
 import type { ClientContext } from '@orpc/client'
 import { ORPCError, wrapAsyncIteratorPreservingEventMeta } from '@orpc/client'
-import type { StandardLinkOptions, StandardLinkPlugin } from '@orpc/client/standard'
-import type { ThrowableError } from '@orpc/shared'
+import type {
+  StandardLinkInterceptorOptions,
+  StandardLinkOptions,
+  StandardLinkPlugin,
+} from '@orpc/client/standard'
+import type { Promisable, ThrowableError } from '@orpc/shared'
 import { isAsyncIteratorObject, toArray } from '@orpc/shared'
 
 import { ValidationError } from '../error'
 import { reconcileORPCError } from '../error-utils'
+import type { AnyProcedureContract } from '../procedure'
 import type { RouterContract } from '../router'
 import { getProcedureContractOrThrow } from '../router-utils'
+import type { AnySchema, SchemaResult } from '../schema'
+
+export interface ResponseValidationLinkPluginValidateOptions<
+  T extends ClientContext,
+> extends StandardLinkInterceptorOptions<T> {
+  procedure: AnyProcedureContract
+}
+
+export interface ResponseValidationLinkPluginOptions<T extends ClientContext> {
+  /**
+   * Replaces how each output schema validates, for example to localize issue messages.
+   *
+   * @default (schema, output) => schema['~standard'].validate(output)
+   */
+  validateOutput?:
+    | ((
+        schema: AnySchema,
+        output: unknown,
+        options: ResponseValidationLinkPluginValidateOptions<T>,
+      ) => Promisable<SchemaResult<unknown>>)
+    | undefined
+}
 
 /**
  * Validates server responses against contract schemas before your application uses them.
@@ -20,7 +47,14 @@ export class ResponseValidationLinkPlugin<
 > implements StandardLinkPlugin<T> {
   readonly name = '~response-validation'
 
-  constructor(private readonly contract: RouterContract) {}
+  private readonly validateOutput: ResponseValidationLinkPluginOptions<T>['validateOutput']
+
+  constructor(
+    private readonly contract: RouterContract,
+    options: ResponseValidationLinkPluginOptions<T> = {},
+  ) {
+    this.validateOutput = options.validateOutput
+  }
 
   init(options: StandardLinkOptions<T>): StandardLinkOptions<T> {
     return {
@@ -53,8 +87,8 @@ export class ResponseValidationLinkPlugin<
           }
         },
         ...toArray(options.interceptors),
-        async ({ next, path }) => {
-          const procedure = getProcedureContractOrThrow(this.contract, path)
+        async ({ next, ...interceptorOptions }) => {
+          const procedure = getProcedureContractOrThrow(this.contract, interceptorOptions.path)
 
           const outputSchemas = toArray(procedure['~orpc'].outputSchemas)
 
@@ -62,7 +96,9 @@ export class ResponseValidationLinkPlugin<
 
           for (let i = outputSchemas.length - 1; i >= 0; i--) {
             const schema = outputSchemas[i]!
-            const result = await schema['~standard'].validate(output)
+            const result = await (this.validateOutput
+              ? this.validateOutput(schema, output, { ...interceptorOptions, procedure })
+              : schema['~standard'].validate(output))
 
             if (result.issues) {
               throw new ORPCError('INTERNAL_SERVER_ERROR', {

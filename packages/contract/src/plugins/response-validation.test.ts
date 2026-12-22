@@ -106,6 +106,33 @@ describe('responseValidationLinkPlugin', () => {
     expect(await interceptor.mock.results[0]?.value).toBe('anything')
   })
 
+  it('validates with the custom validateOutput', async () => {
+    const issues = [{ message: 'CUSTOM' }]
+    const validateOutput = vi
+      .fn()
+      .mockResolvedValueOnce({ value: 'FIRST' })
+      .mockResolvedValueOnce({ issues })
+    const link = new StandardLink<{ locale?: string }>(codec, transport, {
+      plugins: [new ResponseValidationLinkPlugin(contract, { validateOutput })],
+    })
+    mockResponse('/procedure', { kind: 'output', output: 'OUTPUT' })
+    vi.mocked(reconcileORPCError).mockImplementationOnce(async (_, error) => error)
+
+    await expect(
+      link.call(['procedure'], 'INPUT', { context: { locale: 'vi' } }),
+    ).rejects.toMatchObject({
+      code: 'INTERNAL_SERVER_ERROR',
+      cause: { issues, invalidData: 'FIRST' },
+    })
+
+    const options = { context: { locale: 'vi' }, path: ['procedure'], input: 'INPUT', procedure }
+    const [first, second] = procedure['~orpc'].outputSchemas!
+    expect(validateOutput.mock.calls).toEqual([
+      [second, 'OUTPUT', options],
+      [first, 'FIRST', options],
+    ])
+  })
+
   it('throws INTERNAL_SERVER_ERROR when output validation fails', async () => {
     mockResponse('/procedure', { kind: 'output', output: 'invalid' })
 

@@ -1,6 +1,6 @@
 ---
 title: 'Validation Customization'
-description: 'Learn how to customize validation in oRPC, including disabling runtime validation and shaping custom validation errors.'
+description: 'Learn how to customize validation in oRPC, including disabling runtime validation, localizing issue messages, and shaping custom validation errors.'
 ---
 
 ## Disable Validation
@@ -53,6 +53,43 @@ z.object({
 
 If runtime validation is disabled, the transformation is skipped. As a result, the server returns a `number` while the client expects a `string`, leading to unexpected behavior.
 :::
+
+## Custom Validation
+
+Use `validateInput` and `validateOutput` to control how schemas validate, for example to localize issue messages with the request's locale. They run for each `.input` and `.output` schema and return a [Standard Schema](https://standardschema.dev) result.
+
+```ts twoslash
+import { os } from '@orpc/server'
+import * as z from 'zod'
+
+const locales = { en: z.locales.en(), vi: z.locales.vi() }
+
+const base = os.$context<{ locale: 'en' | 'vi' }>().$config({
+  validateInput: async (schema, input, { context }) => {
+    if (!(schema instanceof z.ZodType)) {
+      return schema['~standard'].validate(input)
+    }
+
+    const result = await schema.safeParseAsync(input, {
+      error: locales[context.locale].localeError,
+    })
+
+    return result.success ? { value: result.data } : { issues: result.error.issues }
+  },
+})
+```
+
+The third argument also includes `path`, `procedure`, `signal`, and the original `input`. At runtime, `context` also contains what middleware applied before the schema added.
+
+:::info
+Call `.$context` before `.$config`, so your validators are typed with the right context.
+:::
+
+:::info
+Values yielded by [asyncIteratorObject](/docs/async-iterator-object) and `.errors` data are still validated by their own schemas.
+:::
+
+To do the same on the client, use the [Request Validation Plugin](/docs/plugins/request-validation#custom-validation) and [Response Validation Plugin](/docs/plugins/response-validation#custom-validation).
 
 ## Custom Validation Errors
 
