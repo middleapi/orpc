@@ -79,8 +79,6 @@ const base = os.$context<{ locale: 'en' | 'vi' }>().$config({
 })
 ```
 
-The third argument also includes `path`, `procedure`, `signal`, and the original `input`. At runtime, `context` also contains what middleware applied before the schema added.
-
 :::info
 Call `.$context` before `.$config`, so your validators are typed with the right context.
 :::
