@@ -21,6 +21,19 @@ describe('dateToISOString', () => {
     expect(() => dateToISOString(new Date(Number.NaN))).toThrow(RangeError)
   })
 
+  it('ignores overridden UTC getters like toISOString', () => {
+    const own = new Date(0)
+    own.getUTCMonth = () => 11
+    expect(dateToISOString(own)).toBe('1970-01-01T00:00:00.000Z')
+
+    class CustomDate extends Date {
+      override getUTCFullYear(): number {
+        throw new Error('should not be called')
+      }
+    }
+    expect(dateToISOString(new CustomDate(0))).toBe('1970-01-01T00:00:00.000Z')
+  })
+
   it('calls an overridden toISOString', () => {
     class CustomDate extends Date {
       override toISOString() {
