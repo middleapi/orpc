@@ -192,8 +192,8 @@ describe('languageDetectorHandlerPlugin', () => {
   describe('cacheCookie', () => {
     const options: Options = { order: ['query', 'cookie', 'header'], cacheCookie: {} }
 
-    it('does not write a cookie by default', async () => {
-      const { response } = await handle({}, { headers: { 'accept-language': 'fr' } })
+    it.each([undefined, false] as const)('does not write a cookie when %s', async (cacheCookie) => {
+      const { response } = await handle({ cacheCookie }, { headers: { 'accept-language': 'fr' } })
       expect(response.headers.get('set-cookie')).toBeNull()
     })
 

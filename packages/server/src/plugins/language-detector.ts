@@ -89,8 +89,10 @@ export interface LanguageDetectorHandlerPluginOptions<
   /**
    * Saves the detected language, but never the fallback, in the `lookupCookie` cookie.
    * Merged into `{ path: '/', sameSite: 'lax', secure: true, httpOnly: true, maxAge: 31536000 }`.
+   *
+   * @default false
    */
-  cacheCookie?: SetCookieOptions | undefined
+  cacheCookie?: false | SetCookieOptions | undefined
 }
 
 /**
@@ -122,7 +124,7 @@ export class LanguageDetectorHandlerPlugin<
   private readonly vary: string
   private readonly convertDetectedLanguage: (language: string) => string
   private readonly contentLanguage: boolean
-  private readonly cacheCookie: SetCookieOptions | undefined
+  private readonly cacheCookie: false | SetCookieOptions
 
   constructor(options: NoInfer<LanguageDetectorHandlerPluginOptions<T>>) {
     const supportedLanguages = [...options.supportedLanguages]
@@ -141,14 +143,16 @@ export class LanguageDetectorHandlerPlugin<
       .join(', ')
     this.convertDetectedLanguage = options.convertDetectedLanguage ?? ((language) => language)
     this.contentLanguage = options.contentLanguage ?? true
-    this.cacheCookie = options.cacheCookie && {
-      path: '/',
-      sameSite: 'lax',
-      secure: true,
-      httpOnly: true,
-      maxAge: 365 * 24 * 60 * 60,
-      ...options.cacheCookie,
-    }
+    this.cacheCookie = options.cacheCookie
+      ? {
+          path: '/',
+          sameSite: 'lax',
+          secure: true,
+          httpOnly: true,
+          maxAge: 365 * 24 * 60 * 60,
+          ...options.cacheCookie,
+        }
+      : false
   }
 
   init(options: StandardHandlerOptions<T>): StandardHandlerOptions<T> {
@@ -182,7 +186,7 @@ export class LanguageDetectorHandlerPlugin<
 
           if (
             detected !== undefined &&
-            this.cacheCookie !== undefined &&
+            this.cacheCookie &&
             this.getCookie(request.headers) !== detected
           ) {
             headers = mergeStandardHeaders(headers, {
