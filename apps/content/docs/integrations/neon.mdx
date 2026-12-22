@@ -70,10 +70,8 @@ import { ORPCError, os } from '@orpc/server'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 
 const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!))
-const verifyOptions = {
-  issuer: new URL(process.env.NEON_AUTH_BASE_URL!).origin,
-  requiredClaims: ['sub'],
-}
+const { origin } = new URL(process.env.NEON_AUTH_BASE_URL!)
+const verifyOptions = { issuer: origin, audience: origin, requiredClaims: ['sub'] }
 
 const base = os.$context<{ headers: Headers }>()
 
