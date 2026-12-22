@@ -214,7 +214,7 @@ With thanks to [40 past sponsors](https://orpc.dev/sponsors#past-sponsors) who h
    <td align="center"><a href="https://claude.com/contact-sales/claude-for-oss" target="_blank" rel="noopener" title="Claude for Open Source"><img src="https://cdn.simpleicons.org/claude" width="64" alt="Claude"/><br />Claude</a></td>
    <td align="center"><a href="https://pullfrog.com/for-oss" target="_blank" rel="noopener" title="Pullfrog for OSS"><img src="https://avatars.githubusercontent.com/in/1768019?s=128&amp;v=4" width="64" alt="Pullfrog"/><br />Pullfrog</a></td>
    <td align="center"><a href="https://developers.openai.com/codex/community/codex-for-oss" target="_blank" rel="noopener" title="Codex for Open Source"><img src="https://avatars.githubusercontent.com/in/1144995?s=128&amp;v=4" width="64" alt="OpenAI"/><br />OpenAI</a></td>
-   <td align="center"><a href="https://neon.com" target="_blank" rel="noopener sponsored" title="Neon Open Source Program"><picture><source media="(prefers-color-scheme: dark)" srcset="https://neon.com/brand/neon-logomark-dark-color.svg"/><img src="https://neon.com/brand/neon-logomark-light-color.svg" width="64" alt="Sponsored by Neon"/></picture><br />Sponsored by Neon</a></td>
+   <td align="center"><a href="https://neon.com" target="_blank" rel="noopener sponsored" title="Sponsored by Neon"><picture><source media="(prefers-color-scheme: dark)" srcset="https://neon.com/brand/neon-logomark-dark-color.svg"/><img src="https://neon.com/brand/neon-logomark-light-color.svg" width="64" alt="Sponsored by Neon"/></picture><br />Neon</a></td>
   </tr>
 </table>
 
