@@ -177,7 +177,7 @@ export class LanguageDetectorHandlerPlugin<
           let headers = result.response.headers
 
           if (this.contentLanguage) {
-            headers = { 'content-language': language, ...headers }
+            headers = { ...headers, 'content-language': headers['content-language'] ?? language }
 
             if (context.language === undefined && this.vary !== '') {
               headers = mergeStandardHeaders(headers, { vary: this.vary })
@@ -260,7 +260,7 @@ export class LanguageDetectorHandlerPlugin<
 
 /**
  * Returns the languages of an `Accept-Language` header, most preferred first.
- * Leaves out `*` and languages the client refuses with `q=0`.
+ * Leaves out `*`, languages the client refuses with `q=0`, and invalid qualities.
  */
 function parseAcceptLanguage(header: string): string[] {
   const languages = header
@@ -271,7 +271,9 @@ function parseAcceptLanguage(header: string): string[] {
 
       return { language, quality: quality === undefined ? 1 : Number(quality.slice(2)) }
     })
-    .filter(({ language, quality }) => language !== '' && language !== '*' && quality > 0)
+    .filter(
+      ({ language, quality }) => language !== '' && language !== '*' && quality > 0 && quality <= 1,
+    )
 
   languages.sort((a, b) => b.quality - a.quality)
 

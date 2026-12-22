@@ -62,6 +62,7 @@ describe('languageDetectorHandlerPlugin', () => {
       ['de', 'en'],
       ['fr;q=0', 'en'],
       ['fr;q=invalid', 'en'],
+      ['fr;q=5, pt;q=0.1', 'pt'],
       ['*', 'en'],
       [',;,;q=1', 'en'],
     ])('detects from accept-language: %s -> %s', async (header, expected) => {
@@ -165,6 +166,33 @@ describe('languageDetectorHandlerPlugin', () => {
 
       expect(response.headers.get('content-language')).toBeNull()
       expect(response.headers.get('vary')).toBeNull()
+    })
+
+    it('treats an undefined content-language as absent', async () => {
+      const handler = new RPCHandler(procedure, {
+        plugins: [createPlugin()],
+        routingInterceptors: [
+          async ({ next }) => {
+            const result = await next()
+
+            return result.matched
+              ? {
+                  ...result,
+                  response: { ...result.response, headers: { 'content-language': undefined } },
+                }
+              : result
+          },
+        ],
+      })
+
+      const { response } = await handler.handle(
+        new Request('https://example.com', {
+          method: 'POST',
+          headers: { 'accept-language': 'fr' },
+        }),
+      )
+
+      expect(response!.headers.get('content-language')).toBe('fr')
     })
 
     it('keeps content-language and merges vary from resHeaders, whatever the plugin order', async () => {
