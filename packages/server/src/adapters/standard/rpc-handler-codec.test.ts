@@ -66,6 +66,36 @@ describe('rpcHandlerCodec', () => {
       expect(serializer.deserialize).toHaveBeenCalledWith({ json: 'second' })
     })
 
+    it.each([
+      '?data=%7B%22a%22%3A%22b%26c%3Dd%22%7D',
+      '?data=%22a+b%2Bc%22',
+      '?data="é😀"',
+      '?data=%22%F0%9F%98%80%22',
+      '?data=%22%FF%zz%%22', // malformed percent-encoding
+      '?data=1&data=2',
+      '?data=1&other=2',
+      '?other=1&data=2',
+      '?d%61ta=1',
+      '?data=',
+      '?data',
+      '?other=1',
+      '',
+    ])('decodes GET input like URLSearchParams: %s', async (query) => {
+      const serializer = { serialize: vi.fn(), deserialize: vi.fn() } as any
+      const codec = new RPCHandlerCodec(router, { serializer, allowMethods: ['GET'] })
+
+      const result = await codec.resolveProcedure(
+        { method: 'GET', url: `/ping${query}`, resolveBody: vi.fn(), headers: {} } as any,
+        options as any,
+      )
+      await result!.decodeInput()
+
+      const data = new URLSearchParams(query).getAll('data').at(-1)
+      expect(serializer.deserialize).toHaveBeenCalledExactlyOnceWith(
+        data ? JSON.parse(data) : undefined,
+      )
+    })
+
     it('decodes non-GET input from request body', async () => {
       const serializer = {
         serialize: vi.fn(),
