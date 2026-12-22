@@ -87,7 +87,7 @@ The plugin sets `Content-Language` and adds the headers it reads to `Vary`. A `C
 
 ## Saving the Language
 
-Set `cacheCookie` to save the detected language in the `lookupCookie` cookie. It is `false` by default. It is only written when the language changes, and never for the fallback language.
+Set `cacheCookie` to save the detected language in the `lookupCookie` cookie. It is `false` by default. It is only written when the language changes, and not when no supported language is detected.
 
 ```ts
 const plugin = new LanguageDetectorHandlerPlugin({

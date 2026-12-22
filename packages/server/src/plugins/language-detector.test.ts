@@ -208,6 +208,14 @@ describe('languageDetectorHandlerPlugin', () => {
       ])
     })
 
+    it('writes the fallback language when it is detected', async () => {
+      const { response } = await handle(options, {
+        url: '?lang=en',
+        headers: { cookie: 'lang=fr' },
+      })
+      expect(response.headers.getSetCookie()).toEqual([expect.stringMatching(/^lang=en;/)])
+    })
+
     it('merges options into the defaults', async () => {
       const { response } = await handle(
         { ...options, lookupCookie: 'c', cacheCookie: { maxAge: 60, httpOnly: false } },
@@ -219,7 +227,7 @@ describe('languageDetectorHandlerPlugin', () => {
       ])
     })
 
-    it('does not write an unchanged or fallback language', async () => {
+    it('does not write an unchanged or undetected language', async () => {
       const unchanged = await handle(options, { headers: { cookie: 'lang=fr' } })
       expect(unchanged.language).toBe('fr')
       expect(unchanged.response.headers.get('set-cookie')).toBeNull()

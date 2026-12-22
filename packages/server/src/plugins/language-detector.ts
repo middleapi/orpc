@@ -87,7 +87,7 @@ export interface LanguageDetectorHandlerPluginOptions<
   contentLanguage?: boolean | undefined
 
   /**
-   * Saves the detected language, but never the fallback, in the `lookupCookie` cookie.
+   * Saves the detected language in the `lookupCookie` cookie. Nothing is saved when no supported language is detected.
    * Merged into `{ path: '/', sameSite: 'lax', secure: true, httpOnly: true, maxAge: 31536000 }`.
    *
    * @default false
