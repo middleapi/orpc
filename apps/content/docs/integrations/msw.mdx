@@ -156,7 +156,16 @@ const mock = createHTTPUtils(contract, {
 })
 ```
 
-Mocks do not inherit [custom validation](/docs/recipes/validation-customization#custom-validation) from your server. If you use it, pass the same `validateInput` and `validateOutput` here.
+Mocks do not inherit [custom validation](/docs/recipes/validation-customization#custom-validation) from your server. If you use it, pass the same validators, along with the context they need:
+
+```ts
+const mock = createHTTPUtils(contract, {
+  handler: (router) => new RPCHandler(router),
+  context: (): { locale: 'en' | 'vi' } => ({ locale: 'en' }),
+  validateInput,
+  validateOutput,
+})
+```
 
 Each mock serves a router containing only the procedure being mocked. Requests the created handler does not match simply fall through to other MSW handlers, or are reported as unhandled.
 
