@@ -48,7 +48,11 @@ const link = new RPCLink<{ locale?: 'en' | 'vi' }>({
   plugins: [
     new ResponseValidationLinkPlugin(contract, {
       validateOutput: async (schema, output, { context }) => {
-        const result = await (schema as z.ZodType).safeParseAsync(output, {
+        if (!(schema instanceof z.ZodType)) {
+          return schema['~standard'].validate(output)
+        }
+
+        const result = await schema.safeParseAsync(output, {
           error: locales[context.locale ?? 'en'].localeError,
         })
 
