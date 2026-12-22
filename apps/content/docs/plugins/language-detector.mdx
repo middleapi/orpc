@@ -1,0 +1,109 @@
+---
+title: 'Language Detector Plugin'
+description: 'Detect the request language from the query, a cookie, or Accept-Language with LanguageDetectorHandlerPlugin and read it from context.language.'
+sidebar:
+  label: 'Language Detector'
+---
+
+## Context Access
+
+```ts twoslash
+import { os } from '@orpc/server'
+// ---cut---
+import type { LanguageDetectorHandlerPluginContext } from '@orpc/server/plugins'
+
+interface ServerContext extends LanguageDetectorHandlerPluginContext<'en' | 'fr' | 'ar'> {}
+
+const base = os.$context<ServerContext>()
+
+const greetings = { en: 'Hello', fr: 'Bonjour', ar: 'مرحبا' }
+
+const greet = base.handler(({ context }) => greetings[context.language ?? 'en'])
+```
+
+:::info[Why can `language` be undefined?]
+This allows procedures to run safely even without `LanguageDetectorHandlerPlugin`, such as in direct calls.
+:::
+
+:::tip
+If `context.language` is already set, the plugin keeps it and skips detection.
+:::
+
+## Handler Setup
+
+```ts
+import { LanguageDetectorHandlerPlugin } from '@orpc/server/plugins'
+
+const handler = new RPCHandler(router, {
+  plugins: [
+    new LanguageDetectorHandlerPlugin({
+      supportedLanguages: ['en', 'fr', 'ar'],
+      fallbackLanguage: 'en',
+    }),
+  ],
+})
+```
+
+Languages are matched case-insensitively, and a regional language also matches its base, such as `fr-CA` to `fr`.
+
+:::info
+The `handler` can be any supported oRPC handler, such as [RPCHandler](/docs/rpc/handler), [OpenAPIHandler](/docs/openapi/handler), or a custom one.
+:::
+
+## Detection Order
+
+By default, only the `Accept-Language` header is read. Use `order` to read other sources; the first supported language wins.
+
+```ts
+const plugin = new LanguageDetectorHandlerPlugin({
+  supportedLanguages: ['en', 'fr', 'ar'],
+  fallbackLanguage: 'en',
+  order: ['query', 'cookie', 'header'],
+  lookupQuery: 'lang', // default
+  lookupCookie: 'lang', // default
+  lookupHeader: 'accept-language', // default
+})
+```
+
+:::info
+In a [batch](/docs/plugins/batch), each subrequest detects its own language. Headers of the batch request win over those of its subrequests, so use the query to mix languages in one batch.
+:::
+
+## Converting Languages
+
+Use `convertDetectedLanguage` to change a language before it is matched.
+
+```ts
+const plugin = new LanguageDetectorHandlerPlugin({
+  supportedLanguages: ['en', 'zh-Hans', 'zh-Hant'],
+  fallbackLanguage: 'en',
+  convertDetectedLanguage: (language) => (language === 'zh-TW' ? 'zh-Hant' : language),
+})
+```
+
+## Response Headers
+
+The plugin sets `Content-Language` and adds the headers it reads to `Vary`. A `Content-Language` header already on the response is kept. Set `contentLanguage: false` to add neither.
+
+## Saving the Language
+
+Set `cacheCookie` to save the detected language in the `lookupCookie` cookie. It is only written when the language changes, and never for the fallback language.
+
+```ts
+const plugin = new LanguageDetectorHandlerPlugin({
+  supportedLanguages: ['en', 'fr', 'ar'],
+  fallbackLanguage: 'en',
+  order: ['query', 'cookie', 'header'],
+  cacheCookie: { maxAge: 60 * 60 * 24 * 30 },
+})
+```
+
+`cacheCookie` accepts the same options as [`setCookie`](/docs/helpers/cookie), merged into `{ path: '/', sameSite: 'lax', secure: true, httpOnly: true, maxAge: 31536000 }`.
+
+:::warning
+In a [`streaming` batch](/docs/plugins/batch#response-modes), only the cookies of the first procedure to respond reach the client.
+:::
+
+## Learn More
+
+For implementation details, see the [source code](https://github.com/middleapi/orpc/blob/main/packages/server/src/plugins/language-detector.ts).
