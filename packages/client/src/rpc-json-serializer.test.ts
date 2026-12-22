@@ -274,22 +274,6 @@ describe('rpcJsonSerializer: edge cases', () => {
 describe('rpcJsonSerializer: serialized output', () => {
   const serializer = new RPCJsonSerializer()
 
-  it.each([
-    0,
-    -1,
-    999,
-    951782400000, // leap day
-    -62167219200000, // year 0
-    -62167219200001,
-    253402300799999, // end of year 9999
-    253402300800000,
-    8.64e15,
-    -8.64e15,
-  ])('formats dates exactly like toISOString: %s', (time) => {
-    const date = new Date(time)
-    expect(serializer.serializeJson(date).json).toBe(date.toISOString())
-  })
-
   it('respects an overridden toISOString', () => {
     class CustomDate extends Date {
       override toISOString() {

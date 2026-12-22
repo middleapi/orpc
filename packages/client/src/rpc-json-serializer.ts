@@ -1,6 +1,7 @@
 import type { Segment } from '@orpc/shared'
 import {
   copyOnWrite,
+  dateToISOString,
   DEFAULT_MAX_BIGINT_DIGITS,
   isPlainObject,
   isPlainObjectOrArray,
@@ -51,61 +52,9 @@ function assertSerializedType(ok: boolean, type: string, expected: string): void
   }
 }
 
-const nativeToISOString = Date.prototype.toISOString
-
 /**
- * Same result as `date.toISOString()`, which is several times slower in V8.
- * Subclasses, overridden methods and years outside 0-9999 still go through the method itself.
- */
-function toISOString(date: Date): string {
-  const year = date.getUTCFullYear()
-
-  if (
-    !(year >= 0 && year <= 9999) ||
-    Object.getPrototypeOf(date) !== Date.prototype ||
-    date.toISOString !== nativeToISOString
-  ) {
-    return date.toISOString()
-  }
-
-  const month = date.getUTCMonth() + 1
-  const day = date.getUTCDate()
-  const hours = date.getUTCHours()
-  const minutes = date.getUTCMinutes()
-  const seconds = date.getUTCSeconds()
-  const ms = date.getUTCMilliseconds()
-
-  // One call with every char code gives a flat string, cheaper to stringify than a concatenation
-  return String.fromCharCode(
-    48 + ((year / 1000) | 0),
-    48 + (((year / 100) | 0) % 10),
-    48 + (((year / 10) | 0) % 10),
-    48 + (year % 10),
-    45, // -
-    48 + ((month / 10) | 0),
-    48 + (month % 10),
-    45, // -
-    48 + ((day / 10) | 0),
-    48 + (day % 10),
-    84, // T
-    48 + ((hours / 10) | 0),
-    48 + (hours % 10),
-    58, // :
-    48 + ((minutes / 10) | 0),
-    48 + (minutes % 10),
-    58, // :
-    48 + ((seconds / 10) | 0),
-    48 + (seconds % 10),
-    46, // .
-    48 + ((ms / 100) | 0),
-    48 + (((ms / 10) | 0) % 10),
-    48 + (ms % 10),
-    90, // Z
-  )
-}
-
-/**
- * Whether JSON represents the value as is, so the built-in handlers leave it untouched.
+ * Whether the value passes through the built-in handlers untouched.
+ * Must match the primitives `serializeValue` returns early.
  */
 function isJsonPrimitive(value: unknown): boolean {
   switch (typeof value) {
@@ -188,7 +137,7 @@ const DEFAULT_RPC_JSON_SERIALIZER_HANDLERS: Record<string, RPCJsonSerializerHand
         return null
       }
 
-      return toISOString(data)
+      return dateToISOString(data)
     },
     deserialize(serialized: string | null): Date {
       assertSerializedType(
@@ -444,7 +393,7 @@ export class RPCJsonSerializer {
           }
           if (data instanceof Date) {
             meta.push(['date', ...segments])
-            return Number.isNaN(data.getTime()) ? null : toISOString(data)
+            return Number.isNaN(data.getTime()) ? null : dateToISOString(data)
           }
           if (data instanceof URL) {
             meta.push(['url', ...segments])
