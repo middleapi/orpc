@@ -82,7 +82,9 @@ export interface LanguageDetectorHandlerPluginOptions<
    * Adds the `Content-Language` header, and the headers used for detection to `Vary`.
    * A `Content-Language` header already on the response is kept.
    *
-   * @default true
+   * Applies to every response of the handler, including static files and API references.
+   *
+   * @default false
    */
   contentLanguage?: boolean | undefined
 
@@ -142,7 +144,7 @@ export class LanguageDetectorHandlerPlugin<
       .map((source) => (source === 'cookie' ? 'cookie' : this.lookupHeader))
       .join(', ')
     this.convertDetectedLanguage = options.convertDetectedLanguage ?? ((language) => language)
-    this.contentLanguage = options.contentLanguage ?? true
+    this.contentLanguage = options.contentLanguage ?? false
     this.cacheCookie = options.cacheCookie
       ? {
           path: '/',

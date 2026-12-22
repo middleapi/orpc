@@ -83,7 +83,23 @@ const plugin = new LanguageDetectorHandlerPlugin({
 
 ## Response Headers
 
-The plugin sets `Content-Language` and adds the headers it reads to `Vary`. A `Content-Language` header already on the response is kept. Set `contentLanguage: false` to add neither.
+Set `contentLanguage: true` to add `Content-Language`, and the headers used for detection to `Vary`. A `Content-Language` header already on the response is kept.
+
+```ts
+const plugin = new LanguageDetectorHandlerPlugin({
+  supportedLanguages: ['en', 'fr', 'ar'],
+  fallbackLanguage: 'en',
+  contentLanguage: true, // default: false
+})
+```
+
+:::warning
+These headers are added to every response of the handler, including [static files](/docs/plugins/static-file) and [API references](/docs/plugins/openapi-reference), even when their content is not translated.
+:::
+
+:::warning
+If a CDN or shared cache stores translated responses, enable this or set `Vary` yourself. Otherwise, it can serve the wrong language.
+:::
 
 ## Saving the Language
 

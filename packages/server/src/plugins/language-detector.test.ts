@@ -76,7 +76,7 @@ describe('languageDetectorHandlerPlugin', () => {
 
     it('supports a custom header', async () => {
       const { language, response } = await handle(
-        { lookupHeader: 'X-Language' },
+        { lookupHeader: 'X-Language', contentLanguage: true },
         { headers: { 'x-language': 'fr', 'accept-language': 'pt' } },
       )
 
@@ -133,7 +133,7 @@ describe('languageDetectorHandlerPlugin', () => {
 
   it('keeps an existing context.language', async () => {
     const { language, response } = await handle(
-      { order: ['cookie', 'header'], cacheCookie: {} },
+      { order: ['cookie', 'header'], cacheCookie: {}, contentLanguage: true },
       { headers: { 'accept-language': 'pt' }, context: { language: 'fr' } },
     )
 
@@ -146,7 +146,7 @@ describe('languageDetectorHandlerPlugin', () => {
   describe('contentLanguage', () => {
     it('adds content-language and vary', async () => {
       const { response } = await handle(
-        { order: ['query', 'cookie', 'header'] },
+        { order: ['query', 'cookie', 'header'], contentLanguage: true },
         { headers: { 'accept-language': 'fr' } },
       )
 
@@ -155,14 +155,17 @@ describe('languageDetectorHandlerPlugin', () => {
     })
 
     it('does not add vary when only the query is read', async () => {
-      const { response } = await handle({ order: ['query'] }, { url: '?lang=fr' })
+      const { response } = await handle(
+        { order: ['query'], contentLanguage: true },
+        { url: '?lang=fr' },
+      )
 
       expect(response.headers.get('content-language')).toBe('fr')
       expect(response.headers.get('vary')).toBeNull()
     })
 
-    it('can be disabled', async () => {
-      const { response } = await handle({ contentLanguage: false })
+    it('is disabled by default', async () => {
+      const { response } = await handle({})
 
       expect(response.headers.get('content-language')).toBeNull()
       expect(response.headers.get('vary')).toBeNull()
@@ -170,7 +173,7 @@ describe('languageDetectorHandlerPlugin', () => {
 
     it('treats an undefined content-language as absent', async () => {
       const handler = new RPCHandler(procedure, {
-        plugins: [createPlugin()],
+        plugins: [createPlugin({ contentLanguage: true })],
         routingInterceptors: [
           async ({ next }) => {
             const result = await next()
@@ -203,7 +206,7 @@ describe('languageDetectorHandlerPlugin', () => {
           context.resHeaders?.set('vary', 'origin')
         })
 
-      const plugins = [createPlugin(), new ResponseHeadersHandlerPlugin()]
+      const plugins = [createPlugin({ contentLanguage: true }), new ResponseHeadersHandlerPlugin()]
 
       for (const ordered of [plugins, plugins.toReversed()]) {
         const handler = new RPCHandler(procedure, { plugins: ordered })
@@ -283,7 +286,10 @@ describe('languageDetectorHandlerPlugin', () => {
 
   it('detects each batch subrequest individually', async () => {
     const handler = new RPCHandler(procedure, {
-      plugins: [new BatchHandlerPlugin(), createPlugin({ order: ['query', 'header'] })],
+      plugins: [
+        new BatchHandlerPlugin(),
+        createPlugin({ order: ['query', 'header'], contentLanguage: true }),
+      ],
     })
 
     const subrequest = (id: string, url: string) => ({
