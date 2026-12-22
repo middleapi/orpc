@@ -85,7 +85,22 @@ const plugin = new LanguageDetectorHandlerPlugin({
 
 The plugin does not add `Content-Language` or `Vary`, since only your procedures know which responses are translated. Set them with the [Response Headers Plugin](/docs/plugins/response-headers):
 
-```ts
+```ts twoslash
+import { os } from '@orpc/server'
+const greetings = { en: 'Hello', fr: 'Bonjour', ar: 'مرحبا' }
+// ---cut---
+import type {
+  LanguageDetectorHandlerPluginContext,
+  ResponseHeadersHandlerPluginContext,
+} from '@orpc/server/plugins'
+
+interface ServerContext
+  extends
+    LanguageDetectorHandlerPluginContext<'en' | 'fr' | 'ar'>,
+    ResponseHeadersHandlerPluginContext {}
+
+const base = os.$context<ServerContext>()
+
 const greet = base.handler(({ context }) => {
   const language = context.language ?? 'en'
 
