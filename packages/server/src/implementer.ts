@@ -24,7 +24,7 @@ export function implement<
   TInitialContext extends Context = DefaultInitialContext,
 >(
   contract: TContract,
-  config: NoInfer<ProcedureConfig<TInitialContext & object>> = {},
+  config: NoInfer<ProcedureConfig<TInitialContext>> = {},
 ): Implementer<TContract, TInitialContext & object> {
   // Using `& object` avoids "has no properties in common with type" errors
   // when combining procedures or routers with compatible but non-overlapping contexts.
