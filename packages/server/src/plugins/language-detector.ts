@@ -79,16 +79,6 @@ export interface LanguageDetectorHandlerPluginOptions<
   convertDetectedLanguage?: ((language: string) => string) | undefined
 
   /**
-   * Adds the `Content-Language` header, and the headers used for detection to `Vary`.
-   * A `Content-Language` header already on the response is kept.
-   *
-   * Applies to every response of the handler, including static files and API references.
-   *
-   * @default false
-   */
-  contentLanguage?: boolean | undefined
-
-  /**
    * Saves the detected language in the `lookupCookie` cookie. Nothing is saved when no supported language is detected.
    * Merged into `{ path: '/', sameSite: 'lax', secure: true, httpOnly: true, maxAge: 31536000 }`.
    *
@@ -112,20 +102,13 @@ export class LanguageDetectorHandlerPlugin<
    */
   readonly before: readonly string[] = ['~batch']
 
-  /**
-   * Wraps response headers, so a `Content-Language` set through `resHeaders` is kept.
-   */
-  readonly after: readonly string[] = ['~response-headers']
-
   private readonly supportedLanguages: LanguageDetectorHandlerPluginOptions<T>['supportedLanguages']
   private readonly fallbackLanguage: LanguageDetectorHandlerPluginOptions<T>['fallbackLanguage']
   private readonly order: readonly LanguageDetectorHandlerPluginSource[]
   private readonly lookupQuery: string
   private readonly lookupCookie: string
   private readonly lookupHeader: string
-  private readonly vary: string
   private readonly convertDetectedLanguage: (language: string) => string
-  private readonly contentLanguage: boolean
   private readonly cacheCookie: false | SetCookieOptions
 
   constructor(options: NoInfer<LanguageDetectorHandlerPluginOptions<T>>) {
@@ -139,12 +122,7 @@ export class LanguageDetectorHandlerPlugin<
     this.lookupQuery = options.lookupQuery ?? 'lang'
     this.lookupCookie = options.lookupCookie ?? 'lang'
     this.lookupHeader = options.lookupHeader?.toLowerCase() ?? 'accept-language'
-    this.vary = this.order
-      .filter((source) => source !== 'query')
-      .map((source) => (source === 'cookie' ? 'cookie' : this.lookupHeader))
-      .join(', ')
     this.convertDetectedLanguage = options.convertDetectedLanguage ?? ((language) => language)
-    this.contentLanguage = options.contentLanguage ?? false
     this.cacheCookie = options.cacheCookie
       ? {
           path: '/',
@@ -172,32 +150,21 @@ export class LanguageDetectorHandlerPlugin<
             context: { ...context, language },
           })
 
-          if (!result.matched) {
+          if (
+            !result.matched ||
+            detected === undefined ||
+            !this.cacheCookie ||
+            this.getCookie(request.headers) === detected
+          ) {
             return result
           }
 
-          let headers = result.response.headers
-
-          if (this.contentLanguage) {
-            headers = { ...headers, 'content-language': headers['content-language'] ?? language }
-
-            if (context.language === undefined && this.vary !== '') {
-              headers = mergeStandardHeaders(headers, { vary: this.vary })
-            }
-          }
-
-          if (
-            detected !== undefined &&
-            this.cacheCookie &&
-            this.getCookie(request.headers) !== detected
-          ) {
-            headers = mergeStandardHeaders(headers, {
-              'set-cookie': stringifySetCookie(
-                { ...this.cacheCookie, name: this.lookupCookie, value: detected },
-                this.cacheCookie,
-              ),
-            })
-          }
+          const headers = mergeStandardHeaders(result.response.headers, {
+            'set-cookie': stringifySetCookie(
+              { ...this.cacheCookie, name: this.lookupCookie, value: detected },
+              this.cacheCookie,
+            ),
+          })
 
           return { ...result, response: { ...result.response, headers } }
         },
