@@ -57,8 +57,8 @@ export class ValidationError extends Error {
   invalidData: unknown
 
   /**
-   * The schema that rejected the data. Use it to tell which library the `issues` come from,
-   * for example `error.schema instanceof z.ZodType`.
+   * The schema that rejected the data. Unless a custom validator returns its own issues,
+   * it tells which library the `issues` come from, for example `error.schema instanceof z.ZodType`.
    */
   schema: AnySchema | undefined
 
