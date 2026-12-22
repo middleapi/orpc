@@ -1,0 +1,140 @@
+---
+title: 'Neon Integration'
+description: 'Build typesafe APIs on Neon with oRPC: deploy procedures to Neon Functions, authenticate callers, and subscribe to live Postgres queries.'
+sidebar:
+  label: 'Neon'
+---
+
+Use [Neon](https://neon.com) Functions, Auth, and Realtime with oRPC. No extra oRPC package is needed. To query Postgres from your procedures, follow Neon's guide for your [ORM](https://neon.com/docs/get-started/orms).
+
+## Functions
+
+[Neon Functions](https://neon.com/docs/compute/functions/overview) export a `fetch` method, so use the [Fetch API adapter](/docs/adapters/fetch-api):
+
+<CodeGroup>
+
+```ts functions/api.ts
+import { onError } from '@orpc/server'
+import { RPCHandler } from '@orpc/server/fetch'
+import { CORSHandlerPlugin } from '@orpc/server/plugins'
+import { router } from '../router'
+
+const handler = new RPCHandler(router, {
+  plugins: [new CORSHandlerPlugin()],
+  interceptors: [
+    onError((error) => {
+      console.error(error)
+    }),
+  ],
+})
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const { matched, response } = await handler.handle(request, {
+      prefix: '/rpc',
+      context: { headers: request.headers },
+    })
+
+    return matched ? response : new Response('Not found', { status: 404 })
+  },
+}
+```
+
+```ts neon.ts
+import { defineConfig } from '@neon/config/v1'
+
+export default defineConfig({
+  auth: true, // only needed for the Auth section below
+  functions: {
+    api: {
+      name: 'API',
+      source: './functions/api.ts',
+      dev: { port: 8787 },
+    },
+  },
+})
+```
+
+</CodeGroup>
+
+## Auth
+
+[Verify](https://neon.com/docs/compute/functions/authentication#verify-a-jwt) [Managed Better Auth](https://neon.com/docs/auth/overview) tokens in [middleware](/docs/middleware), using the `headers` passed as context above:
+
+```package-install
+npm install jose
+```
+
+```ts title="auth.ts"
+import { ORPCError, os } from '@orpc/server'
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!))
+const verifyOptions = {
+  issuer: new URL(process.env.NEON_AUTH_BASE_URL!).origin,
+  requiredClaims: ['sub'],
+}
+
+const base = os.$context<{ headers: Headers }>()
+
+const requireAuth = base.middleware(async ({ context, next }) => {
+  const token = context.headers.get('authorization')?.replace(/^bearer /i, '') ?? ''
+
+  const { payload } = await jwtVerify(token, jwks, verifyOptions).catch((cause) => {
+    throw new ORPCError('UNAUTHORIZED', { cause })
+  })
+
+  return next({ context: { userId: payload.sub! } })
+})
+
+export const authed = base.use(requireAuth)
+```
+
+On the client, send `data.session.token` from `authClient.getSession()` as a bearer token in your [link](/docs/rpc/link) headers.
+
+## Realtime
+
+Return a sealed [Neon Realtime](https://neon.com/docs/realtime/quickstart) query from a procedure, then subscribe to it from React.
+
+```package-install
+npm install @neon/realtime @neon/realtime-drizzle @neon/realtime-react
+```
+
+<CodeGroup>
+
+```ts Server
+import { createRealtime } from '@neon/realtime/server'
+import { drizzleAdapter } from '@neon/realtime-drizzle'
+import { eq } from 'drizzle-orm'
+import { authed } from './auth'
+import { db, planets } from './db' // your Drizzle client and table
+
+const realtime = createRealtime({
+  secret: process.env.NEON_REALTIME_SECRET!,
+  db: 'neondb',
+  adapter: drizzleAdapter(),
+})
+
+export const livePlanets = authed.handler(({ context }) =>
+  realtime.seal({
+    query: db.select().from(planets).where(eq(planets.owner_id, context.userId)),
+  }),
+)
+```
+
+```tsx Client
+import { useLiveQuery } from '@neon/realtime-react'
+
+type SealedPlanets = Awaited<ReturnType<typeof client.livePlanets>>
+
+// Render inside <RealtimeProvider>, with `sealedQuery` loaded from `client.livePlanets()`
+export function Planets({ sealedQuery }: { sealedQuery: SealedPlanets }) {
+  const { data } = useLiveQuery(sealedQuery, {
+    refreshQuery: () => client.livePlanets(), // sealed queries are short-lived
+  })
+
+  return data?.map((planet) => <p key={planet.id}>{planet.name}</p>)
+}
+```
+
+</CodeGroup>
