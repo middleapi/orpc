@@ -247,6 +247,17 @@ describe('languageDetectorHandlerPlugin', () => {
       expect(cookies).toEqual([])
     })
 
+    it('fails before running the procedure when its options are invalid', async () => {
+      const procedureHandler = vi.fn(() => 'pong')
+      const handler = new RPCHandler(base.handler(procedureHandler), {
+        plugins: [createDetector({ ...options, cacheCookie: { maxAge: 1.5 } })],
+      })
+      const { response } = await handler.handle(createRequest('?lang=fr'))
+
+      expect(response!.status).toBe(500)
+      expect(procedureHandler).not.toHaveBeenCalled()
+    })
+
     it('does not save when the procedure fails', async () => {
       const failing = base.handler(() => {
         throw new Error('failed')

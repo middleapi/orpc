@@ -137,7 +137,8 @@ export class LanguageDetectorHandlerPlugin<
       ...options,
       /**
        * Not a routing interceptor, so the cookie is only saved on successful procedure calls:
-       * other responses, such as static files, never reach this, and failed calls throw.
+       * other responses, such as static files, never reach this, and failed calls throw,
+       * unless another interceptor turns the error into a response.
        */
       interceptors: [
         async (interceptorOptions) => {
@@ -148,28 +149,21 @@ export class LanguageDetectorHandlerPlugin<
           }
 
           const detected = this.detect(request)
+          // Built before the procedure runs, so invalid options cannot fail a call that succeeded.
+          const setCookie = this.buildSetCookie(detected, request)
 
           const response = await interceptorOptions.next({
             ...interceptorOptions,
             context: { ...context, language: detected ?? this.fallbackLanguage },
           })
 
-          if (
-            !this.cacheCookie ||
-            detected === undefined ||
-            detected === this.getCookie(request.headers)
-          ) {
+          if (setCookie === undefined) {
             return response
           }
 
           return {
             ...response,
-            headers: mergeStandardHeaders(response.headers, {
-              'set-cookie': stringifySetCookie(
-                { ...this.cacheCookie, name: this.lookupCookie, value: detected },
-                this.cacheCookie,
-              ),
-            }),
+            headers: mergeStandardHeaders(response.headers, { 'set-cookie': setCookie }),
           }
         },
         ...toArray(options.interceptors),
@@ -205,6 +199,27 @@ export class LanguageDetectorHandlerPlugin<
     }
 
     return parseAcceptLanguage(flattenStandardHeader(request.headers[this.lookupHeader]))
+  }
+
+  /**
+   * Returns `undefined` when there is nothing to save.
+   */
+  private buildSetCookie(
+    detected: NonNullable<T['language']> | undefined,
+    request: StandardLazyRequest,
+  ): string | undefined {
+    if (
+      !this.cacheCookie ||
+      detected === undefined ||
+      detected === this.getCookie(request.headers)
+    ) {
+      return undefined
+    }
+
+    return stringifySetCookie(
+      { ...this.cacheCookie, name: this.lookupCookie, value: detected },
+      this.cacheCookie,
+    )
   }
 
   private getCookie(headers: StandardHeaders): string | undefined {

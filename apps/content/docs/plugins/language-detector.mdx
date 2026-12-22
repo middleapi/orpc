@@ -68,7 +68,7 @@ const plugin = new LanguageDetectorHandlerPlugin({
 ```
 
 :::info
-In a [batch](/docs/plugins/batch), each call detects its own language. Headers of the batch request win over those of its calls, so only the query can differ between them.
+In a [batch](/docs/plugins/batch), each call detects its own language. A header on the batch request wins over the same header on its calls, and browsers add `Accept-Language` and cookies to the batch request itself. To mix languages in one batch from a browser, use the query.
 :::
 
 ## Converting Languages
@@ -105,7 +105,7 @@ A procedure can save another language by setting the same cookie, with the same 
 :::
 
 :::warning
-Avoid saving the language from a [batch](/docs/plugins/batch) whose calls use different languages in their queries. The browser keeps only one of them.
+Avoid saving the language from a [batch](/docs/plugins/batch) whose calls use different languages. The browser keeps only one of them.
 :::
 
 ## Response Headers
