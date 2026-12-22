@@ -202,6 +202,7 @@ describe('requestValidationLinkPlugin', () => {
           message: 'Input validation failed',
           issues: expect.any(Array),
           invalidData: 1,
+          schema: chainedProcedure['~orpc'].inputSchemas![1],
         }),
       }),
     )
@@ -246,7 +247,11 @@ describe('requestValidationLinkPlugin', () => {
 
     await expect(
       link.call(['chainedProcedure'], 1, { context: { locale: 'vi' } }),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST', data: { issues }, cause: { invalidData: 5 } })
+    ).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      data: { issues },
+      cause: { invalidData: 5, schema: chainedProcedure['~orpc'].inputSchemas![1] },
+    })
 
     const options = {
       context: { locale: 'vi' },

@@ -122,7 +122,7 @@ describe('responseValidationLinkPlugin', () => {
       link.call(['procedure'], 'INPUT', { context: { locale: 'vi' } }),
     ).rejects.toMatchObject({
       code: 'INTERNAL_SERVER_ERROR',
-      cause: { issues, invalidData: 'FIRST' },
+      cause: { issues, invalidData: 'FIRST', schema: procedure['~orpc'].outputSchemas![0] },
     })
 
     const options = { context: { locale: 'vi' }, path: ['procedure'], input: 'INPUT', procedure }

@@ -97,6 +97,7 @@ export class RequestValidationLinkPlugin<T extends ClientContext> implements Sta
                   message: 'Input validation failed',
                   issues: result.issues,
                   invalidData: validating,
+                  schema,
                 }),
               })
             }

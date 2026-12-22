@@ -105,9 +105,9 @@ const handler = new RPCHandler(router, {
         if (
           error instanceof ORPCError &&
           error.code === 'BAD_REQUEST' &&
-          error.cause instanceof ValidationError
+          error.cause instanceof ValidationError &&
+          error.cause.schema instanceof z.ZodType
         ) {
-          // If you only use Zod you can safely cast to ZodIssue[]
           const zodError = new z.ZodError(error.cause.issues as z.core.$ZodIssue[])
 
           throw new ORPCError('INPUT_VALIDATION_FAILED', {
@@ -171,9 +171,9 @@ const handler = new RPCHandler(
           if (
             error instanceof ORPCError &&
             error.code === 'BAD_REQUEST' &&
-            error.cause instanceof ValidationError
+            error.cause instanceof ValidationError &&
+            error.cause.schema instanceof z.ZodType
           ) {
-            // If you only use Zod you can safely cast to ZodIssue[]
             const zodError = new z.ZodError(error.cause.issues as z.core.$ZodIssue[])
 
             throw new ORPCError('INPUT_VALIDATION_FAILED', {

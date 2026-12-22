@@ -507,6 +507,7 @@ describe('createProcedureClient', () => {
           expect(error.code).toEqual('BAD_REQUEST')
           expect(error.cause).toBeInstanceOf(ValidationError)
           expect(error.cause.issues).toBe(inputSchema1ValidationSpy.mock.results[0]!.value.issues)
+          expect(error.cause.schema).toBe(inputSchema1)
           expect(error.cause.invalidData).toEqual(invalidInput)
 
           return true
@@ -534,6 +535,7 @@ describe('createProcedureClient', () => {
           expect(error.code).toEqual('BAD_REQUEST')
           expect(error.cause).toBeInstanceOf(ValidationError)
           expect(error.cause.issues).toBe(inputSchema2ValidationSpy.mock.results[0]!.value.issues)
+          expect(error.cause.schema).toBe(inputSchema2)
           expect(error.cause.invalidData).toEqual(invalidInput)
 
           return true
@@ -562,6 +564,7 @@ describe('createProcedureClient', () => {
           expect(error.code).toEqual('BAD_REQUEST')
           expect(error.cause).toBeInstanceOf(ValidationError)
           expect(error.cause.issues).toBe(inputSchema3ValidationSpy.mock.results[0]!.value.issues)
+          expect(error.cause.schema).toBe(inputSchema3)
           expect(error.cause.invalidData).toEqual(invalidInput)
 
           return true
@@ -595,6 +598,7 @@ describe('createProcedureClient', () => {
           expect(error.code).toEqual('INTERNAL_SERVER_ERROR')
           expect(error.cause).toBeInstanceOf(ValidationError)
           expect(error.cause.issues).toBe(outputSchema1ValidationSpy.mock.results[0]!.value.issues)
+          expect(error.cause.schema).toBe(outputSchema1)
           expect(error.cause.invalidData).toEqual(invalidOutput)
 
           return true
@@ -630,6 +634,7 @@ describe('createProcedureClient', () => {
           expect(error.code).toEqual('INTERNAL_SERVER_ERROR')
           expect(error.cause).toBeInstanceOf(ValidationError)
           expect(error.cause.issues).toBe(outputSchema2ValidationSpy.mock.results[0]!.value.issues)
+          expect(error.cause.schema).toBe(outputSchema2)
           expect(error.cause.invalidData).toEqual(invalidOutput)
 
           return true
@@ -665,6 +670,7 @@ describe('createProcedureClient', () => {
           expect(error.code).toEqual('INTERNAL_SERVER_ERROR')
           expect(error.cause).toBeInstanceOf(ValidationError)
           expect(error.cause.issues).toBe(outputSchema3ValidationSpy.mock.results[0]!.value.issues)
+          expect(error.cause.schema).toBe(outputSchema3)
           expect(error.cause.invalidData).toEqual(invalidOutput)
 
           return true

@@ -59,6 +59,7 @@ describe('asyncIteratorObject', () => {
       expect((error as AnyORPCError).cause).toBeInstanceOf(ValidationError)
       expect(((error as AnyORPCError).cause as ValidationError).issues).toHaveLength(1)
       expect(((error as AnyORPCError).cause as ValidationError).invalidData).toEqual({ order: '3' })
+      expect(((error as AnyORPCError).cause as ValidationError).schema).toBe(ORDER_SCHEMA)
     }
   })
 

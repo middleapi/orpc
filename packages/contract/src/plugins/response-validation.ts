@@ -107,6 +107,7 @@ export class ResponseValidationLinkPlugin<
                   message: 'Output validation failed',
                   issues: result.issues,
                   invalidData: output,
+                  schema,
                 }),
               })
             }

@@ -187,6 +187,7 @@ async function validateInput(
           message: 'Input validation failed',
           issues: result.issues,
           invalidData: input,
+          schema,
         }),
       })
     }
@@ -217,6 +218,7 @@ async function validateOutput(
           message: 'Output validation failed',
           issues: result.issues,
           invalidData: output,
+          schema,
         }),
       })
     }
