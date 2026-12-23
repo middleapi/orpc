@@ -432,6 +432,11 @@ describe('openAPILinkCodec', () => {
               serialize: (data: string) => `_${data}`,
               isTerminal: true,
             },
+            keys: {
+              condition: (data: any) => typeof data?.next === 'function',
+              serialize: (data: Iterable<string>) => [...data].join('+'),
+              isTerminal: true,
+            },
           },
         })
 
@@ -467,6 +472,19 @@ describe('openAPILinkCodec', () => {
         expect(await encodeAll(new Set(['a', 'b']))).toBe(
           '/api/search?array=_a&array=_b&comma=_a,_b&space=_a%20_b&pipe=_a%7C_b',
         )
+
+        // an iterator can be read only once, so serializing it again would lose the value
+        const oneShot = await codec.encodeInput(
+          {
+            comma: new Map([
+              ['a', 1],
+              ['b', 2],
+            ]).keys(),
+          },
+          ['search'],
+          { context: {} },
+        )
+        expect(oneShot.url).toBe('/api/search?comma=a%2Bb')
       })
 
       it('treats a scalar as primitive input for array/object query styles', async () => {

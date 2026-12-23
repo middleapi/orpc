@@ -328,15 +328,13 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
   }
 
   /**
-   * Serializes the items of an array, or of a value that serializes to one, such as a `Set`.
+   * Serializes a value for the array query styles. An array is serialized item by item,
+   * and other values, such as a `Set`, can serialize to an array too.
    */
-  private serializeURLItems(value: unknown): unknown[] | undefined {
-    if (Array.isArray(value)) {
-      return value.map((v) => this.serializeURLValue(v))
-    }
-
-    const serialized = isNonPrimitive(value) ? this.serializeURLValue(value) : undefined
-    return Array.isArray(serialized) ? serialized : undefined
+  private serializeURLArrayValue(value: unknown): unknown {
+    return Array.isArray(value)
+      ? value.map((v) => this.serializeURLValue(v))
+      : this.serializeURLValue(value)
   }
 
   private serializeQueryString(
@@ -358,7 +356,8 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
       }
 
       const value = remaining[key]
-      const items = style.endsWith('array') ? this.serializeURLItems(value) : undefined
+      const isArrayStyle = style.endsWith('array')
+      const items = isArrayStyle ? this.serializeURLArrayValue(value) : undefined
       delete remaining[key]
 
       if (style === 'primitive') {
@@ -367,7 +366,7 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
           // oxlint-disable-next-line typescript/no-base-to-string
           query += `&${encodeURLSearchParamComponent(key)}=${encodeURLSearchParamComponent(String(serialized))}`
         }
-      } else if (style === 'array' && items) {
+      } else if (style === 'array' && Array.isArray(items)) {
         const encodedKey = encodeURLSearchParamComponent(key)
 
         items.forEach((s) => {
@@ -382,7 +381,7 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
         if (serialized !== undefined) {
           query += `&${encodeURLSearchParamComponent(key)}=${encodeURLSearchParamComponent(stringifyJSON(serialized))}`
         }
-      } else if (style === 'comma-delimited-array' && items) {
+      } else if (style === 'comma-delimited-array' && Array.isArray(items)) {
         const encodedValue = encodeDelimitedArray(items, ',')
 
         if (encodedValue !== undefined) {
@@ -397,7 +396,7 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
         if (encodedValue !== undefined) {
           query += `&${encodeURLSearchParamComponent(key)}=${encodedValue}`
         }
-      } else if (style === 'pipe-delimited-array' && items) {
+      } else if (style === 'pipe-delimited-array' && Array.isArray(items)) {
         const encodedValue = encodeDelimitedArray(items, '%7C' /* '/' */)
 
         if (encodedValue !== undefined) {
@@ -412,7 +411,7 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
         if (encodedValue !== undefined) {
           query += `&${encodeURLSearchParamComponent(key)}=${encodedValue}`
         }
-      } else if (style === 'space-delimited-array' && items) {
+      } else if (style === 'space-delimited-array' && Array.isArray(items)) {
         const encodedValue = encodeDelimitedArray(items, '%20' /* ' ' */)
 
         if (encodedValue !== undefined) {
@@ -428,7 +427,7 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
           query += `&${encodeURLSearchParamComponent(key)}=${encodedValue}`
         }
       } else {
-        const serialized = this.serializeURLValue(value)
+        const serialized = isArrayStyle ? items : this.serializeURLValue(value)
         if (serialized !== undefined && serialized !== null) {
           // oxlint-disable-next-line typescript/no-base-to-string
           query += `&${encodeURLSearchParamComponent(key)}=${encodeURLSearchParamComponent(String(serialized))}`
