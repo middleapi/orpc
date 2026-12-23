@@ -2,6 +2,18 @@
 
 export default [
   {
+    "name": "Databricks Neon",
+    "login": "Neon-Open-Source-Treasury",
+    "avatar": "https://avatars.githubusercontent.com/u/240764688?v=4",
+    "link": "https://neon.com/programs/open-source?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
+    "rel": "sponsored",
+    "tierTitle": "Special Sponsor",
+    "tierLevel": 5,
+    "amount": 1000,
+    "createdAt": "2026-12-22T19:05:24Z",
+    "type": "Organization"
+  },
+  {
     "name": "ScreenshotOne.com",
     "login": "screenshotone",
     "avatar": "https://avatars.githubusercontent.com/u/97035603?v=4",
@@ -131,18 +143,6 @@ export default [
     "tierLevel": 2,
     "amount": 10,
     "createdAt": "2025-05-05T11:22:30Z",
-    "type": "User"
-  },
-  {
-    "name": "Ryota Murakami",
-    "login": "ryota-murakami",
-    "avatar": "https://avatars.githubusercontent.com/u/5501268?u=599389e03340734325726ca3f8f423c021d47d7f&v=4",
-    "link": "https://laststance.io/?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
-    "rel": "sponsored",
-    "tierTitle": "Sponsor",
-    "tierLevel": 2,
-    "amount": 10,
-    "createdAt": "2025-05-13T10:18:05Z",
     "type": "User"
   },
   {
@@ -626,6 +626,18 @@ export default [
     "type": "User"
   },
   {
+    "name": "Ryota Murakami",
+    "login": "ryota-murakami",
+    "avatar": "https://avatars.githubusercontent.com/u/5501268?u=599389e03340734325726ca3f8f423c021d47d7f&v=4",
+    "link": "https://laststance.io/?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
+    "rel": "sponsored",
+    "tierTitle": "Past Sponsor",
+    "tierLevel": 0,
+    "amount": -1,
+    "createdAt": "2025-05-13T10:18:05Z",
+    "type": "User"
+  },
+  {
     "name": "ryuz",
     "login": "ryuzdev",
     "avatar": "https://avatars.githubusercontent.com/u/196539378?u=d38374588d219b6748b16406982f6559411466d4&v=4",
@@ -748,7 +760,7 @@ export default [
   {
     "name": "Nelson Lai",
     "login": "nelsonlaidev",
-    "avatar": "https://avatars.githubusercontent.com/u/75498339?u=79b6ce692d3ffb0ef19fa318e9117e1476571d96&v=4",
+    "avatar": "https://avatars.githubusercontent.com/u/75498339?u=34518b61265e856458df924780dff1e8e00fc134&v=4",
     "link": "https://nelsonlai.dev/?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
     "rel": "sponsored",
     "tierTitle": "Past Sponsor",
