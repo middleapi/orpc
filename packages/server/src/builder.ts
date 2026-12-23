@@ -100,12 +100,13 @@ export class Builder<TInitialContext extends Context, TErrorMap extends ErrorMap
   }
 
   /**
-   * Overrides the procedure configuration, such as disabling runtime
-   * input/output validation.
+   * Overrides the procedure configuration, such as disabling or customizing
+   * runtime input/output validation. Call it after `.$context`, so custom
+   * validators are typed with the right context.
    *
    * @see {@link https://orpc.dev/docs/recipes/validation-customization | Validation Customization}
    */
-  '$config'(config: ProcedureConfig): Builder<TInitialContext, TErrorMap> {
+  '$config'(config: ProcedureConfig<TInitialContext>): Builder<TInitialContext, TErrorMap> {
     return new Builder({
       ...this['~orpc'],
       ...config,

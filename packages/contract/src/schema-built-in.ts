@@ -57,6 +57,7 @@ export function asyncIteratorObject<TYieldIn, TYieldOut, TReturnIn = unknown, TR
                   issues: validated.issues,
                   message: 'AsyncIteratorObject validation failed',
                   invalidData: result.value,
+                  schema,
                 }),
               })
             }

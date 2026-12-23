@@ -37,6 +37,32 @@ const link = new RPCLink({
 })
 ```
 
+## Custom Validation
+
+Use `validateInput` to control how schemas validate, for example to localize issue messages. It receives the same call options as an interceptor, including `context` and `path`, plus the contract `procedure`.
+
+```ts
+const link = new RPCLink<{ language?: 'en' | 'vi' }>({
+  plugins: [
+    new RequestValidationLinkPlugin(contract, {
+      validateInput: async (schema, input, { context }) => {
+        if (!(schema instanceof z.ZodType)) {
+          return schema['~standard'].validate(input)
+        }
+
+        const result = await schema.safeParseAsync(input, {
+          error: locales[context.language ?? 'en'].localeError,
+        })
+
+        return result.success ? { value: result.data } : { issues: result.error.issues }
+      },
+    }),
+  ],
+})
+```
+
+See [Validation Customization](/docs/recipes/validation-customization#custom-validation) for the server-side equivalent.
+
 ## Custom Validation Errors
 
 If you have already [customized validation errors on the server](/docs/recipes/validation-customization#custom-validation-errors), you can use interceptors to catch and map the validation errors thrown by this plugin so they match your server-side errors.

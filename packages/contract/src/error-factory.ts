@@ -87,6 +87,7 @@ export function error<TCode extends ORPCErrorCode, TData = unknown>(
             message: `Error factory "${code}" data validation failed`,
             issues: result.issues,
             invalidData: options.data,
+            schema: dataSchema,
           })
         }
 

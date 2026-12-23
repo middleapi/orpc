@@ -243,6 +243,8 @@ function toPlainRouterContract<T extends RouterContract>(contract: T): T {
         'disableInputValidation',
         'disableOutputValidation',
         'disableErrorValidation',
+        'validateInput',
+        'validateOutput',
       ]),
     ) as T
   }

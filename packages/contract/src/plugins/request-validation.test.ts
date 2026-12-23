@@ -202,6 +202,7 @@ describe('requestValidationLinkPlugin', () => {
           message: 'Input validation failed',
           issues: expect.any(Array),
           invalidData: 1,
+          schema: chainedProcedure['~orpc'].inputSchemas![1],
         }),
       }),
     )
@@ -232,5 +233,37 @@ describe('requestValidationLinkPlugin', () => {
         return true
       },
     )
+  })
+
+  it('validates with the custom validateInput', async () => {
+    const issues = [{ message: 'CUSTOM' }]
+    const validateInput = vi
+      .fn()
+      .mockResolvedValueOnce({ value: 5 })
+      .mockResolvedValueOnce({ issues })
+    const link = new StandardLink<{ locale?: string }>(codec, transport, {
+      plugins: [new RequestValidationLinkPlugin(contract, { validateInput })],
+    })
+
+    await expect(
+      link.call(['chainedProcedure'], 1, { context: { locale: 'vi' } }),
+    ).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      data: { issues },
+      cause: { invalidData: 5, schema: chainedProcedure['~orpc'].inputSchemas![1] },
+    })
+
+    const options = {
+      context: { locale: 'vi' },
+      path: ['chainedProcedure'],
+      input: 1,
+      procedure: chainedProcedure,
+    }
+    const [first, second] = chainedProcedure['~orpc'].inputSchemas!
+    expect(validateInput.mock.calls).toEqual([
+      [first, 1, options],
+      [second, 5, options],
+    ])
+    expect(transport.send).not.toHaveBeenCalled()
   })
 })

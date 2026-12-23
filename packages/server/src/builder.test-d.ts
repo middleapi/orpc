@@ -49,6 +49,16 @@ describe('Builder', () => {
 
     // @ts-expect-error - invalid setting
     builder.$config('invalid')
+
+    builder.$config({
+      validateInput: (schema, input, { context }) => {
+        expectTypeOf(input).toEqualTypeOf<unknown>()
+        expectTypeOf(context).toEqualTypeOf<{ auth: boolean }>()
+        return schema['~standard'].validate(input)
+      },
+      // @ts-expect-error - invalid result
+      validateOutput: () => 'invalid',
+    })
   })
 
   it('.errors', () => {

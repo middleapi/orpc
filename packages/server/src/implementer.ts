@@ -10,7 +10,7 @@ import type { ProcedureConfig } from './procedure'
 
 export type Implementer<TContract extends RouterContract, TInitialContext extends Context> = {
   $context<T extends Context = DefaultInitialContext>(): Implementer<TContract, T & object>
-  $config(config: ProcedureConfig): Implementer<TContract, TInitialContext>
+  $config(config: ProcedureConfig<TInitialContext>): Implementer<TContract, TInitialContext>
 } & RouterImplementer<TContract, TInitialContext>
 
 /**
@@ -24,7 +24,7 @@ export function implement<
   TInitialContext extends Context = DefaultInitialContext,
 >(
   contract: TContract,
-  config: ProcedureConfig = {},
+  config: NoInfer<ProcedureConfig<TInitialContext>> = {},
 ): Implementer<TContract, TInitialContext & object> {
   // Using `& object` avoids "has no properties in common with type" errors
   // when combining procedures or routers with compatible but non-overlapping contexts.
@@ -37,7 +37,8 @@ export function implement<
       if (p === '$context') {
         method = () => implementer
       } else if (p === '$config') {
-        method = (incoming: ProcedureConfig) => implement(contract, { ...config, ...incoming })
+        method = (incoming: ProcedureConfig) =>
+          implement<TContract, any>(contract, { ...config, ...incoming })
       }
 
       const value = Reflect.get(routerImplementer, p)

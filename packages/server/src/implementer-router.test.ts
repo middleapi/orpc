@@ -263,7 +263,12 @@ describe('createRouterImplementer', () => {
       const contractFirst = { ping: oc.errors({ BAD_GATEWAY: {} }) }
       const real = {
         ping: os
-          .$config({ disableInputValidation: true, disableErrorValidation: true })
+          .$config({
+            disableInputValidation: true,
+            disableErrorValidation: true,
+            validateInput: vi.fn(),
+            validateOutput: vi.fn(),
+          })
           .input(z.string())
           .handler(() => 'REAL'),
         nested: { pong: os.handler(() => 'REAL') },
@@ -285,6 +290,8 @@ describe('createRouterImplementer', () => {
           orderedMiddlewares,
           disableInputValidation,
           disableErrorValidation,
+          validateInput,
+          validateOutput,
           ...contractDef
         } = original['~orpc']
         expect(procedure['~orpc']).toEqual(contractDef)

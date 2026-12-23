@@ -15,7 +15,9 @@ import { listenAbort, value } from '@orpc/shared'
 import type { HttpCustomPredicate, PathParams } from 'msw'
 import { HttpHandler, passthrough } from 'msw'
 
-export type HTTPProcedureUtilsOptions<TContext extends Context> = ProcedureConfig & {
+export type HTTPProcedureUtilsOptions<TContext extends Context> = ProcedureConfig<
+  NoInfer<TContext>
+> & {
   /**
    * The origin requests are matched against. Supports MSW wildcards.
    * Set `''` to match only same-origin requests in the browser.
@@ -120,9 +122,11 @@ export class HTTPProcedureUtils<
       ORPCErrorConstructorMap<TErrorMap>
     >,
   ): HttpHandler {
-    const procedure = implement(this.contract, {
+    const procedure = implement<AnyProcedureContract, any>(this.contract, {
       disableInputValidation: this.options.disableInputValidation,
       disableOutputValidation: this.options.disableOutputValidation,
+      validateInput: this.options.validateInput,
+      validateOutput: this.options.validateOutput,
     }).handler(handler as ProcedureHandler<any, any, any, any>)
 
     return this.toMSWHandler(procedure, ({ matched, response }) => (matched ? response : undefined))
