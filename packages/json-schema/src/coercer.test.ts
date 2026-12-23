@@ -762,6 +762,10 @@ describe('jsonSchemaCoercer', () => {
       // only a file schema accepts a file, encoded or plain text does not
       const base64 = { type: 'string', contentMediaType: 'image/png', contentEncoding: 'base64' }
       expect(coerce(nullable(base64), { file, width: '100' })).toEqual({ file, width: '100' })
+      expect(coerce(nullable({ type: 'string' }), { file, width: '100' })).toEqual({
+        file,
+        width: '100',
+      })
 
       const textOrFile = {
         anyOf: [
