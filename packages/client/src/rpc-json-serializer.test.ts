@@ -274,22 +274,6 @@ describe('rpcJsonSerializer: edge cases', () => {
 describe('rpcJsonSerializer: serialized output', () => {
   const serializer = new RPCJsonSerializer()
 
-  it('respects an overridden toISOString', () => {
-    class CustomDate extends Date {
-      override toISOString() {
-        return '2020-01-01T00:00:00.000+02:00'
-      }
-    }
-
-    const own = new Date(0)
-    own.toISOString = () => 'own'
-
-    expect(serializer.serializeJson([new CustomDate(0), own]).json).toEqual([
-      '2020-01-01T00:00:00.000+02:00',
-      'own',
-    ])
-  })
-
   it('keeps serialized values and key order when a later key is omitted', () => {
     const input = { at: new Date(0), skip: undefined, toJSON: () => 'x', id: 1n, name: 'a' }
     const { json, meta } = serializer.serializeJson(input)

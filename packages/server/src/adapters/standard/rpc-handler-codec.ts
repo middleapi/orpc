@@ -81,7 +81,7 @@ export class RPCHandlerCodec<T extends Context> implements StandardHandlerCodec<
       path: matched.path,
       decodeInput: async () => {
         if (request.method === 'GET') {
-          const dataString = getLastDataParam(query)
+          const dataString = new URLSearchParams(query).getAll('data').at(-1)
           return this.serializer.deserialize(parseEmptyableJSON(dataString))
         }
 
@@ -118,21 +118,4 @@ export class RPCHandlerCodec<T extends Context> implements StandardHandlerCodec<
       body: this.serializer.serialize(error.toJSON()),
     }
   }
-}
-
-/**
- * Same result as `new URLSearchParams(query).getAll('data').at(-1)`,
- * without the full parse for the `?data=...` query the RPC link sends.
- */
-function getLastDataParam(query: string | undefined): string | undefined {
-  if (query?.startsWith('?data=') && !query.includes('&')) {
-    try {
-      // oxlint-disable-next-line no-restricted-globals -- a throw falls through to URLSearchParams
-      return decodeURIComponent(query.slice('?data='.length).replaceAll('+', ' '))
-    } catch {
-      // malformed percent-encoding, which URLSearchParams tolerates
-    }
-  }
-
-  return new URLSearchParams(query).getAll('data').at(-1)
 }

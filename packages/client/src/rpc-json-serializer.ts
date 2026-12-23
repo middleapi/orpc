@@ -1,7 +1,6 @@
 import type { Segment } from '@orpc/shared'
 import {
   copyOnWrite,
-  dateToISOString,
   DEFAULT_MAX_BIGINT_DIGITS,
   isPlainObject,
   isPlainObjectOrArray,
@@ -137,7 +136,7 @@ const DEFAULT_RPC_JSON_SERIALIZER_HANDLERS: Record<string, RPCJsonSerializerHand
         return null
       }
 
-      return dateToISOString(data)
+      return data.toISOString()
     },
     deserialize(serialized: string | null): Date {
       assertSerializedType(
@@ -393,7 +392,7 @@ export class RPCJsonSerializer {
           }
           if (data instanceof Date) {
             meta.push(['date', ...segments])
-            return Number.isNaN(data.getTime()) ? null : dateToISOString(data)
+            return Number.isNaN(data.getTime()) ? null : data.toISOString()
           }
           if (data instanceof URL) {
             meta.push(['url', ...segments])
