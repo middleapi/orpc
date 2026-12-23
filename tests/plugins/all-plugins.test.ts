@@ -30,6 +30,7 @@ import type { RouterClient } from '@orpc/server'
 import { implement } from '@orpc/server'
 import { RPCHandler } from '@orpc/server/fetch'
 import type {
+  LanguageDetectorHandlerPluginContext,
   RequestHeadersHandlerPluginContext,
   ResponseHeadersHandlerPluginContext,
 } from '@orpc/server/plugins'
@@ -38,6 +39,7 @@ import {
   CORSHandlerPlugin,
   GetMethodCsrfProtectionHandlerPlugin,
   HeadMethodHandlerPlugin,
+  LanguageDetectorHandlerPlugin,
   MethodOverrideHandlerPlugin,
   RequestCompressionHandlerPlugin,
   RequestHeadersHandlerPlugin,
@@ -60,7 +62,10 @@ import { z } from 'zod'
  */
 
 interface TestContext
-  extends RequestHeadersHandlerPluginContext, ResponseHeadersHandlerPluginContext {}
+  extends
+    LanguageDetectorHandlerPluginContext,
+    RequestHeadersHandlerPluginContext,
+    ResponseHeadersHandlerPluginContext {}
 
 interface TestClientContext extends RetryLinkPluginContext {}
 
@@ -95,6 +100,10 @@ function createHandlerPlugins() {
     new GetMethodCsrfProtectionHandlerPlugin<TestContext>(),
     new HeadMethodHandlerPlugin<TestContext>(),
     new HibernationHandlerPlugin<TestContext>(),
+    new LanguageDetectorHandlerPlugin<TestContext>({
+      supportedLanguages: ['en', 'fr'],
+      fallbackLanguage: 'en',
+    }),
     new MethodOverrideHandlerPlugin(),
     new OpenAPIReferenceHandlerPlugin<TestContext, 'scalar'>({
       spec,

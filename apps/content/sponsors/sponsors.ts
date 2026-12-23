@@ -209,7 +209,7 @@ export default [
     "name": "Ryan Soderberg",
     "login": "Ryanjso",
     "avatar": "https://avatars.githubusercontent.com/u/39172778?u=5ed913c31d57e7221b75784abcad48c7ebddde27&v=4",
-    "link": "https://github.com/Ryanjso?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
+    "link": "https://ryan.so/?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
     "rel": "sponsored",
     "tierTitle": "Sponsor",
     "tierLevel": 2,
@@ -748,7 +748,7 @@ export default [
   {
     "name": "Nelson Lai",
     "login": "nelsonlaidev",
-    "avatar": "https://avatars.githubusercontent.com/u/75498339?u=2fc0e0b95dd184c5ffb744df977cb15a18b60672&v=4",
+    "avatar": "https://avatars.githubusercontent.com/u/75498339?u=79b6ce692d3ffb0ef19fa318e9117e1476571d96&v=4",
     "link": "https://nelsonlai.dev/?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
     "rel": "sponsored",
     "tierTitle": "Past Sponsor",
