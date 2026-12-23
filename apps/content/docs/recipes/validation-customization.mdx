@@ -56,22 +56,25 @@ If runtime validation is disabled, the transformation is skipped. As a result, t
 
 ## Custom Validation
 
-Use `validateInput` and `validateOutput` to control how schemas validate, for example to localize issue messages with the request's locale. They run for each `.input` and `.output` schema and return a [Standard Schema](https://standardschema.dev) result.
+Use `validateInput` and `validateOutput` to control how schemas validate, for example to localize issue messages with the language from the [Language Detector Plugin](/docs/plugins/language-detector). They run for each `.input` and `.output` schema and return a [Standard Schema](https://standardschema.dev) result.
 
 ```ts twoslash
 import { os } from '@orpc/server'
+import type { LanguageDetectorHandlerPluginContext } from '@orpc/server/plugins'
 import * as z from 'zod'
+
+interface ServerContext extends LanguageDetectorHandlerPluginContext<'en' | 'vi'> {}
 
 const locales = { en: z.locales.en(), vi: z.locales.vi() }
 
-const base = os.$context<{ locale: 'en' | 'vi' }>().$config({
+const base = os.$context<ServerContext>().$config({
   validateInput: async (schema, input, { context }) => {
     if (!(schema instanceof z.ZodType)) {
       return schema['~standard'].validate(input)
     }
 
     const result = await schema.safeParseAsync(input, {
-      error: locales[context.locale].localeError,
+      error: locales[context.language ?? 'en'].localeError,
     })
 
     return result.success ? { value: result.data } : { issues: result.error.issues }

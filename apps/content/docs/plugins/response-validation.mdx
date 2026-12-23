@@ -44,7 +44,7 @@ This plugin reconciles ORPC errors from other interceptors and plugins, allowing
 Use `validateOutput` to control how schemas validate, for example to localize issue messages. It receives the same call options as an interceptor, including `context` and `path`, plus the contract `procedure`.
 
 ```ts
-const link = new RPCLink<{ locale?: 'en' | 'vi' }>({
+const link = new RPCLink<{ language?: 'en' | 'vi' }>({
   plugins: [
     new ResponseValidationLinkPlugin(contract, {
       validateOutput: async (schema, output, { context }) => {
@@ -53,7 +53,7 @@ const link = new RPCLink<{ locale?: 'en' | 'vi' }>({
         }
 
         const result = await schema.safeParseAsync(output, {
-          error: locales[context.locale ?? 'en'].localeError,
+          error: locales[context.language ?? 'en'].localeError,
         })
 
         return result.success ? { value: result.data } : { issues: result.error.issues }
