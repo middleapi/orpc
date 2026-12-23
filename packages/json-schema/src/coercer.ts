@@ -1,6 +1,5 @@
 import {
   DEFAULT_MAX_BIGINT_DIGITS,
-  getOwn,
   INTEGER_REGEX,
   isNonPrimitive,
   isPlainObject,
@@ -119,9 +118,40 @@ export interface JsonSchemaCoercerOptions {
   maxStepsPerValue?: number | undefined
 }
 
+/**
+ * The keywords coercion reads from a schema, looked up once. Every plan has the same shape,
+ * so reading it stays fast however different the schemas are.
+ */
+class SchemaPlan {
+  /** Filled when a value first reaches the schema, so a malformed subschema only matters if it is used. */
+  filled = false
+  /** The `anyOf` a `type` array stands for, one branch per type. */
+  typeUnion: SchemaPlan | undefined = undefined
+  ref: string | undefined = undefined
+  /** The root schema `refPlan` was resolved against. */
+  refRoot: JsonSchema | undefined = undefined
+  refPlan: SchemaPlan | undefined = undefined
+  enumValues: readonly unknown[] | undefined = undefined
+  type: string | undefined = undefined
+  nativeType: NativeType | undefined = undefined
+  prefixItems: readonly (SchemaPlan | undefined)[] | undefined = undefined
+  items: SchemaPlan | undefined = undefined
+  minItems: number | undefined = undefined
+  properties: Map<string, SchemaPlan> | undefined = undefined
+  patternProperties: (readonly [RegExp, SchemaPlan | undefined])[] | undefined = undefined
+  additionalProperties: SchemaPlan | undefined = undefined
+  required: readonly string[] | undefined = undefined
+  allOf: readonly SchemaPlan[] | undefined = undefined
+  /** The branches of `anyOf`, then of `oneOf`. */
+  unions: readonly (readonly SchemaPlan[])[] | undefined = undefined
+  not: SchemaPlan | undefined = undefined
+
+  constructor(readonly schema: JsonSchema) {}
+}
+
 interface CoercionContext {
   rootSchema: JsonSchema
-  memo: Map<JsonSchema, Map<unknown, CoercionResult>> | undefined
+  memo: Map<SchemaPlan, Map<unknown, CoercionResult>> | undefined
   /** Memoizing `$ref` results only pays off once a keyword applies several schemas to the same value. */
   memoize: boolean
   steps: number
@@ -146,6 +176,8 @@ export class JsonSchemaCoercer {
   private readonly nativeCoerceOptions: NativeCoerceOptions
   private readonly maxStepsPerValue: number
 
+  private readonly plans = new WeakMap<object, SchemaPlan>()
+
   /** Reused between calls, since building a context is slow until V8 warms up. */
   private idleContext: CoercionContext | undefined = createContext()
 
@@ -156,6 +188,10 @@ export class JsonSchemaCoercer {
     this.maxStepsPerValue = options.maxStepsPerValue ?? 1_000
   }
 
+  /**
+   * Each schema object is read once and remembered, so reuse schema objects between calls
+   * and do not mutate them after their first use.
+   */
   coerce([schema, optional]: [schema: JsonSchema, optional: boolean], value: unknown): unknown {
     if (optional && value === undefined) {
       return value
@@ -171,7 +207,7 @@ export class JsonSchemaCoercer {
     context.input = value
 
     try {
-      const [, coerced] = this.coerceInternal(context, schema, value)
+      const [, coerced] = this.coerceInternal(context, this.getPlan(schema), value)
       return coerced
     } catch (error) {
       // partially coerced output would be harder to predict than the original input
@@ -190,39 +226,38 @@ export class JsonSchemaCoercer {
 
   private coerceInternal(
     context: CoercionContext,
-    schema: JsonSchema,
+    plan: SchemaPlan,
     value: unknown,
     /**
      * Schemas already applied to this exact value, used to stop `$ref` cycles.
      * Only shared between keywords that re-apply a schema to the same value, never with nested values.
      */
-    appliedRefs?: Set<JsonSchema>,
+    appliedRefs?: Set<SchemaPlan>,
   ): CoercionResult {
     if (++context.steps > context.maxSteps) {
       this.extendBudget(context)
     }
 
-    if (typeof schema === 'boolean') {
-      return [schema ? SATISFIED : UNSATISFIED, value]
+    if (typeof plan.schema === 'boolean') {
+      return [plan.schema ? SATISFIED : UNSATISFIED, value]
     }
 
-    if (Array.isArray(schema.type)) {
-      return this.coerceInternal(
-        context,
-        { anyOf: schema.type.map((type) => ({ ...schema, type })) },
-        value,
-        appliedRefs,
-      )
+    if (!plan.filled) {
+      this.fillPlan(plan, plan.schema)
+    }
+
+    if (plan.typeUnion !== undefined) {
+      return this.coerceInternal(context, plan.typeUnion, value, appliedRefs)
     }
 
     let coerced = value
     let satisfied: Satisfaction = SATISFIED
 
-    if (typeof schema.$ref === 'string') {
-      const resolved = resolveJsonSchemaLocalPointer(context.rootSchema, schema.$ref)
+    if (plan.ref !== undefined) {
+      const resolved = this.resolveRef(context, plan)
 
       if (resolved !== undefined && !appliedRefs?.has(resolved)) {
-        if (schema.type === 'object' || schema.type === 'array') {
+        if (plan.type === 'object' || plan.type === 'array') {
           context.memoize = true
         }
 
@@ -233,7 +268,7 @@ export class JsonSchemaCoercer {
       }
     }
 
-    const enumValues = schema.const !== undefined ? [schema.const] : schema.enum
+    const enumValues = plan.enumValues
     if (enumValues !== undefined && !enumValues.includes(coerced)) {
       if (typeof coerced === 'string') {
         const numberValue = stringToNumber(coerced)
@@ -254,18 +289,14 @@ export class JsonSchemaCoercer {
       }
     }
 
-    const declaredNativeType = NATIVE_TYPES.get(schema['x-native-type'])
-    const nativeType =
-      schema.type === undefined || declaredNativeType?.types.includes(schema.type)
-        ? declaredNativeType
-        : undefined
+    const nativeType = plan.nativeType
 
     if (nativeType && !nativeType.afterTypeCheck) {
       coerced = nativeType.coerce(coerced, this.nativeCoerceOptions)
     }
 
-    if (schema.type && !nativeType?.is(coerced)) {
-      switch (schema.type) {
+    if (plan.type && !nativeType?.is(coerced)) {
+      switch (plan.type) {
         case 'null': {
           if (coerced !== null) {
             satisfied = UNSATISFIED
@@ -315,21 +346,11 @@ export class JsonSchemaCoercer {
         }
         case 'array': {
           if (Array.isArray(coerced)) {
-            const prefixItemSchemas: readonly JsonSchema[] =
-              'prefixItems' in schema
-                ? toArray(schema.prefixItems)
-                : Array.isArray(schema.items)
-                  ? schema.items
-                  : []
-
-            const itemSchema: JsonSchema | undefined = Array.isArray(schema.items)
-              ? (schema.additionalItems as JsonSchema | undefined)
-              : (schema.items as JsonSchema | undefined)
-
+            const { prefixItems, items, minItems } = plan
             let shouldUseCoercedItems = false
 
             const coercedItems = coerced.map((item, i) => {
-              const subSchema = prefixItemSchemas[i] ?? itemSchema
+              const subSchema = prefixItems?.[i] ?? items
               if (subSchema === undefined) {
                 satisfied = minSatisfaction(satisfied, LOOSELY_SATISFIED)
                 return item
@@ -346,7 +367,7 @@ export class JsonSchemaCoercer {
               return subCoerced
             })
 
-            if (typeof schema.minItems === 'number' && coercedItems.length < schema.minItems) {
+            if (minItems !== undefined && coercedItems.length < minItems) {
               satisfied = UNSATISFIED
             }
 
@@ -365,49 +386,42 @@ export class JsonSchemaCoercer {
           }
 
           if (isPlainObject(coerced)) {
-            let shouldUseCoercedItems = false
-            // copy here so special keys like `__proto__` are kept as own properties
-            const coercedItems = { ...coerced }
+            const original = coerced
+            // copied on the first change, most objects need none
+            let coercedItems: Record<PropertyKey, unknown> | undefined
 
-            const patternProperties = Object.entries(schema.patternProperties ?? {}).flatMap(
-              ([key, value]) => {
-                // an invalid pattern is a schema mistake, it should not break coercion of the other keys
-                const pattern = tryOrUndefined(() => new RegExp(key))
-                return pattern ? [[pattern, value] as const] : []
-              },
-            )
+            const { properties, patternProperties, additionalProperties, required } = plan
 
-            const propertySchemas: Record<string, JsonSchema> = schema.properties ?? {}
-
-            for (const key of Object.keys(coerced)) {
-              const value = coerced[key]
+            for (const key of Object.keys(original)) {
+              const value = original[key]
 
               const subSchema =
-                getOwn(propertySchemas, key) ??
-                patternProperties.find(([pattern]) => pattern.test(key))?.[1] ??
-                schema.additionalProperties
+                properties?.get(key) ??
+                patternProperties?.find(([pattern]) => pattern.test(key))?.[1] ??
+                additionalProperties
 
-              if (value !== undefined || schema.required?.includes(key)) {
+              if (value !== undefined || required?.includes(key)) {
                 if (subSchema === undefined) {
                   satisfied = minSatisfaction(satisfied, LOOSELY_SATISFIED)
                 } else {
                   const [subSatisfied, subCoerced] = this.coerceInternal(context, subSchema, value)
-                  coercedItems[key] = subCoerced
 
                   satisfied = minSatisfaction(satisfied, subSatisfied)
 
                   if (subCoerced !== value) {
-                    shouldUseCoercedItems = true
+                    // spread so special keys like `__proto__` are kept as own properties
+                    coercedItems ??= { ...original }
+                    coercedItems[key] = subCoerced
                   }
                 }
               }
             }
 
-            if (schema.required?.some((key) => !Object.hasOwn(coercedItems, key))) {
+            if (required?.some((key) => !Object.hasOwn(original, key))) {
               satisfied = UNSATISFIED
             }
 
-            if (shouldUseCoercedItems) {
+            if (coercedItems !== undefined) {
               coerced = coercedItems
             }
           } else {
@@ -429,10 +443,10 @@ export class JsonSchemaCoercer {
       }
     }
 
-    if (schema.allOf) {
+    if (plan.allOf) {
       context.memoize = true
 
-      for (const subSchema of schema.allOf) {
+      for (const subSchema of plan.allOf) {
         const [subSatisfied, subCoerced] = this.coerceInternal(
           context,
           subSchema,
@@ -445,8 +459,8 @@ export class JsonSchemaCoercer {
       }
     }
 
-    for (const key of ['anyOf', 'oneOf'] as const) {
-      if (schema[key]) {
+    if (plan.unions) {
+      for (const branches of plan.unions) {
         context.memoize = true
 
         /**
@@ -455,7 +469,7 @@ export class JsonSchemaCoercer {
          */
         let best: { satisfied: Satisfaction; value: unknown } | undefined
 
-        for (const subSchema of schema[key]) {
+        for (const subSchema of branches) {
           const [subSatisfied, subCoerced] = this.coerceInternal(
             context,
             subSchema,
@@ -487,10 +501,10 @@ export class JsonSchemaCoercer {
       }
     }
 
-    if (typeof schema.not !== 'undefined') {
+    if (plan.not !== undefined) {
       context.memoize = true
 
-      const [notSatisfied] = this.coerceInternal(context, schema.not, coerced, appliedRefs)
+      const [notSatisfied] = this.coerceInternal(context, plan.not, coerced, appliedRefs)
 
       if (notSatisfied !== UNSATISFIED) {
         satisfied = UNSATISFIED
@@ -500,11 +514,106 @@ export class JsonSchemaCoercer {
     return [satisfied, coerced]
   }
 
+  private resolveRef(context: CoercionContext, plan: SchemaPlan): SchemaPlan | undefined {
+    // the same schema object can sit in several root schemas
+    if (plan.refRoot !== context.rootSchema) {
+      const resolved = resolveJsonSchemaLocalPointer(context.rootSchema, plan.ref!)
+      plan.refRoot = context.rootSchema
+      plan.refPlan = resolved === undefined ? undefined : this.getPlan(resolved)
+    }
+
+    return plan.refPlan
+  }
+
+  private getPlan(schema: JsonSchema): SchemaPlan {
+    let plan = this.plans.get(schema as object)
+
+    if (plan === undefined) {
+      plan = new SchemaPlan(schema)
+
+      if (isNonPrimitive(schema)) {
+        this.plans.set(schema, plan)
+      }
+    }
+
+    return plan
+  }
+
+  private fillPlan(plan: SchemaPlan, schema: Exclude<JsonSchema, boolean>): void {
+    const getPlan = (subSchema: JsonSchema) => this.getPlan(subSchema)
+    // where another keyword takes over from a missing subschema, `null` counts as missing too
+    const getPlanOrNext = (subSchema: JsonSchema | null | undefined) =>
+      subSchema === null || subSchema === undefined ? undefined : this.getPlan(subSchema)
+
+    if (Array.isArray(schema.type)) {
+      plan.typeUnion = getPlan({ anyOf: schema.type.map((type) => ({ ...schema, type })) })
+      plan.filled = true
+      return
+    }
+
+    const nativeType = NATIVE_TYPES.get(schema['x-native-type'])
+
+    plan.ref = typeof schema.$ref === 'string' ? schema.$ref : undefined
+    plan.enumValues = schema.const !== undefined ? [schema.const] : schema.enum
+    plan.type = schema.type
+    plan.nativeType =
+      schema.type === undefined || nativeType?.types.includes(schema.type) ? nativeType : undefined
+
+    if (schema.type === 'array') {
+      const itemSchema = (Array.isArray(schema.items) ? schema.additionalItems : schema.items) as
+        | JsonSchema
+        | undefined
+      const prefixItemSchemas: readonly JsonSchema[] =
+        'prefixItems' in schema
+          ? toArray(schema.prefixItems)
+          : Array.isArray(schema.items)
+            ? schema.items
+            : []
+
+      plan.prefixItems = prefixItemSchemas.map(getPlanOrNext)
+      plan.items = itemSchema === undefined ? undefined : getPlan(itemSchema)
+      plan.minItems = typeof schema.minItems === 'number' ? schema.minItems : undefined
+    } else if (schema.type === 'object') {
+      plan.properties = new Map()
+
+      for (const [key, property] of Object.entries(schema.properties ?? {})) {
+        const propertyPlan = getPlanOrNext(property)
+
+        if (propertyPlan) {
+          plan.properties.set(key, propertyPlan)
+        }
+      }
+
+      plan.patternProperties =
+        schema.patternProperties &&
+        Object.entries(schema.patternProperties).flatMap(([key, subSchema]) => {
+          // an invalid pattern is a schema mistake, it should not break coercion of the other keys
+          const pattern = tryOrUndefined(() => new RegExp(key))
+          return pattern ? [[pattern, getPlanOrNext(subSchema)] as const] : []
+        })
+      plan.additionalProperties =
+        schema.additionalProperties === undefined ? undefined : getPlan(schema.additionalProperties)
+      plan.required = schema.required
+    }
+
+    plan.allOf = schema.allOf?.map(getPlan)
+
+    if (schema.anyOf || schema.oneOf) {
+      plan.unions = [schema.anyOf, schema.oneOf].flatMap((branches) =>
+        branches ? [branches.map(getPlan)] : [],
+      )
+    }
+
+    plan.not = schema.not === undefined ? undefined : getPlan(schema.not)
+    // last, so a schema that throws here throws on every use instead of being half read
+    plan.filled = true
+  }
+
   private coerceRef(
     context: CoercionContext,
-    resolved: JsonSchema,
+    resolved: SchemaPlan,
     value: unknown,
-    appliedRefs: Set<JsonSchema> | undefined,
+    appliedRefs: Set<SchemaPlan> | undefined,
   ): CoercionResult {
     let memo: Map<unknown, CoercionResult> | undefined
 
