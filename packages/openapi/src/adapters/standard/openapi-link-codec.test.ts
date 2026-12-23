@@ -423,6 +423,52 @@ describe('openAPILinkCodec', () => {
         expect(pipeDelimitedUrl.searchParams.get('filters')).toBe('x/|1/|y|2')
       })
 
+      it('encodes a set like an array for array query styles', async () => {
+        // the prefix shows that each item is serialized exactly once
+        const prefixing = new OpenAPISerializer({
+          handlers: {
+            prefix: {
+              condition: (data) => typeof data === 'string',
+              serialize: (data: string) => `_${data}`,
+              isTerminal: true,
+            },
+          },
+        })
+
+        const codec = new OpenAPILinkCodec(
+          {
+            search: oc.meta(
+              openapi({
+                method: 'GET',
+                queryStyles: {
+                  array: 'array',
+                  comma: 'comma-delimited-array',
+                  space: 'space-delimited-array',
+                  pipe: 'pipe-delimited-array',
+                },
+              }),
+            ),
+          },
+          { url: '/api', serializer: prefixing },
+        )
+
+        const encodeAll = async (value: unknown) => {
+          const input = { array: value, comma: value, space: value, pipe: value }
+          const request = await codec.encodeInput(input, ['search'], { context: {} })
+          return request.url
+        }
+
+        const date = new Date('2026-01-01T00:00:00.000Z')
+
+        for (const items of [['a', 'b'], ['a,b', null, undefined, date], []]) {
+          expect(await encodeAll(new Set(items))).toBe(await encodeAll(items))
+        }
+
+        expect(await encodeAll(new Set(['a', 'b']))).toBe(
+          '/api/search?array=_a&array=_b&comma=_a,_b&space=_a%20_b&pipe=_a%7C_b',
+        )
+      })
+
       it('treats a scalar as primitive input for array/object query styles', async () => {
         const codec = new OpenAPILinkCodec(
           {
