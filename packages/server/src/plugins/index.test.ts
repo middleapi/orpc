@@ -8,6 +8,7 @@ it('exports plugins', async () => {
     ResponseHeadersHandlerPlugin: expect.any(Function),
     GetMethodCsrfProtectionHandlerPlugin: expect.any(Function),
     HeadMethodHandlerPlugin: expect.any(Function),
+    LanguageDetectorHandlerPlugin: expect.any(Function),
     MethodOverrideHandlerPlugin: expect.any(Function),
     RethrowHandlerPlugin: expect.any(Function),
     RequestCompressionHandlerPlugin: expect.any(Function),

@@ -98,6 +98,7 @@ export type {
   ProcedureContractDefinition,
   RouterContract,
   Schema,
+  SchemaResult,
 } from '@orpc/contract'
 
 export {

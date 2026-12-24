@@ -59,6 +59,7 @@ describe('error factory', () => {
         message: 'Error factory "TEST" data validation failed',
         issues: expect.any(Array),
         invalidData: { value: 'invalid' },
+        schema: dataSchema,
       }),
     )
 

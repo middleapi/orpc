@@ -63,6 +63,27 @@ describe('handler', () => {
     expect(planet.discoveredAt).toBeInstanceOf(Date)
   })
 
+  it('forwards custom validators', async () => {
+    const validateInput = vi.fn((schema: any, input: unknown) =>
+      schema['~standard'].validate(input),
+    )
+    const validateOutput = vi.fn(() => ({ value: 'CUSTOM' }))
+    const utils = createHTTPUtils(contract, {
+      origin: 'http://localhost:3000',
+      prefix: '/rpc',
+      handler: (router) => new RPCHandler(router),
+      validateInput,
+      validateOutput,
+    })
+    server.use(
+      utils.planet.find.handler(() => ({ id: 1, name: 'Earth', discoveredAt: new Date() })),
+    )
+
+    await expect(client.planet.find({ id: 1 })).resolves.toBe('CUSTOM')
+    expect(validateInput).toHaveBeenCalledTimes(1)
+    expect(validateOutput).toHaveBeenCalledTimes(1)
+  })
+
   it('exposes msw request info through the context option', async () => {
     const fn = vi.fn(({ input }: { input: { id: number } }) => ({
       id: input.id,

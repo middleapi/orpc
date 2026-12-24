@@ -37,11 +37,12 @@ export interface ValidationErrorOptions extends ErrorOptions {
   message: string
   issues: readonly SchemaIssue[]
   invalidData: unknown
+  schema?: AnySchema | undefined
 }
 
 /**
  * Error thrown when input, output, or error data fails schema validation,
- * carrying the standard-schema `issues` and the invalid data.
+ * carrying the standard-schema `issues`, the invalid data, and the schema that rejected it.
  * Usually found as the `cause` of an `ORPCError`.
  *
  * @see {@link https://orpc.dev/docs/recipes/validation-customization | Validation Customization}
@@ -55,10 +56,17 @@ export class ValidationError extends Error {
   issues: readonly SchemaIssue[]
   invalidData: unknown
 
+  /**
+   * The schema that rejected the data. Unless a custom validator returns its own issues,
+   * it tells which library the `issues` come from, for example `error.schema instanceof z.ZodType`.
+   */
+  schema: AnySchema | undefined
+
   constructor(options: ValidationErrorOptions) {
     super(options.message, options)
 
     this.issues = options.issues
     this.invalidData = options.invalidData
+    this.schema = options.schema
   }
 }
