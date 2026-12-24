@@ -423,6 +423,67 @@ describe('openAPILinkCodec', () => {
         expect(pipeDelimitedUrl.searchParams.get('filters')).toBe('x/|1/|y|2')
       })
 
+      it('encodes values by their serialized shape for array/object styles', async () => {
+        class Range {
+          constructor(
+            readonly from: number,
+            readonly to: number,
+          ) {}
+        }
+
+        const codec = new OpenAPILinkCodec(
+          {
+            search: oc.meta(
+              openapi({
+                method: 'GET',
+                path: '/search/{ids}',
+                paramsStyles: { ids: 'comma-delimited-array' },
+                queryStyles: {
+                  array: 'array',
+                  comma: 'comma-delimited-array',
+                  space: 'space-delimited-array',
+                  pipe: 'pipe-delimited-array',
+                  empty: 'array',
+                  range: 'comma-delimited-object',
+                  date: 'comma-delimited-object',
+                },
+              }),
+            ),
+          },
+          {
+            url: '/api',
+            serializer: new OpenAPISerializer({
+              handlers: {
+                range: {
+                  condition: (data) => data instanceof Range,
+                  serialize: (data: Range) => ({ gte: data.from, lte: data.to }),
+                },
+              },
+            }),
+          },
+        )
+
+        const set = new Set(['a', 'b'])
+        const request = await codec.encodeInput(
+          {
+            ids: set,
+            array: set,
+            comma: set,
+            space: set,
+            pipe: set,
+            empty: new Set(),
+            range: new Range(1, 2),
+            date: new Date('2026-01-01T00:00:00.000Z'),
+          },
+          ['search'],
+          { context: {} },
+        )
+
+        expect(request.url).toBe(
+          '/api/search/a,b?array=a&array=b&comma=a,b&space=a%20b&pipe=a%7Cb&range=gte,1,lte,2&date=2026-01-01T00%3A00%3A00.000Z',
+        )
+      })
+
       it('treats a scalar as primitive input for array/object query styles', async () => {
         const codec = new OpenAPILinkCodec(
           {
