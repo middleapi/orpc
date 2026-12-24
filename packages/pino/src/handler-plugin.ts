@@ -14,7 +14,7 @@ import {
   toArray,
   wrapReadableStream,
 } from '@orpc/shared'
-import { flattenStandardHeader } from '@standard-server/core'
+import { flattenStandardHeader, parseStandardUrl } from '@standard-server/core'
 import type { Logger } from 'pino'
 import pino from 'pino'
 
@@ -115,10 +115,13 @@ export class PinoHandlerPlugin<T extends Context> implements StandardHandlerPlug
        * pino-http might have already set req info in bindings
        */
       if (!logger.bindings().req) {
+        // Leave out the query: it holds the input of GET requests.
+        const [pathname] = parseStandardUrl(interceptorOptions.request.url)
+
         logger.setBindings({
           req: {
             id: this.generateRequestId(interceptorOptions),
-            url: interceptorOptions.request.url,
+            url: pathname,
             method: interceptorOptions.request.method,
             headers: {
               'content-type': interceptorOptions.request.headers['content-type'],
