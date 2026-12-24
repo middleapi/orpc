@@ -16,6 +16,7 @@ import type { MaybeOptionalOptions, Public } from '@orpc/shared'
 import {
   encodeBase64,
   isAsyncGeneratorFunction,
+  isAsyncIteratorObject,
   loadBytes,
   mergeTwoLevels,
   ORPC_NAME,
@@ -40,6 +41,9 @@ const ANY_SCHEMA: FlexibleSchema = {
     },
   },
 }
+
+type MaybeStandardJsonSchema = AnySchema &
+  Extract<FlexibleSchema, { '~standard': { jsonSchema?: object } }>
 
 function combineJsonSchemas(jsonSchemas: Record<string, unknown>[]): Record<string, unknown> {
   let $schema: unknown
@@ -70,9 +74,6 @@ function combineSchemas(schemas: AnySchema[], merge: boolean): undefined | Flexi
   if (schemas.length === 1) {
     return schemas[0]!
   }
-
-  type MaybeStandardJsonSchema = AnySchema &
-    Extract<FlexibleSchema, { '~standard': { jsonSchema?: object } }>
 
   const standardJsonSchemas = (schemas as MaybeStandardJsonSchema[]).filter(
     (schema) => schema['~standard'].jsonSchema,
@@ -123,6 +124,27 @@ function combineOutputSchemas(outputSchemas: AnySchema[]): FlexibleSchema | unde
   const yieldSchemas = getAsyncIteratorObjectSchemasDetails(outputSchemas)?.yieldSchemas
   // oxlint-disable-next-line unicorn/no-array-reverse
   return combineSchemas([...(yieldSchemas ?? outputSchemas)].reverse(), false)
+}
+
+/**
+ * Outputs are already validated by oRPC, and validating stored ones again
+ * (e.g. in `validateUIMessages`) would reject transformed values.
+ */
+function toValidatedOutputSchema(schema: MaybeStandardJsonSchema): FlexibleSchema {
+  const jsonSchema = schema['~standard'].jsonSchema
+
+  return {
+    '~standard': {
+      vendor: ORPC_NAME,
+      version: 1,
+      validate: (value: unknown) => ({ value }),
+      // the AI SDK only reads the input side
+      jsonSchema: jsonSchema && {
+        input: (options) => jsonSchema.output(options),
+        output: (options) => jsonSchema.output(options),
+      },
+    },
+  }
 }
 
 /**
@@ -276,11 +298,11 @@ export interface ToolFactory<TInitialContext extends Context> {
     procedure: Procedure<TInitialContext, any, TInputSchema, TOutputSchema, any>,
     ...rest: MaybeOptionalOptions<
       Omit<
-        FunctionTool<InferSchemaOutput<TInputSchema>, ToolOutput<InferSchemaInput<TOutputSchema>>>,
+        FunctionTool<InferSchemaOutput<TInputSchema>, ToolOutput<InferSchemaOutput<TOutputSchema>>>,
         'inputSchema' | 'outputSchema' | 'execute'
       >
     >
-  ): Tool<InferSchemaOutput<TInputSchema>, ToolOutput<InferSchemaInput<TOutputSchema>>>
+  ): Tool<InferSchemaOutput<TInputSchema>, ToolOutput<InferSchemaOutput<TOutputSchema>>>
 }
 
 /**
@@ -331,14 +353,10 @@ export function createToolFactory<TInitialContext extends Context = object>(
   const factory: ToolFactory<TInitialContext> = (procedure, ...rest) => {
     const toolOptions = resolveMaybeOptionalOptions(rest)
 
-    /**
-     * The AI SDK validates input itself, and treats outputs as the output schema's
-     * input side (e.g. in `validateUIMessages`), so oRPC validates neither.
-     */
-    const disabledValidation = new Procedure({
+    // The AI SDK validates inputs itself, but never what `execute` returns.
+    const disabledInputValidation = new Procedure({
       ...procedure['~orpc'],
       disableInputValidation: true,
-      disableOutputValidation: true,
     })
 
     /**
@@ -349,7 +367,7 @@ export function createToolFactory<TInitialContext extends Context = object>(
       getAsyncIteratorObjectSchemasDetails(procedure['~orpc'].outputSchemas) !== undefined ||
       isAsyncGeneratorFunction(procedure['~orpc'].handler)
 
-    return implementTool(procedure, {
+    const implemented = implementTool(procedure, {
       ...(toolOptions as any),
       /**
        * For async iterator outputs, the tool streams each event as a
@@ -358,18 +376,32 @@ export function createToolFactory<TInitialContext extends Context = object>(
        */
       execute: isIteratorOutput
         ? async function* (input, callingOptions) {
-            yield* (await call(disabledValidation, input as any, {
+            const output: unknown = await call(disabledInputValidation, input as any, {
               ...options,
               signal: callingOptions.abortSignal,
-            })) as AsyncIterable<any>
+            })
+
+            // a custom output schema can turn the iterator into a single value
+            if (isAsyncIteratorObject(output)) {
+              yield* output
+            } else {
+              yield output
+            }
           }
         : (input, callingOptions) => {
-            return call(disabledValidation, input as any, {
+            return call(disabledInputValidation, input as any, {
               ...options,
               signal: callingOptions.abortSignal,
             })
           },
-    }) as any
+    })
+
+    return {
+      ...implemented,
+      outputSchema:
+        implemented.outputSchema &&
+        toValidatedOutputSchema(implemented.outputSchema as MaybeStandardJsonSchema),
+    } as any
   }
 
   return factory

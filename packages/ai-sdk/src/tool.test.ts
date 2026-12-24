@@ -1,7 +1,7 @@
 import { asyncIteratorObject, oc, type } from '@orpc/contract'
 import { OpenAPIJsonSerializer } from '@orpc/openapi'
 import { os } from '@orpc/server'
-import { generateText, safeValidateUIMessages } from 'ai'
+import { asSchema, generateText, safeValidateUIMessages } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
 import * as z from 'zod'
 
@@ -462,7 +462,6 @@ describe('createToolFactory', () => {
     })(procedure)
 
     expect(tool.inputSchema).toBe(inputSchema)
-    expect(tool.outputSchema).toBe(outputSchema)
     expect(tool.description).toBe('Greet a person')
 
     await expect((tool as any).execute({ name: 'Alice' }, { abortSignal })).resolves.toEqual({
@@ -539,34 +538,90 @@ describe('createToolFactory', () => {
     expect(handler).toHaveBeenCalledWith(expect.objectContaining({ input: 'invalid' }), 'invalid')
   })
 
-  it('disable output validation at oRPC level, so stored outputs pass validateUIMessages', async () => {
-    const procedure = os.output(z.string().transform((s) => s.length)).handler(() => 'hello')
+  describe('output validation', () => {
+    it('does not send fields missing from the output schema to the model', async () => {
+      const procedure = os
+        .output(z.object({ id: z.number(), name: z.string() }))
+        .handler(() => ({ id: 1, name: 'Alice', passwordHash: 'secret' }))
 
-    const tool = createToolFactory()(procedure)
+      const result = await generateText({
+        model: toolCallModel('user', {}),
+        tools: { user: createToolFactory()(procedure) },
+        prompt: 'Get the user',
+      })
 
-    const output = await tool.execute?.(undefined, { abortSignal } as any)
-    expect(output).toBe('hello')
-
-    const result = await safeValidateUIMessages({
-      messages: [
-        {
-          id: 'message-1',
-          role: 'assistant',
-          parts: [
-            {
-              type: 'tool-tool',
-              toolCallId: 'call-1',
-              state: 'output-available',
-              input: {},
-              output,
-            },
-          ],
-        },
-      ],
-      tools: { tool },
+      expect(result.toolResults).toEqual([
+        expect.objectContaining({ output: { id: 1, name: 'Alice' } }),
+      ])
+      expect(result.response.messages.at(-1)?.content).toEqual([
+        expect.objectContaining({ output: { type: 'json', value: { id: 1, name: 'Alice' } } }),
+      ])
     })
 
-    expect(result.success).toBe(true)
+    it('rejects invalid outputs', async () => {
+      const procedure = os.output(outputSchema).handler(() => ({ greeting: 123 }) as any)
+
+      const tool = createToolFactory()(procedure)
+
+      await expect(tool.execute?.(undefined, { abortSignal } as any)).rejects.toThrow(
+        'Output validation failed',
+      )
+    })
+
+    it('returns transformed outputs that pass validateUIMessages once stored', async () => {
+      const procedure = os
+        .output(z.object({ createdAt: z.date().transform((date) => date.toISOString()) }))
+        .handler(() => ({ createdAt: new Date('2024-01-01T00:00:00.000Z') }))
+
+      const tool = createToolFactory()(procedure)
+
+      const output = await tool.execute?.(undefined, { abortSignal } as any)
+      expect(output).toEqual({ createdAt: '2024-01-01T00:00:00.000Z' })
+
+      const result = await safeValidateUIMessages({
+        messages: [
+          {
+            id: 'message-1',
+            role: 'assistant',
+            parts: [
+              {
+                type: 'tool-tool',
+                toolCallId: 'call-1',
+                state: 'output-available',
+                input: {},
+                output,
+              },
+            ],
+          },
+        ],
+        tools: { tool },
+      })
+      expect(result.success).toBe(true)
+    })
+
+    it('applies stacked output schemas in order', async () => {
+      const procedure = os
+        .output(z.number().transform((n) => `length: ${n}`))
+        .output(z.string().transform((s) => s.length) as any)
+        .handler(() => 'hello' as any)
+
+      const tool = createToolFactory()(procedure)
+
+      await expect(tool.execute?.(undefined, { abortSignal } as any)).resolves.toBe('length: 5')
+    })
+
+    it('describes the output side of the schema to the AI SDK', async () => {
+      const tool = createToolFactory()(
+        os.output(z.string().transform(Number).pipe(z.number())).handler(() => '5'),
+      )
+
+      expect(await asSchema(tool.outputSchema).jsonSchema).toEqual(
+        expect.objectContaining({ type: 'number' }),
+      )
+
+      const withoutJsonSchema = createToolFactory()(os.output(type<string>()).handler(() => '5'))
+      expect((withoutJsonSchema.outputSchema as any)['~standard'].jsonSchema).toBeUndefined()
+    })
   })
 
   describe('async iterator output', () => {
@@ -617,23 +672,46 @@ describe('createToolFactory', () => {
       expect(finallyCalled).toBe(true)
     })
 
-    it('does not validate streamed events against the yield schema', async () => {
+    it('validates and transforms each streamed event', async () => {
       const procedure = os
         .input(inputSchema)
-        .output(asyncIteratorObject(yieldSchema))
+        .output(asyncIteratorObject(z.object({ message: z.string().transform((s) => s.length) })))
         .handler(async function* () {
-          yield { message: 'one' }
+          yield { message: 'one', secret: 'secret' }
           yield { message: 123 } as any
+        })
+
+      const tool = createToolFactory()(procedure)
+      const iterator = (tool as any).execute({ name: 'Alice' }, { abortSignal })
+
+      await expect(iterator.next()).resolves.toEqual({ done: false, value: { message: 3 } })
+      await expect(iterator.next()).rejects.toThrow('AsyncIteratorObject validation failed')
+    })
+
+    it('outputs once when the output schema turns the stream into a single value', async () => {
+      const procedure = os
+        .output(
+          type<AsyncIteratorObject<string>, Promise<string>>(async (iterator) => {
+            let text = ''
+            for await (const chunk of iterator) {
+              text += chunk
+            }
+            return text
+          }),
+        )
+        .handler(async function* () {
+          yield 'Hello, '
+          yield 'Alice!'
         })
 
       const tool = createToolFactory()(procedure)
 
       const outputs: unknown[] = []
-      for await (const output of (tool as any).execute({ name: 'Alice' }, { abortSignal })) {
+      for await (const output of (tool as any).execute(undefined, { abortSignal })) {
         outputs.push(output)
       }
 
-      expect(outputs).toEqual([{ message: 'one' }, { message: 123 }])
+      expect(outputs).toEqual(['Hello, Alice!'])
     })
 
     it('streams events when the handler is an async generator without an output schema', async () => {

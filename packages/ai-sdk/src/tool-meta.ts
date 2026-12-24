@@ -36,7 +36,11 @@ export type AiSdkToolMeta<
   TOutputSchema extends AnySchema = AnySchema,
 > = Partial<
   Omit<
-    FunctionTool<InferSchemaOutput<TInputSchema>, ToolOutput<InferSchemaInput<TOutputSchema>>>,
+    FunctionTool<
+      InferSchemaOutput<TInputSchema>,
+      // `implementToolFactory` tools output the schema's input side, `createToolFactory` its output side
+      ToolOutput<InferSchemaInput<TOutputSchema> | InferSchemaOutput<TOutputSchema>>
+    >,
     'inputSchema' | 'outputSchema' | 'execute'
   >
 >
