@@ -46,7 +46,8 @@ export interface BaseRedisRateLimiterOptions {
  * the fixed-window script, and the blocking logic, so every adapter built on
  * it shares counters with the others regardless of the Redis client in use.
  *
- * Windows are per key, and rejected requests do not consume quota.
+ * Windows are per key, and rejected requests do not consume quota. Counters live at
+ * `{prefix}{key}:{window}:{maxRequests}`, so different limits never share one.
  *
  * Extend it and implement `evalScript` to support another Redis client.
  *
@@ -71,7 +72,7 @@ export abstract class BaseRedisRateLimiter implements RateLimiter {
   protected abstract evalScript(script: string, keys: string[], args: string[]): Promise<unknown>
 
   async limit(key: string, options?: RateLimitOptions): Promise<Required<RateLimitResult>> {
-    key = `${this.keyPrefix}${key}`
+    key = `${this.keyPrefix}${key}:${this.window}:${this.maxRequests}`
     const weight = resolveWeight(options)
 
     return blockUntilReady(() => this.checkLimit(key, weight), this.timeout)
