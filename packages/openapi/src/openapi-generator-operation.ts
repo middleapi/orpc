@@ -294,7 +294,6 @@ function renderQueryParameters(
       name,
       schema: ctx.registry.toOpenAPISchema(schema, 'input'),
       allowEmptyValue: true,
-      allowReserved: true,
     }
 
     const collectionKind =
@@ -319,7 +318,6 @@ function renderQueryParameters(
         'application/json': { schema: parameter.schema },
       }
       delete parameter.schema
-      delete parameter.allowReserved
     } else if (style === undefined) {
       const members = flattenJsonUnionSchema(schema)
 
