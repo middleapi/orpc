@@ -997,6 +997,22 @@ describe('openAPILinkCodec', () => {
 
         expect(request.url).toBe('/api/items/a/%2Fx')
       })
+
+      it.each([
+        ['docs/', '/f/docs%2F'],
+        ['docs//', '/f/docs/%2F'],
+        ['/', '/f/%2F'],
+        ['//', '/f/%2F%2F'],
+      ])('encodes a trailing slash in catch-all path params: %s', async (path, url) => {
+        const codec = new OpenAPILinkCodec(
+          { file: oc.meta(openapi({ path: '/f/{+path}' })) },
+          { serializer },
+        )
+
+        const request = await codec.encodeInput({ path }, ['file'], { context: {} })
+
+        expect(request.url).toBe(url)
+      })
     })
 
     describe('serializer asFormData default', () => {

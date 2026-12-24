@@ -32,6 +32,24 @@ describe('openapiLink', () => {
     vi.clearAllMocks()
   })
 
+  it.each(['docs/', '/a/b/'])(
+    'keeps leading and trailing slashes of a catch-all path param: %s',
+    async (path) => {
+      const router = {
+        file: os.meta(openapi({ method: 'GET', path: '/f/{+path}' })).handler(({ input }) => input),
+      }
+      const handler = new OpenAPIHandler(router)
+      const client: any = createORPCClient(
+        new OpenAPILink(router, {
+          origin: 'http://localhost:3000',
+          fetch: async (url, init) => (await handler.handle(new Request(url, init))).response!,
+        }),
+      )
+
+      await expect(client.file({ path })).resolves.toEqual({ path })
+    },
+  )
+
   it('calls a GET OpenAPI endpoint through fetch transport', async () => {
     const fetch = vi.fn(async (url: string, init: RequestInit) => {
       const request = new Request(url, init)

@@ -307,11 +307,8 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
       )
     }
 
-    if (encoded.startsWith('/')) {
-      encoded = `%2F${encoded.slice(1)}`
-    }
-
-    return encoded
+    // A handler ignores a trailing slash of the pathname, which would drop it from the value
+    return encoded.replace(/^\/|\/$/g, '%2F')
   }
 
   /**
