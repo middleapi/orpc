@@ -161,6 +161,7 @@ export class OpenAPIGenerator {
     }
 
     const ctx: OpenAPIOperationContext = {
+      version,
       registry: new OpenAPIComponentRegistry(doc, options.componentName),
       convertSchemas: (schemas, direction) => this.convertSchemas(schemas, direction),
       errorStatuses: options.errorStatuses ?? COMMON_ERROR_STATUSES,

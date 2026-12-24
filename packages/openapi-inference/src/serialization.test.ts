@@ -3597,11 +3597,11 @@ describe('responses of detailed outputs and event iterators', async () => {
     it.each(Object.keys(emptyStreams))('documents the events of %s', async (name) => {
       const validate = compile(
         spec,
-        spec.paths[`/${name}`].post.responses['200'].content['text/event-stream'].schema,
+        spec.paths[`/${name}`].post.responses['200'].content['text/event-stream'].itemSchema,
       )
       const iterator: AsyncIterator<unknown> = await call((emptyStreams as any)[name], undefined)
       const serialize = (value: unknown) =>
-        JSON.parse(JSON.stringify(new OpenAPIJsonSerializer().serializeJson(value).json) ?? 'null')
+        JSON.stringify(new OpenAPIJsonSerializer().serializeJson(value).json) ?? 'null'
 
       for (let result = await iterator.next(); ; result = await iterator.next()) {
         const event = result.done

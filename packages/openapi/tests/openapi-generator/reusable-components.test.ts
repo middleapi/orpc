@@ -124,8 +124,8 @@ describe('openAPIGenerator e2e: reusable component schemas', () => {
       $ref: '#/components/schemas/__schema0',
     })
     expect(
-      (doc.paths?.['/trees']?.get?.responses?.['200'] as any).content['text/event-stream'].schema
-        .oneOf[0].properties.data,
+      (doc.paths?.['/trees']?.get?.responses?.['200'] as any).content['text/event-stream']
+        .itemSchema.oneOf[0].properties.data.contentSchema,
     ).toEqual({ $ref: '#/components/schemas/__schema0' })
     expect(doc.components?.schemas).toEqual({
       __schema0: expect.objectContaining({

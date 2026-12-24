@@ -425,20 +425,24 @@ describe('openAPIGenerator', () => {
 
     it('infers async iterator outputs of lazy routers as event streams', () => {
       const content = (spec.paths?.['/stream/ticks']?.post?.responses?.['200'] as any).content
-      const [message, close] = content['text/event-stream'].schema.oneOf
+      const [message, close] = content['text/event-stream'].itemSchema.oneOf
 
-      expect(message.properties.data).toEqual({
+      expect(message.properties.data.contentSchema).toEqual({
         type: 'object',
         properties: { tick: { type: 'number' } },
         required: ['tick'],
       })
-      expect(close.properties.data).toEqual({ type: 'string', const: 'done' })
+      expect(close.properties.data.contentSchema).toEqual({ type: 'string', const: 'done' })
 
       const plain = (spec.paths?.['/stream/plain']?.post?.responses?.['200'] as any).content
-      expect(plain['text/event-stream'].schema.oneOf[0].properties.data).toEqual({ type: 'string' })
+      expect(plain['text/event-stream'].itemSchema.oneOf[0].properties.data.contentSchema).toEqual({
+        type: 'string',
+      })
       // a generator returning nothing closes without data
-      expect(plain['text/event-stream'].schema.oneOf[1].properties.data).toEqual({ not: {} })
-      expect(plain['text/event-stream'].schema.oneOf[1].required).toEqual(['event'])
+      expect(plain['text/event-stream'].itemSchema.oneOf[1].properties.data.contentSchema).toEqual({
+        not: {},
+      })
+      expect(plain['text/event-stream'].itemSchema.oneOf[1].required).toEqual(['event'])
     })
 
     it('documents void outputs as empty responses', () => {
@@ -2093,9 +2097,11 @@ describe('openAPIGenerator', () => {
       await expect(call(mixed.output, undefined)).resolves.toEqual({ a: 'abc' })
 
       const [message, close] =
-        paths['/iterator'].post.responses['200'].content['text/event-stream'].schema.oneOf
-      expect(message.properties.data.properties).toEqual({ id: { type: 'string', minLength: 2 } })
-      expect(close.properties.data).toEqual({
+        paths['/iterator'].post.responses['200'].content['text/event-stream'].itemSchema.oneOf
+      expect(message.properties.data.contentSchema.properties).toEqual({
+        id: { type: 'string', minLength: 2 },
+      })
+      expect(close.properties.data.contentSchema).toEqual({
         type: 'object',
         properties: { total: { type: 'number' } },
         required: ['total'],
@@ -2110,8 +2116,8 @@ describe('openAPIGenerator', () => {
 
       // like outputs, the first event iterator strips what the type-only one adds
       const [streamMessage] =
-        paths['/iterators'].post.responses['200'].content['text/event-stream'].schema.oneOf
-      expect(streamMessage.properties.data).toEqual({
+        paths['/iterators'].post.responses['200'].content['text/event-stream'].itemSchema.oneOf
+      expect(streamMessage.properties.data.contentSchema).toEqual({
         type: 'object',
         properties: { id: { type: 'string', minLength: 2 } },
         required: ['id'],
@@ -2241,13 +2247,13 @@ describe('openAPIGenerator', () => {
 
       const [message] = (spec.paths as any)['/union'].post.responses['200'].content[
         'text/event-stream'
-      ].schema.oneOf
-      expect(message.properties.data.anyOf).toHaveLength(2)
+      ].itemSchema.oneOf
+      expect(message.properties.data.contentSchema.anyOf).toHaveLength(2)
 
       // `genA` returns nothing, so the close event may have no data
       const [, close] = (spec.paths as any)['/partialReturn'].post.responses['200'].content[
         'text/event-stream'
-      ].schema.oneOf
+      ].itemSchema.oneOf
       expect(close.required).toEqual(['event'])
     })
 
@@ -6002,10 +6008,10 @@ describe('openAPIGenerator', () => {
       }
       const [message, close] = (spec.paths as any)['/events'].post.responses['200'].content[
         'text/event-stream'
-      ].schema.oneOf
+      ].itemSchema.oneOf
 
-      expect(message.properties.data).toEqual(yielded)
-      expect(close.properties.data).toEqual({
+      expect(message.properties.data.contentSchema).toEqual(yielded)
+      expect(close.properties.data.contentSchema).toEqual({
         allOf: [
           { type: 'object', properties: { done: { type: 'boolean' } }, required: ['done'] },
           { type: 'object', properties: { total: { type: 'number' } }, required: ['total'] },
@@ -6155,9 +6161,9 @@ describe('openAPIGenerator', () => {
       const content = (path: string) => (spec.paths as any)[path].post.responses['200'].content
 
       // a result without a value is no yield
-      const [message, close] = content('/ticks')['text/event-stream'].schema.oneOf
-      expect(message.properties.data).toEqual({ type: 'number' })
-      expect(close.properties.data).toEqual({ not: {} })
+      const [message, close] = content('/ticks')['text/event-stream'].itemSchema.oneOf
+      expect(message.properties.data.contentSchema).toEqual({ type: 'number' })
+      expect(close.properties.data.contentSchema).toEqual({ not: {} })
       // iterators yielding nothing, or of untyped results, are no event streams
       expect(content('/finished')).toEqual({
         'application/json': { schema: { $ref: '#/components/schemas/Finished' } },
