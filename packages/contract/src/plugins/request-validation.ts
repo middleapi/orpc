@@ -1,14 +1,27 @@
 import type { ClientContext } from '@orpc/client'
 import { ORPCError } from '@orpc/client'
-import type { StandardLinkOptions, StandardLinkPlugin } from '@orpc/client/standard'
+import type {
+  StandardLinkInterceptorOptions,
+  StandardLinkOptions,
+  StandardLinkPlugin,
+} from '@orpc/client/standard'
+import type { Promisable } from '@orpc/shared'
 import { mergeTwoLevels, toArray } from '@orpc/shared'
 
 import { ValidationError } from '../error'
+import type { AnyProcedureContract } from '../procedure'
 import type { RouterContract } from '../router'
 import { getProcedureContractOrThrow } from '../router-utils'
+import type { AnySchema, SchemaResult } from '../schema'
 import { toPublicSchemaIssue } from '../schema-utils'
 
-export interface RequestValidationLinkPluginOptions<_T extends ClientContext> {
+export interface RequestValidationLinkPluginValidateOptions<
+  T extends ClientContext,
+> extends StandardLinkInterceptorOptions<T> {
+  procedure: AnyProcedureContract
+}
+
+export interface RequestValidationLinkPluginOptions<T extends ClientContext> {
   /**
    * Forwards the locally validated/transformed input downstream.
    *
@@ -19,6 +32,19 @@ export interface RequestValidationLinkPluginOptions<_T extends ClientContext> {
    * @default false
    */
   forwardValidatedInput?: boolean | undefined
+
+  /**
+   * Replaces how each input schema validates, for example to localize issue messages.
+   *
+   * @default (schema, input) => schema['~standard'].validate(input)
+   */
+  validateInput?:
+    | ((
+        schema: AnySchema,
+        input: unknown,
+        options: RequestValidationLinkPluginValidateOptions<T>,
+      ) => Promisable<SchemaResult<unknown>>)
+    | undefined
 }
 
 /**
@@ -31,12 +57,14 @@ export class RequestValidationLinkPlugin<T extends ClientContext> implements Sta
   readonly name = '~request-validation'
 
   private readonly forwardValidatedInput: boolean
+  private readonly validateInput: RequestValidationLinkPluginOptions<T>['validateInput']
 
   constructor(
     private readonly contract: RouterContract,
     options: RequestValidationLinkPluginOptions<T> = {},
   ) {
     this.forwardValidatedInput = options.forwardValidatedInput ?? false
+    this.validateInput = options.validateInput
   }
 
   init(options: StandardLinkOptions<T>): StandardLinkOptions<T> {
@@ -55,7 +83,9 @@ export class RequestValidationLinkPlugin<T extends ClientContext> implements Sta
             // Mirrors the server's stacked input validation.
             const validating =
               index !== 0 ? mergeTwoLevels(originalInput, currentInput) : currentInput
-            const result = await schema['~standard'].validate(validating)
+            const result = await (this.validateInput
+              ? this.validateInput(schema, validating, { ...interceptorOptions, procedure })
+              : schema['~standard'].validate(validating))
 
             if (result.issues) {
               throw new ORPCError('BAD_REQUEST', {
@@ -67,6 +97,7 @@ export class RequestValidationLinkPlugin<T extends ClientContext> implements Sta
                   message: 'Input validation failed',
                   issues: result.issues,
                   invalidData: validating,
+                  schema,
                 }),
               })
             }

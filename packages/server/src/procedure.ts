@@ -3,6 +3,7 @@ import type {
   ErrorMap,
   ORPCErrorConstructorMap,
   ProcedureContractDefinition,
+  SchemaResult,
 } from '@orpc/contract'
 import { ProcedureContract } from '@orpc/contract'
 import type { Promisable } from '@orpc/shared'
@@ -54,7 +55,20 @@ export interface OrderedMiddleware {
   middleware: AnyMiddleware
 }
 
-export interface ProcedureConfig {
+export interface ProcedureSchemaValidator<TContext extends Context> {
+  /**
+   * @param options What a handler receives at this point of the chain.
+   * `context` includes what the middlewares applied before the schema added,
+   * and `input` is the original input, before any validation.
+   */
+  (
+    schema: AnySchema,
+    value: unknown,
+    options: ProcedureHandlerOptions<TContext, unknown, ORPCErrorConstructorMap<any>>,
+  ): Promisable<SchemaResult<unknown>>
+}
+
+export interface ProcedureConfig<TContext extends Context = any> {
   /**
    * When enabled, input schemas are not validated at runtime.
    * Schemas are still used for type inference and OpenAPI generation.
@@ -86,6 +100,22 @@ export interface ProcedureConfig {
    * @default false
    */
   disableErrorValidation?: boolean | undefined
+
+  /**
+   * Replaces how each input schema validates, for example to localize issue messages.
+   * Not called when `disableInputValidation` is enabled.
+   *
+   * @default (schema, input) => schema['~standard'].validate(input)
+   */
+  validateInput?: ProcedureSchemaValidator<TContext> | undefined
+
+  /**
+   * Replaces how each output schema validates, for example to localize issue messages.
+   * Not called when `disableOutputValidation` is enabled.
+   *
+   * @default (schema, output) => schema['~standard'].validate(output)
+   */
+  validateOutput?: ProcedureSchemaValidator<TContext> | undefined
 }
 
 export interface ProcedureDefinition<

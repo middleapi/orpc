@@ -16,6 +16,11 @@ export type AnySchema = Schema<any>
 export type SchemaIssue = StandardSchemaV1.Issue
 
 /**
+ * What validating a value against a schema returns: the validated `value`, or the `issues` found.
+ */
+export type SchemaResult<TOutput> = StandardSchemaV1.Result<TOutput>
+
+/**
  * Infers the input type of a schema.
  *
  * @see {@link https://orpc.dev/docs/metadata | Metadata}

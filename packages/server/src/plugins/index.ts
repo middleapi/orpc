@@ -8,6 +8,7 @@ export {
 } from './cors'
 export * from './get-method-csrf-protection'
 export * from './head-method'
+export * from './language-detector'
 export * from './method-override'
 export * from './request-compression'
 export * from './request-headers'

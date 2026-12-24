@@ -728,6 +728,62 @@ describe('jsonSchemaCoercer', () => {
       })
     })
 
+    it('coerces a branch that contains a file', () => {
+      // z.object({ file: z.file(), width: z.number() }).nullable()
+      const branch = (file: Record<string, unknown>) => ({
+        type: 'object',
+        properties: { file, width: { type: 'number' } },
+        required: ['file', 'width'],
+      })
+      const fileSchema = { type: 'string', format: 'binary', contentEncoding: 'binary' }
+      const nullable = (file: Record<string, unknown>) => ({
+        anyOf: [branch(file), { type: 'null' }],
+      })
+
+      const file = new File(['content'], 'image.png')
+      const blob = new Blob(['content'])
+
+      expect(coerce(nullable(fileSchema), { file, width: '100' })).toEqual({ file, width: 100 })
+      expect(coerce(nullable(fileSchema), { file: blob, width: '100' })).toEqual({
+        file: blob,
+        width: 100,
+      })
+      expect(
+        coerce(nullable({ type: 'array', items: fileSchema }), {
+          file: [file, file],
+          width: '100',
+        }),
+      ).toEqual({ file: [file, file], width: 100 })
+      expect(coerce(nullable(fileSchema), { file: {}, width: '100' })).toEqual({
+        file: {},
+        width: '100',
+      })
+
+      // only a file schema accepts a file, encoded or plain text does not
+      const base64 = { type: 'string', contentMediaType: 'image/png', contentEncoding: 'base64' }
+      expect(coerce(nullable(base64), { file, width: '100' })).toEqual({ file, width: '100' })
+      expect(coerce(nullable({ type: 'string' }), { file, width: '100' })).toEqual({
+        file,
+        width: '100',
+      })
+
+      const textOrFile = {
+        anyOf: [
+          {
+            type: 'object',
+            properties: { file: { type: 'string' }, width: { type: 'boolean' } },
+            required: ['file', 'width'],
+          },
+          branch(fileSchema),
+        ],
+      }
+      expect(coerce(textOrFile, { file, width: '100' })).toEqual({ file, width: 100 })
+      expect(coerce(textOrFile, { file: 'text', width: 'on' })).toEqual({
+        file: 'text',
+        width: true,
+      })
+    })
+
     it('prefers the branch that describes every key', () => {
       const partial = { type: 'object', properties: { a: { type: 'number' } } }
       const full = { type: 'object', properties: { a: { type: 'number' }, b: { type: 'boolean' } } }
@@ -1160,7 +1216,184 @@ describe('jsonSchemaCoercer', () => {
     expect(coerce(schema, value)).toEqual({ a: 1, b: 2 })
   })
 
+  describe('reused schemas', () => {
+    it('resolves a $ref against the current root when roots share a schema object', () => {
+      const shared = { $ref: '#/$defs/target' }
+      const nullable = { type: ['object', 'null'], properties: { value: shared } }
+      const root = (target?: Record<string, unknown>) => ({
+        type: 'object',
+        properties: { shared, nullable },
+        $defs: target && { target },
+      })
+      const integers = root({ type: 'integer' })
+      const booleans = root({ type: 'boolean' })
+      const missing = root()
+      const integerInput = { shared: '1', nullable: { value: '1' } }
+      const booleanInput = { shared: 'true', nullable: { value: 'true' } }
+
+      for (let i = 0; i < 2; i++) {
+        expect(coerce(integers, integerInput)).toEqual({ shared: 1, nullable: { value: 1 } })
+        expect(coerce(integers, booleanInput)).toBe(booleanInput)
+        expect(coerce(missing, integerInput)).toBe(integerInput)
+        expect(coerce(booleans, booleanInput)).toEqual({ shared: true, nullable: { value: true } })
+        expect(coerce(booleans, integerInput)).toBe(integerInput)
+      }
+    })
+
+    it('coerces a schema object that contains itself', () => {
+      const node: Record<string, any> = { type: 'object', properties: { id: { type: 'integer' } } }
+      node.properties.next = { anyOf: [node, { type: 'null' }] }
+      node.properties.children = { type: 'array', items: node }
+
+      for (let i = 0; i < 2; i++) {
+        expect(
+          coerce(node, { id: '1', next: { id: '2', next: null }, children: [{ id: '3' }] }),
+        ).toEqual({ id: 1, next: { id: 2, next: null }, children: [{ id: 3 }] })
+      }
+    })
+
+    it('stops on a $ref cycle on every call, whichever schema it is entered from', () => {
+      const a = {
+        type: ['object', 'null'],
+        properties: { id: { type: 'integer' } },
+        $ref: '#/$defs/b',
+      }
+      const b = {
+        allOf: [{ $ref: '#/$defs/a' }, { properties: { ok: { type: 'boolean' } }, type: 'object' }],
+      }
+      const $defs = { a, b }
+
+      for (let i = 0; i < 2; i++) {
+        for (const $ref of ['#/$defs/a', '#/$defs/b']) {
+          expect(coerce({ $ref, $defs }, { id: '1', ok: 'true' })).toEqual({ id: 1, ok: true })
+          expect(coerce({ $ref, $defs }, null)).toBe(null)
+        }
+      }
+    })
+
+    it('matches __proto__ and prototype member names only as own keys', () => {
+      const schema = {
+        type: 'object',
+        properties: JSON.parse('{"__proto__":{"type":"integer"}}'),
+        patternProperties: { '^x-': { type: 'boolean' } },
+        required: ['__proto__'],
+      }
+      const branches = {
+        anyOf: [schema, { type: 'object', additionalProperties: { type: 'integer' } }],
+      }
+
+      for (let i = 0; i < 2; i++) {
+        const coerced = coerce(schema, JSON.parse('{"__proto__":"1","x-a":"true"}')) as object
+
+        expect(Object.getPrototypeOf(coerced)).toBe(Object.prototype)
+        expect(Object.entries(coerced)).toEqual([
+          ['__proto__', 1],
+          ['x-a', true],
+        ])
+
+        const inherited = { toString: '1' }
+        expect(coerce(schema, inherited)).toBe(inherited)
+        // `__proto__` is inherited here, so the first branch misses a required key
+        expect(coerce(branches, { 'x-a': '1' })).toEqual({ 'x-a': 1 })
+      }
+    })
+
+    it('only fails on a malformed subschema when a value reaches it, and then every time', () => {
+      const schema = {
+        type: 'object',
+        properties: {
+          id: { type: 'integer' },
+          ignored: null,
+          union: { anyOf: [{ type: 'string' }, null] },
+          tuple: { type: 'array', prefixItems: [null], items: { type: 'integer' } },
+          list: { type: 'array', items: null },
+          broken: { type: 'object', anyOf: {} },
+        },
+      }
+
+      for (let i = 0; i < 2; i++) {
+        expect(
+          coerce(schema, { id: '1', ignored: '1', union: 'x', tuple: ['1'], list: [] }),
+        ).toEqual({ id: 1, ignored: '1', union: 'x', tuple: [1], list: [] })
+        expect(() => coerce(schema, { list: ['1'] })).toThrow(TypeError)
+        expect(() => coerce(schema, { broken: {} })).toThrow(TypeError)
+      }
+    })
+  })
+
+  describe('copying', () => {
+    const SCHEMA = {
+      type: 'object',
+      properties: {
+        id: { type: 'integer' },
+        same: { type: 'object', properties: { id: { type: 'integer' } } },
+        list: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' } } } },
+      },
+    }
+
+    it('copies only the objects and arrays that change', () => {
+      const symbol = Symbol('extra')
+      const input = {
+        list: [{ id: 1 }, { id: '2' }],
+        same: { id: 1 },
+        extra: {},
+        [symbol]: 1,
+        id: 1,
+      }
+      const coerced = coerce(SCHEMA, input) as typeof input
+
+      expect(coerced).toEqual({ ...input, list: [{ id: 1 }, { id: 2 }] })
+      expect(Reflect.ownKeys(coerced)).toEqual(Reflect.ownKeys(input))
+      expect(coerced.same).toBe(input.same)
+      expect(coerced.extra).toBe(input.extra)
+      expect(coerced.list[0]).toBe(input.list[0])
+    })
+
+    it('never mutates the input', () => {
+      const input = {
+        id: '1',
+        same: Object.freeze({ id: '1' }),
+        list: Object.freeze([Object.freeze({ id: '1' })]),
+      }
+
+      expect(coerce(SCHEMA, Object.freeze(input))).toEqual({
+        id: 1,
+        same: { id: 1 },
+        list: [{ id: 1 }],
+      })
+      expect(input).toEqual({ id: '1', same: { id: '1' }, list: [{ id: '1' }] })
+    })
+  })
+
   describe('step budget', () => {
+    it.each<[steps: number, schema: Record<string, unknown>, value: unknown, coerced: unknown]>([
+      // the type array, the union it stands for, and one step per type
+      [4, { type: ['integer', 'null'] }, '1', 1],
+      // the object, the $ref, and its target
+      [
+        3,
+        {
+          type: 'object',
+          properties: { id: { $ref: '#/$defs/id' } },
+          $defs: { id: { type: 'integer' } },
+        },
+        { id: '1' },
+        { id: 1 },
+      ],
+    ])(
+      'takes %d steps on the first use of a schema and on later ones',
+      (steps, schema, value, coerced) => {
+        // small inputs are budgeted as 100 values
+        const enough = new JsonSchemaCoercer({ maxStepsPerValue: steps / 100 })
+        const tooFew = new JsonSchemaCoercer({ maxStepsPerValue: (steps - 1) / 100 })
+
+        for (let i = 0; i < 2; i++) {
+          expect(enough.coerce([schema, false], value)).toEqual(coerced)
+          expect(tooFew.coerce([schema, false], value)).toBe(value)
+        }
+      },
+    )
+
     // each level tries both branches on the same string, so the work doubles per level
     const EXPONENTIAL_SCHEMA: JsonSchema = {
       $defs: Object.fromEntries(

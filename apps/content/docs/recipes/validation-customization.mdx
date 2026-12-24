@@ -1,6 +1,6 @@
 ---
 title: 'Validation Customization'
-description: 'Learn how to customize validation in oRPC, including disabling runtime validation and shaping custom validation errors.'
+description: 'Learn how to customize validation in oRPC, including disabling runtime validation, localizing issue messages, and shaping custom validation errors.'
 ---
 
 ## Disable Validation
@@ -54,6 +54,40 @@ z.object({
 If runtime validation is disabled, the transformation is skipped. As a result, the server returns a `number` while the client expects a `string`, leading to unexpected behavior.
 :::
 
+## Custom Validation
+
+Use `validateInput` and `validateOutput` to control how schemas validate, for example to localize issue messages with the language from the [Language Detector Plugin](/docs/plugins/language-detector). They run for each `.input` and `.output` schema and return a [Standard Schema](https://standardschema.dev) result.
+
+```ts twoslash
+import { os } from '@orpc/server'
+import type { LanguageDetectorHandlerPluginContext } from '@orpc/server/plugins'
+import * as z from 'zod'
+
+interface ServerContext extends LanguageDetectorHandlerPluginContext<'en' | 'vi'> {}
+
+const locales = { en: z.locales.en(), vi: z.locales.vi() }
+
+const base = os.$context<ServerContext>().$config({
+  validateInput: async (schema, input, { context }) => {
+    if (!(schema instanceof z.ZodType)) {
+      return schema['~standard'].validate(input)
+    }
+
+    const result = await schema.safeParseAsync(input, {
+      error: locales[context.language ?? 'en'].localeError,
+    })
+
+    return result.success ? { value: result.data } : { issues: result.error.issues }
+  },
+})
+```
+
+:::info
+Call `.$context` before `.$config`, so your validators are typed with the right context.
+:::
+
+To do the same on the client, use the [Request Validation Plugin](/docs/plugins/request-validation#custom-validation) and [Response Validation Plugin](/docs/plugins/response-validation#custom-validation).
+
 ## Custom Validation Errors
 
 You can catch validation errors with [interceptors](/docs/rpc/handler#interceptors), [client interceptors](/docs/rpc/handler#client-interceptors), or [middleware](/docs/middleware) applied before `.input` or `.output` and then throw a custom error. This is useful if you want to change the error message or shape.
@@ -74,9 +108,9 @@ const handler = new RPCHandler(router, {
         if (
           error instanceof ORPCError &&
           error.code === 'BAD_REQUEST' &&
-          error.cause instanceof ValidationError
+          error.cause instanceof ValidationError &&
+          error.cause.schema instanceof z.ZodType
         ) {
-          // If you only use Zod you can safely cast to ZodIssue[]
           const zodError = new z.ZodError(error.cause.issues as z.core.$ZodIssue[])
 
           throw new ORPCError('INPUT_VALIDATION_FAILED', {
@@ -140,9 +174,9 @@ const handler = new RPCHandler(
           if (
             error instanceof ORPCError &&
             error.code === 'BAD_REQUEST' &&
-            error.cause instanceof ValidationError
+            error.cause instanceof ValidationError &&
+            error.cause.schema instanceof z.ZodType
           ) {
-            // If you only use Zod you can safely cast to ZodIssue[]
             const zodError = new z.ZodError(error.cause.issues as z.core.$ZodIssue[])
 
             throw new ORPCError('INPUT_VALIDATION_FAILED', {
