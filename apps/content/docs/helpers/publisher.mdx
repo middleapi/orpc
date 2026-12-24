@@ -362,6 +362,21 @@ const iterator = publisher.subscribe('something-updated', {
 ```
 
 :::warning
+Iterator subscribers buffer at most `maxBufferedEvents` events (default `100`), including resumed ones. A subscriber that missed more than that loses the oldest events, and later resumes skip them too.
+
+This stops a client from sending an old `lastEventId` to make the server hold all retained events in memory. If you need every missed event, raise the limit for that subscription:
+
+```ts
+const iterator = publisher.subscribe('something-updated', {
+  signal,
+  lastEventId,
+  maxBufferedEvents: 1000,
+})
+```
+
+:::
+
+:::warning
 When resume is enabled, the publisher manages event ids automatically. This means:
 
 - Any event id provided during publishing is ignored
