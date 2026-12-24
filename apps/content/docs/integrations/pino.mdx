@@ -12,7 +12,7 @@ This guide assumes familiarity with [Pino](https://getpino.io/). Review the offi
 ## Installation
 
 ```package-install
-npm install @orpc/pino@beta pino@beta
+npm install @orpc/pino@beta pino
 ```
 
 ## Setup
@@ -42,6 +42,10 @@ const handler = new RPCHandler(router, {
 
 :::info
 The `handler` can be any supported oRPC handler, such as [RPCHandler](/docs/rpc/handler), [OpenAPIHandler](/docs/openapi/handler), or a custom one.
+:::
+
+:::info
+`req.url` contains only the pathname. The query is left out because it holds the input of `GET` requests.
 :::
 
 :::tip
@@ -96,7 +100,13 @@ You can provide a custom logger instance for specific requests by passing it thr
 import { PINO_LOGGER_CONTEXT_SYMBOL, PinoLoggerContext, PinoHandlerPlugin } from '@orpc/pino'
 
 const logger = pino()
-const httpLogger = pinoHttp({ logger })
+const httpLogger = pinoHttp({
+  logger,
+  serializers: {
+    // pino-http logs the query by default, which holds the input of GET requests
+    req: ({ query, ...req }) => ({ ...req, url: req.url.split('?')[0] }), // [!code highlight]
+  },
+})
 
 interface ServerContext extends PinoLoggerContext {} // [!code highlight]
 
