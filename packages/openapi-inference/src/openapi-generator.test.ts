@@ -2083,12 +2083,14 @@ describe('openAPIGenerator', () => {
           inferred,
         ],
       })
-      expect(
-        paths['/output'].post.responses['200'].content['application/json'].schema.allOf,
-      ).toEqual([
-        expect.objectContaining({ properties: { a: { type: 'string', minLength: 3 } } }),
-        inferred,
-      ])
+      // the first output schema runs last and strips the keys of the type-only one
+      expect(paths['/output'].post.responses['200'].content['application/json'].schema).toEqual({
+        type: 'object',
+        properties: { a: { type: 'string', minLength: 3 } },
+        required: ['a'],
+        additionalProperties: false,
+      })
+      await expect(call(mixed.output, undefined)).resolves.toEqual({ a: 'abc' })
 
       const [message, close] =
         paths['/iterator'].post.responses['200'].content['text/event-stream'].schema.oneOf
@@ -2106,14 +2108,14 @@ describe('openAPIGenerator', () => {
         ['b', { type: 'number' }, undefined],
       ])
 
-      // several event iterators are an intersection of iterators
+      // like outputs, the first event iterator strips what the type-only one adds
       const [streamMessage] =
         paths['/iterators'].post.responses['200'].content['text/event-stream'].schema.oneOf
       expect(streamMessage.properties.data).toEqual({
-        allOf: [
-          expect.objectContaining({ properties: { id: { type: 'string', minLength: 2 } } }),
-          { type: 'object', properties: { n: { type: 'number' } }, required: ['n'] },
-        ],
+        type: 'object',
+        properties: { id: { type: 'string', minLength: 2 } },
+        required: ['id'],
+        additionalProperties: false,
       })
     })
 
@@ -6002,8 +6004,7 @@ describe('openAPIGenerator', () => {
         'text/event-stream'
       ].schema.oneOf
 
-      // the schema describing the yields of both is kept for each of them
-      expect(message.properties.data).toEqual({ allOf: [yielded, yielded] })
+      expect(message.properties.data).toEqual(yielded)
       expect(close.properties.data).toEqual({
         allOf: [
           { type: 'object', properties: { done: { type: 'boolean' } }, required: ['done'] },
