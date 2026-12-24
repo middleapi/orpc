@@ -45,7 +45,7 @@ export class MemoryRateLimiter implements RateLimiter {
   async limit(key: string, options?: RateLimitOptions): Promise<Required<RateLimitResult>> {
     const weight = resolveWeight(options)
 
-    return blockUntilReady(() => this.checkLimit(key, weight), this.timeout)
+    return blockUntilReady(() => this.checkLimit(key, weight), this.timeout, options?.signal)
   }
 
   /**

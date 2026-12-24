@@ -115,7 +115,7 @@ export function ratelimit<TInContext extends Context, TInput>({
       return middlewareOptions.next()
     }
 
-    const result = await limiter.limit(key, { weight })
+    const result = await limiter.limit(key, { weight, signal: middlewareOptions.signal })
 
     const pluginContext = (middlewareOptions.context as RateLimitHandlerPluginContext)[
       RATELIMIT_HANDLER_PLUGIN_CONTEXT_SYMBOL

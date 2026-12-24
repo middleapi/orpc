@@ -60,6 +60,12 @@ const limiter = new MemoryRateLimiter({
 })
 ```
 
+Pass a `signal` to stop waiting early and reject with the abort reason. The [Ratelimit Middleware](#ratelimit-middleware) forwards the request `signal`, so a call stops waiting as soon as the client disconnects.
+
+```ts
+await limiter.limit('user:123', { signal: request.signal })
+```
+
 ## Ratelimit Middleware
 
 The `ratelimit` helper creates middleware that enforces rate limits for [procedures](/docs/procedure).

@@ -249,6 +249,31 @@ describe('memoryRateLimiter', () => {
 
       expect(await pending).toEqual({ success: false, limit: 1, remaining: 0, reset: 2000 })
     })
+
+    it('stops waiting without consuming quota when the signal aborts', async () => {
+      const limiter = new MemoryRateLimiter({ maxRequests: 1, window: 500, timeout: 1000 })
+      await limiter.limit('key')
+
+      const controller = new AbortController()
+      const settled = vi.fn()
+      limiter.limit('key', { signal: controller.signal }).then(settled, settled)
+
+      await vi.advanceTimersByTimeAsync(20)
+      controller.abort(new Error('aborted'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(settled).toHaveBeenCalledWith(new Error('aborted'))
+
+      await vi.advanceTimersByTimeAsync(480) // new window at t=500
+      expect(await limiter.limit('key')).toMatchObject({ success: true, remaining: 0 })
+    })
+
+    it('rejects without consuming quota when the signal is already aborted', async () => {
+      const limiter = new MemoryRateLimiter({ maxRequests: 1, window: 500 })
+      const signal = AbortSignal.abort(new Error('aborted'))
+
+      await expect(limiter.limit('key', { signal })).rejects.toThrow('aborted')
+      expect(await limiter.limit('key')).toMatchObject({ success: true, remaining: 0 })
+    })
   })
 
   describe('cleanup', () => {

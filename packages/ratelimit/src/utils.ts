@@ -1,5 +1,5 @@
 import type { Promisable } from '@orpc/shared'
-import { sleep } from '@orpc/shared'
+import { sleep, throwIfAborted } from '@orpc/shared'
 
 import type { RateLimitOptions, RateLimitResult } from './types'
 
@@ -20,12 +20,16 @@ export function resolveWeight(options?: RateLimitOptions): number {
 
 /**
  * Runs `check`, and while it fails, retries each time the window resets
- * before `timeout` milliseconds elapse. Resolves with the last result.
+ * before `timeout` milliseconds elapse. Resolves with the last result,
+ * or rejects with the abort reason once `signal` aborts.
  */
 export async function blockUntilReady(
   check: () => Promisable<Required<RateLimitResult>>,
   timeout: number,
+  signal?: AbortSignal,
 ): Promise<Required<RateLimitResult>> {
+  throwIfAborted(signal)
+
   if (timeout <= 0) {
     return check()
   }
@@ -39,6 +43,6 @@ export async function blockUntilReady(
       return result
     }
 
-    await sleep(result.reset - Date.now())
+    await sleep(result.reset - Date.now(), { signal })
   }
 }

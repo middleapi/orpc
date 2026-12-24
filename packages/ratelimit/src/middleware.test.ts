@@ -73,6 +73,16 @@ describe('ratelimit', () => {
     expect(limiter.limit).toHaveBeenCalledWith('key', { weight: 3 })
   })
 
+  it('forwards the signal', async () => {
+    const limiter = createLimiter(success)
+    const { signal } = new AbortController()
+    const procedure = os.use(ratelimit({ limiter, key: 'key' })).handler(() => 'ok')
+
+    await expect(call(procedure, undefined, { context: {}, signal })).resolves.toBe('ok')
+
+    expect(limiter.limit).toHaveBeenCalledWith('key', { signal })
+  })
+
   it('limiter, key, weight can be async functions', async () => {
     const limiter = createLimiter(success)
     const limiterFn = vi.fn().mockResolvedValueOnce(limiter)
