@@ -252,6 +252,14 @@ export function consumeAsyncIterator<T, TReturn, TError = ThrowableError>(
   })()
 
   return async () => {
-    await (await iterator)?.return?.()
+    let resolvedIterator: AsyncIterator<T, TReturn> | undefined
+
+    try {
+      resolvedIterator = await iterator
+    } catch {
+      // already reported through onError, and there is nothing to clean up
+    }
+
+    await resolvedIterator?.return?.()
   }
 }

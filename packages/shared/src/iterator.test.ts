@@ -643,4 +643,18 @@ describe('consumeAsyncIterator', () => {
       expect(onSuccess).toHaveBeenCalledTimes(0)
     })
   })
+
+  it('unsubscribe resolves after the iterator promise rejects', async () => {
+    const error = new Error('TEST')
+    const onError = vi.fn()
+
+    const unsubscribe = consumeAsyncIterator(Promise.reject(error), {
+      onEvent: vi.fn(),
+      onError,
+    })
+
+    await expect(unsubscribe()).resolves.toBeUndefined()
+    expect(onError).toHaveBeenCalledTimes(1)
+    expect(onError).toHaveBeenCalledWith(error)
+  })
 })
