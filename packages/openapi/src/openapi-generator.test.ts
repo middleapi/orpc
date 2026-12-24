@@ -621,6 +621,23 @@ describe('openAPIGenerator basic & options', () => {
     await expect(result).rejects.toThrow(`Procedure at second: ${message}`)
   })
 
+  it('reports paths of different methods that differ only by param names', async () => {
+    const input = z.object({ id: z.string(), userId: z.string() })
+    const generate = (path: `/${string}`) =>
+      generator.generate({
+        get: oc.meta(openapi({ method: 'GET', path: '/users/{id}' })).input(input),
+        delete: oc.meta(openapi({ method: 'DELETE', path })).input(input),
+      })
+
+    await expect(generate('/users/{userId}')).rejects.toThrow(
+      'Procedure at delete: path /users/{userId} differs only by param names from /users/{id}, used by the procedure at get.',
+    )
+
+    const doc = await generate('/users/{+id}')
+    expect(Object.keys(doc.paths!)).toEqual(['/users/{id}'])
+    expect(Object.keys(doc.paths!['/users/{id}']!)).toEqual(['get', 'delete'])
+  })
+
   it('documents params with literal text around them in a segment as path parameters', async () => {
     const doc = await generator.generate({
       publish: oc

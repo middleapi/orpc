@@ -165,6 +165,7 @@ export class OpenAPIGenerator {
 
     const errors: string[] = []
     const routeOwners = new Map<string, string>()
+    const pathOwners = new Map<string, { openApiPath: string; procedurePath: string }>()
     const operationIdOwners = new Map<string, string>()
     const routes = new Router<undefined>()
 
@@ -225,10 +226,11 @@ export class OpenAPIGenerator {
           operation = meta.spec(operation)
         }
 
-        const routeKey = `${method} ${toOpenAPIPath(
+        const pathKey = toOpenAPIPath(
           httpPath,
           dynamicPathParams?.map((p) => ({ ...p, parameterName: '' })),
-        )}`
+        )
+        const routeKey = `${method} ${pathKey}`
         const routeOwner = routeOwners.get(routeKey)
 
         if (routeOwner !== undefined) {
@@ -236,6 +238,16 @@ export class OpenAPIGenerator {
             `${method.toUpperCase()} ${openApiPath} is already documented by the procedure at ${routeOwner}.\n` +
               `  OpenAPI allows one operation per method and path (path param names are ignored).\n` +
               `  Fix: change the method or path of one of them.`,
+          )
+        }
+
+        const pathOwner = pathOwners.get(pathKey)
+
+        if (pathOwner !== undefined && pathOwner.openApiPath !== openApiPath) {
+          throw new OpenAPIGeneratorError(
+            `path ${openApiPath} differs only by param names from ${pathOwner.openApiPath}, used by the procedure at ${pathOwner.procedurePath}.\n` +
+              `  OpenAPI treats them as the same path.\n` +
+              `  Fix: give the path params the same names in both.`,
           )
         }
 
@@ -255,6 +267,7 @@ export class OpenAPIGenerator {
         }
 
         routeOwners.set(routeKey, procedurePath)
+        pathOwners.set(pathKey, { openApiPath, procedurePath })
 
         doc.paths ??= {}
         doc.paths[openApiPath] ??= {}
