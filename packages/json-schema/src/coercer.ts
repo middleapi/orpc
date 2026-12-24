@@ -12,6 +12,7 @@ import {
 import { resolveJsonSchemaLocalPointer } from './ref-utils'
 import type { JsonSchema } from './types'
 import { JsonSchemaXNativeType } from './types'
+import { isJsonFileSchema } from './utils'
 
 /**
  * How well a value matches a schema, used to pick the best union branch.
@@ -305,7 +306,10 @@ export class JsonSchemaCoercer {
           break
         }
         case 'string': {
-          if (typeof coerced !== 'string') {
+          if (
+            typeof coerced !== 'string' &&
+            !(coerced instanceof Blob && isJsonFileSchema(plan.schema))
+          ) {
             satisfied = UNSATISFIED
           }
 
