@@ -46,6 +46,16 @@ describe('openTypeScriptProject', () => {
     ])
   })
 
+  it('opens a file whose nearest jsconfig.json has no inputs', () => {
+    write('jsconfig.json', JSON.stringify({ include: ['src'] }))
+    write('router.ts', 'export const router = 1\n')
+    const file = path.join(root, 'router.ts')
+
+    expect(open({ file }, (project) => project.describeConfig())).toEqual([
+      `Using default compiler options, no tsconfig.json includes "${file}".`,
+    ])
+  })
+
   it('looks past a tsconfig.json the compiler can not load, a directory', () => {
     mkdirSync(path.join(root, 'tsconfig.json'))
     write('router.ts', 'export const router = 1\n')

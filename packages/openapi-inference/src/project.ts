@@ -116,14 +116,19 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
   let current: Snapshot | undefined
   const updateSnapshot = (params: Parameters<Snapshot['update']>[0]): Snapshot =>
     (current = current ? current.update(params) : api.createSnapshot(params))
-  const nearest = findAncestorTsconfigs(path.dirname(file)).next().value
+  const nearest = findAncestorConfigs(path.dirname(file)).next().value
   /**
-   * Opens the file, with the projects, its nearest tsconfig first: TypeScript 7.1 crashes
-   * opening a file whose nearest tsconfig has no inputs, unless the tsconfig is open already
+   * Opens the file, with the projects, its nearest tsconfig or jsconfig first: TypeScript 7.1
+   * crashes opening a file whose nearest one has no inputs, unless it is open already
    */
   const openFile = (openProjects: string[] = []): Snapshot => {
-    if (nearest !== undefined) {
-      updateSnapshot({ openProjects: [...openProjects, nearest] })
+    const config = findAncestorConfigs(path.dirname(file), [
+      'tsconfig.json',
+      'jsconfig.json',
+    ]).next().value
+
+    if (config !== undefined) {
+      updateSnapshot({ openProjects: [...openProjects, config] })
     }
 
     return updateSnapshot({ openProjects, openFiles: [file] })
@@ -186,7 +191,7 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
     // look further up for one that does before settling for default compiler options
     if (!tsconfig && project && isInferred(project.configFileName)) {
       project =
-        findIncluding(findAncestorTsconfigs(path.dirname(file)), (candidate, program) => {
+        findIncluding(findAncestorConfigs(path.dirname(file)), (candidate, program) => {
           if (candidate === nearest) {
             skipped = [`"${candidate}" does not include "${file}".`, ...getConfigErrors(program)]
           }
@@ -263,13 +268,9 @@ function getConfigErrors(program: Program | undefined, all = false): string[] {
   ]
 }
 
-function* findAncestorTsconfigs(directory: string): Generator<string> {
+function* findAncestorConfigs(directory: string, names = ['tsconfig.json']): Generator<string> {
   for (let current = directory; ; current = path.dirname(current)) {
-    const candidate = path.join(current, 'tsconfig.json')
-
-    if (existsSync(candidate)) {
-      yield candidate
-    }
+    yield* names.map((name) => path.join(current, name)).filter((file) => existsSync(file))
 
     if (path.dirname(current) === current) {
       return
