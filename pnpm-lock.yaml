@@ -1083,9 +1083,6 @@ importers:
       pinia:
         specifier: ^4.1.0
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.44(typescript@7.0.2))
-      pinia-colada-v1:
-        specifier: npm:@pinia/colada@^1.4.9
-        version: '@pinia/colada@1.4.9(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.44(typescript@7.0.2)))(vue@3.5.44(typescript@7.0.2))'
       vue:
         specifier: ^3.5.44
         version: 3.5.44(typescript@7.0.2)
@@ -4581,12 +4578,6 @@ packages:
         optional: true
       shiki:
         optional: true
-
-  '@pinia/colada@1.4.9':
-    resolution: {integrity: sha512-3kMNQYjSTfFmyiqfE8CTDv2giY1I76j5ZbijhFI4+rnkEBA79PLBPqUKNILACC53Py/XL8jPACeO5jWyXQn51Q==}
-    peerDependencies:
-      pinia: ^2.2.6 || ^3.0.0 || ^4.0.2
-      vue: ^3.5.41
 
   '@pinia/colada@2.0.3':
     resolution: {integrity: sha512-y2HlApd+LmRU3P3h+JE+cYOHQSWpm9zVSFD/xO6XkisI1GxH/UR/I34Jqp/hZgDslNQci3fftpFrQ0vWFrhPtQ==}
@@ -15541,12 +15532,6 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       shiki: 4.5.0
-
-  '@pinia/colada@1.4.9(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.44(typescript@7.0.2)))(vue@3.5.44(typescript@7.0.2))':
-    dependencies:
-      nostics: 1.3.0
-      pinia: 4.1.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.44(typescript@7.0.2))
-      vue: 3.5.44(typescript@7.0.2)
 
   '@pinia/colada@2.0.3(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.44(typescript@7.0.2)))(vue@3.5.44(typescript@7.0.2))':
     dependencies:

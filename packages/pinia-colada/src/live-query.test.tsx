@@ -159,18 +159,15 @@ describe('liveQuery', () => {
 
   it('rejects and keeps the entry stale when the stream ends on abort', async () => {
     const controller = new AbortController()
-    const entry = {
-      key: ['live'],
-      when: 1,
-      state: { value: { status: 'success', data: 0, error: null } },
-    }
+    const queryCache = createQueryCache()
+    const entry = queryCache.ensure({ key: ['live'], query: async () => 0, initialData: () => 0 })
 
     const fetching = liveQuery(async () =>
       (async function* () {
         yield 1
         controller.abort()
       })(),
-    )({ entry, signal: controller.signal } as any)
+    )({ entry, queryCache, signal: controller.signal } as any)
 
     await expect(fetching).rejects.toSatisfy((error) => error === controller.signal.reason)
     expect(entry.when).toBe(0)

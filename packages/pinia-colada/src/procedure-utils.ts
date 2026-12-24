@@ -750,7 +750,7 @@ export class ProcedureUtils<
 
     const key = this.infiniteKey(optionsIn as InfiniteKeyOptions<TInput, UPageParam>)
 
-    // on v2, turns the page query into one that loads all pages, so the options also work with the query cache
+    // turns the page query into one that loads all pages, so the options also work with the query cache
     return defineInfiniteQueryOptions({
       ...restOptions,
       key,
@@ -853,7 +853,6 @@ export class ProcedureUtils<
               return mutationIn(input, fnContext) as PromiseWithError<TOutput, TError>
             }
 
-            // the signal only exists on v2
             return this.call(input, { signal: fnContext.signal, context })
           },
         )

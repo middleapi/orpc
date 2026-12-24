@@ -13,7 +13,7 @@ export function liveQuery<T>(
   { settleOnFirstData = false }: SettleOnFirstDataOptions = {},
 ): (context: UseQueryFnContext) => Promise<T> {
   return async (context) => {
-    const { entry, signal } = context
+    const { entry, queryCache, signal } = context
 
     // a fetch cut short (cancelled, superseded, or its last component left) reopens when used again
     listenAbort(signal, () => {
@@ -33,7 +33,9 @@ export function liveQuery<T>(
       throwIfAborted(signal)
 
       last = { chunk }
-      entry.state.value = { status: 'success', data: chunk, error: null } as any
+      queryCache.setEntryState(entry, { status: 'success', data: chunk, error: null })
+      // stays stale while the stream is open, so a refresh follows it
+      entry.when = 0
 
       if (settleOnFirstData) {
         break

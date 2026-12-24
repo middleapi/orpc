@@ -1,9 +1,16 @@
 import { isDefinedError, ORPCError } from '@orpc/client'
-import { useInfiniteQuery, useMutation, useQuery, useQueryCache } from '@pinia/colada'
+import {
+  useInfiniteQuery,
+  useMutation,
+  useMutationCache,
+  useQuery,
+  useQueryCache,
+} from '@pinia/colada'
 import { defineComponent, ref } from 'vue'
 
 import { createPiniaColadaUtils, PINIA_COLADA_OPERATION_CONTEXT_SYMBOL } from '../src/index'
 import { client, mount, orpc, router } from './__shared__/orpc'
+import { createChunkController, createQueryCache } from './__shared__/utils'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -247,6 +254,24 @@ it('case: with useInfiniteQuery', async () => {
   })
 })
 
+it('case: with infinite options through the query cache', async () => {
+  const queryCache = createQueryCache()
+  const entry = queryCache.ensure(
+    orpc.list.infiniteOptions({
+      input: (cursor: number) => ({ cursor }),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => lastPage.next,
+    }),
+  )
+
+  await queryCache.refresh(entry)
+
+  expect(entry.state.value.data).toEqual({
+    pages: [{ items: ['item-0'], next: 1 }],
+    pageParams: [0],
+  })
+})
+
 it('case: with useMutation', async () => {
   const mounted = mount(
     defineComponent({
@@ -272,6 +297,65 @@ it('case: with useMutation', async () => {
     expect((mounted.vm.mutation as any).error.value).toSatisfy(isDefinedError)
     expect((mounted.vm.mutation as any).error.value.code).toEqual('OVERRIDE')
   })
+})
+
+it('case: with a cancelled mutation', async () => {
+  const create = vi.fn(
+    (_input: { name: string }, { signal }: { signal?: AbortSignal } = {}) =>
+      new Promise<string>((_, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason))
+      }),
+  )
+  const utils = createPiniaColadaUtils({ create })
+  const mounted = mount(
+    defineComponent({
+      setup() {
+        const mutation = useMutation(utils.create.mutationOptions())
+        const mutationCache = useMutationCache()
+
+        return { mutation, mutationCache }
+      },
+      render: () => null,
+    }),
+  )
+
+  const mutating = mounted.vm.mutation.mutateAsync({ name: 'Earth' })
+  await vi.waitFor(() => expect(create).toHaveBeenCalledTimes(1))
+
+  const { mutationCache } = mounted.vm
+  mutationCache.cancel(mutationCache.getEntries()[0]!, new Error('__cancelled__'))
+
+  await expect(mutating).rejects.toThrow('__cancelled__')
+  expect(mounted.vm.mutation.asyncStatus.value).toBe('idle')
+})
+
+it.each([
+  { method: 'streamedOptions', states: [[], ['a'], ['a', 'b']] },
+  { method: 'liveOptions', states: ['a', 'b'] },
+] as const)('case: plugins see each chunk of .$method', async ({ method, states }) => {
+  const controller = createChunkController<string>()
+  const utils = createPiniaColadaUtils({ stream: async () => controller.stream() })
+  const queryCache = createQueryCache()
+  const seen: unknown[] = []
+
+  // how plugins such as the official cache persister detect changes
+  queryCache.$onAction(({ name, args }) => {
+    if (name === 'setEntryState') {
+      seen.push(args[1].data)
+    }
+  })
+
+  const entry = queryCache.ensure((utils.stream as any)[method]())
+  const refreshing = queryCache.refresh(entry)
+
+  controller.push('a')
+  controller.push('b')
+  await vi.waitFor(() => expect(seen).toEqual(states))
+  expect(entry.stale).toBe(true)
+
+  controller.close()
+  await refreshing
+  expect(entry.stale).toBe(false)
 })
 
 it('case: with prefix', async () => {

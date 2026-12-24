@@ -78,23 +78,6 @@ export default defineConfig(({ mode }) => ({
           },
         },
       },
-      {
-        // also test @orpc/pinia-colada against Pinia Colada v1
-        resolve: {
-          alias: [{ find: '@pinia/colada', replacement: 'pinia-colada-v1' }],
-        },
-        test: {
-          name: 'pinia-colada-v1',
-          globals: true,
-          environment: 'jsdom',
-          setupFiles: ['./vitest.javascript.ts', './vitest.jsdom.ts'],
-          include: ['./packages/pinia-colada/**/*.test.{ts,tsx}'],
-          exclude: [...defaultExclude, '**/*.v2.test.ts'],
-          benchmark: {
-            exclude: ['**/**'],
-          },
-        },
-      },
     ],
   },
 }))

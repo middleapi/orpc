@@ -10,7 +10,7 @@ import {
 import * as StreamQueryModule from './stream-query'
 import { PINIA_COLADA_OPERATION_CONTEXT_SYMBOL } from './types'
 
-// keep the page query as is, so tests can call it directly on both v1 and v2
+// keep the page query as is, so tests can call it directly
 vi.mock('@pinia/colada', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@pinia/colada')>()),
   defineInfiniteQueryOptions: (options: unknown) => options,
@@ -21,6 +21,11 @@ const streamedQuerySpy = vi.spyOn(StreamQueryModule, 'serializableStreamedQuery'
 const liveQuerySpy = vi.spyOn(LiveQueryModule, 'liveQuery')
 
 const signal = new AbortController().signal
+const queryCache = {
+  setEntryState: (entry: any, state: any) => {
+    entry.state.value = state
+  },
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -172,7 +177,7 @@ describe('procedureUtils', () => {
       expect(options.fnOptions).toBeUndefined() // consumed, not forwarded to pinia colada
 
       client.mockResolvedValueOnce(stream('a', 'b'))
-      await expect(options.query({ signal, entry })).resolves.toEqual(['a', 'b'])
+      await expect(options.query({ signal, entry, queryCache })).resolves.toEqual(['a', 'b'])
 
       expect(streamedQuerySpy).toHaveBeenCalledTimes(1)
       expect(streamedQuerySpy).toHaveBeenCalledWith(expect.any(Function), { maxChunks: 3 })
@@ -206,6 +211,7 @@ describe('procedureUtils', () => {
       client.mockResolvedValueOnce(stream('a'))
       await options.query({
         signal,
+        queryCache,
         entry: { ...entry, state: { value: { ...entry.state.value } } },
       })
 
@@ -219,7 +225,7 @@ describe('procedureUtils', () => {
       const options = utils.streamedOptions({ input: 1 } as any) as any
 
       client.mockResolvedValueOnce('__not_iterable__')
-      await expect(options.query({ signal, entry })).rejects.toThrow(
+      await expect(options.query({ signal, entry, queryCache })).rejects.toThrow(
         'streamedQuery requires an AsyncIteratorObject output',
       )
     })
@@ -231,7 +237,7 @@ describe('procedureUtils', () => {
       })
 
       const query = vi.fn().mockResolvedValue(['__custom__'])
-      const fnContext = { signal, entry } as any
+      const fnContext = { signal, entry, queryCache } as any
       const options = interceptedUtils.streamedOptions({ query } as any) as any
 
       await expect(options.query(fnContext)).resolves.toEqual(['__custom__'])
@@ -258,7 +264,7 @@ describe('procedureUtils', () => {
         input: 1,
         context: { batch: true },
       } as any) as any
-      const fnContext = { signal, entry } as any
+      const fnContext = { signal, entry, queryCache } as any
 
       client.mockResolvedValueOnce(stream('a'))
       await expect(options.query(fnContext)).resolves.toEqual(['a'])
@@ -397,7 +403,7 @@ describe('procedureUtils', () => {
       })
 
       client.mockResolvedValueOnce(stream('a', 'b'))
-      await expect(options.query({ signal, entry })).resolves.toEqual('b')
+      await expect(options.query({ signal, entry, queryCache })).resolves.toEqual('b')
 
       expect(liveQuerySpy).toHaveBeenCalledTimes(1)
       expect(client).toHaveBeenCalledTimes(1)
@@ -424,7 +430,11 @@ describe('procedureUtils', () => {
 
       client.mockResolvedValueOnce(stream('a', 'b'))
       await expect(
-        options.query({ signal, entry: { ...entry, state: { value: { ...entry.state.value } } } }),
+        options.query({
+          signal,
+          queryCache,
+          entry: { ...entry, state: { value: { ...entry.state.value } } },
+        }),
       ).resolves.toEqual('a')
 
       expect(liveQuerySpy).toHaveBeenCalledWith(expect.any(Function), { settleOnFirstData: true })
@@ -434,7 +444,7 @@ describe('procedureUtils', () => {
       const options = utils.liveOptions({ input: 1 } as any) as any
 
       client.mockResolvedValueOnce('__not_iterable__')
-      await expect(options.query({ signal, entry })).rejects.toThrow(
+      await expect(options.query({ signal, entry, queryCache })).rejects.toThrow(
         'liveQuery requires an AsyncIteratorObject output',
       )
     })
@@ -446,7 +456,7 @@ describe('procedureUtils', () => {
       })
 
       const query = vi.fn().mockResolvedValue('__custom__')
-      const fnContext = { signal, entry } as any
+      const fnContext = { signal, entry, queryCache } as any
       const options = interceptedUtils.liveOptions({ query } as any) as any
 
       await expect(options.query(fnContext)).resolves.toEqual('__custom__')
@@ -473,7 +483,7 @@ describe('procedureUtils', () => {
         input: 1,
         context: { batch: true },
       } as any) as any
-      const fnContext = { signal, entry } as any
+      const fnContext = { signal, entry, queryCache } as any
 
       client.mockResolvedValueOnce(stream('a'))
       await expect(options.query(fnContext)).resolves.toEqual('a')
@@ -1079,9 +1089,10 @@ describe('procedureUtils', () => {
       })
 
       client.mockResolvedValueOnce('__mocked__')
-      await expect(options.mutation(1, {})).resolves.toEqual('__mocked__')
+      await expect(options.mutation(1, { signal })).resolves.toEqual('__mocked__')
       expect(client).toHaveBeenCalledTimes(1)
       expect(client).toHaveBeenCalledWith(1, {
+        signal,
         context: {
           [PINIA_COLADA_OPERATION_CONTEXT_SYMBOL]: {
             key: generateOperationKeySpy.mock.results[1]!.value,

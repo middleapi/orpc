@@ -54,9 +54,11 @@ export function serializableStreamedQuery<T>(
   }: SerializableStreamedQueryOptions & SettleOnFirstDataOptions = {},
 ): (context: UseQueryFnContext) => Promise<T[]> {
   return async (context) => {
-    const { entry, signal } = context
+    const { entry, queryCache, signal } = context
     const write = (data: T[]): T[] => {
-      entry.state.value = { status: 'success', data, error: null } as any
+      queryCache.setEntryState(entry, { status: 'success', data, error: null })
+      // stays stale while the stream is open, so a refresh follows it
+      entry.when = 0
       return data
     }
 

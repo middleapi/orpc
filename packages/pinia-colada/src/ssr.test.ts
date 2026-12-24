@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { Client } from '@orpc/client'
 
 import { createQueryCache } from '../tests/__shared__/utils'
