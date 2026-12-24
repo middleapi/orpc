@@ -163,6 +163,61 @@ describe('arkTypeToJsonSchemaConverter', () => {
     })
   })
 
+  describe('default values', () => {
+    const date = new Date('2020-01-01')
+    const bigint = { 'type': 'string', 'pattern': '^-?[0-9]+$', 'x-native-type': 'bigint' }
+
+    it.each([
+      ['bigint', type({ a: 'bigint = 1n' }), { ...bigint, default: '1' }],
+      ['string', type({ a: 'string = "x"' }), { type: 'string', default: 'x' }],
+      [
+        'array',
+        type({ a: ['string[]', '=', () => ['x']] }),
+        { type: 'array', items: { type: 'string' }, default: ['x'] },
+      ],
+      [
+        'Date',
+        type({ a: ['Date', '=', () => date] }),
+        { 'type': 'string', 'format': 'date-time', 'x-native-type': 'date', 'default': date },
+      ],
+    ] as const)('keeps %s defaults', (_, schema, a) => {
+      expect(converter.convert(schema, 'input')).toEqual([
+        { type: 'object', properties: { a } },
+        false,
+      ])
+    })
+
+    it.each([
+      [
+        'nested bigint',
+        type({ a: ['bigint[]', '=', () => [1n]] }),
+        { type: 'array', items: bigint },
+      ],
+      ['symbol', type({ a: ['symbol', '=', Symbol('x')] }), {}],
+    ] as const)('omits %s defaults', (_, schema, a) => {
+      const [jsonSchema] = converter.convert(schema, 'input')
+
+      expect(jsonSchema).toStrictEqual({ type: 'object', properties: { a } })
+    })
+
+    it('supports custom fallbacks', () => {
+      const schema = type({ a: 'bigint = 1n' })
+      const passthrough = new ArkTypeToJsonSchemaConverter({ fallback: (ctx) => ctx.base })
+      const custom = new ArkTypeToJsonSchemaConverter({
+        fallback: (ctx) => (ctx.code === 'defaultValue' ? ('custom' as any) : ctx.base),
+      })
+
+      expect(passthrough.convert(schema, 'input')).toEqual([
+        { type: 'object', properties: { a: { ...bigint, default: '1' } } },
+        false,
+      ])
+      expect(custom.convert(schema, 'input')).toEqual([
+        { type: 'object', properties: { a: { ...bigint, default: 'custom' } } },
+        false,
+      ])
+    })
+  })
+
   it('passes built-in fallback mutations through custom handlers', () => {
     const functionConverter = new ArkTypeToJsonSchemaConverter({
       fallback: (ctx) => {
