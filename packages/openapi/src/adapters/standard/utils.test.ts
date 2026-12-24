@@ -1,7 +1,62 @@
+import { isAsyncIteratorObject } from '@orpc/shared'
+
 import { OpenAPISerializer } from '../../openapi-serializer'
-import { serializeHeaders } from './utils'
+import { serializeBody, serializeHeaders } from './utils'
 
 const serializer = new OpenAPISerializer()
+
+describe('serializeBody', () => {
+  const data = { a: 1, b: ['x'], date: new Date('2020-01-02T03:04:05.000Z') }
+  const entries = [
+    ['a', '1'],
+    ['b[0]', 'x'],
+    ['date', '2020-01-02T03:04:05.000Z'],
+  ]
+
+  it('encodes as FormData for the form-data hint', () => {
+    const body = serializeBody(data, 'form-data', serializer)
+
+    expect(body).toBeInstanceOf(FormData)
+    expect(Array.from(body as FormData)).toEqual(entries)
+  })
+
+  it('encodes as URLSearchParams for the url-search-params hint', () => {
+    const body = serializeBody(data, 'url-search-params', serializer)
+
+    expect(body).toBeInstanceOf(URLSearchParams)
+    expect(Array.from(body as URLSearchParams)).toEqual(entries)
+  })
+
+  it('ignores other hints', () => {
+    for (const hint of [
+      undefined,
+      'json',
+      'file',
+      'octet-stream',
+      'event-stream',
+      'none',
+    ] as const) {
+      expect(serializeBody(data, hint, serializer)).toEqual(serializer.serialize(data))
+    }
+  })
+
+  it.each(['form-data', 'url-search-params'] as const)(
+    'keeps already encoded bodies for the %s hint',
+    (hint) => {
+      for (const body of [
+        new ReadableStream(),
+        new Blob(['a=1']),
+        new FormData(),
+        new URLSearchParams('a=1'),
+      ]) {
+        expect(serializeBody(body, hint, serializer)).toBe(body)
+      }
+
+      const iterator = (async function* () {})()
+      expect(isAsyncIteratorObject(serializeBody(iterator, hint, serializer))).toBe(true)
+    },
+  )
+})
 
 describe('serializeHeaders', () => {
   it('keeps string and string[] values as-is', () => {

@@ -16,7 +16,7 @@ import {
   parseEmptyableJSON,
   stringifyJSON,
 } from '@orpc/shared'
-import type { StandardLazyRequest, StandardResponse } from '@standard-server/core'
+import type { StandardBody, StandardLazyRequest, StandardResponse } from '@standard-server/core'
 import { parseStandardUrl } from '@standard-server/core'
 
 import { DEFAULT_OPENAPI_INPUT_STRUCTURE, DEFAULT_OPENAPI_OUTPUT_STRUCTURE } from '../../constants'
@@ -26,7 +26,7 @@ import { OpenAPISerializer } from '../../openapi-serializer'
 import { isBodylessMethod } from '../../utils'
 import type { OpenAPIMatcherOptions } from './openapi-matcher'
 import { OpenAPIMatcher } from './openapi-matcher'
-import { serializeHeaders } from './utils'
+import { serializeBody, serializeHeaders } from './utils'
 
 export interface OpenAPIHandlerCodecCoreOptions<_T extends Context> {
   /**
@@ -135,7 +135,7 @@ export class OpenAPIHandlerCodecCore<T extends Context> {
       return {
         status: successStatus,
         headers: {},
-        body: this.serializer.serialize(output),
+        body: this.serializeOutputBody(output, meta),
       }
     }
 
@@ -157,8 +157,15 @@ export class OpenAPIHandlerCodecCore<T extends Context> {
       status: output.status ?? successStatus,
       headers:
         output.headers !== undefined ? serializeHeaders(output.headers, this.serializer) : {},
-      body: this.serializer.serialize(output.body),
+      body: this.serializeOutputBody(output.body, meta),
     }
+  }
+
+  private serializeOutputBody(body: unknown, meta: OpenAPIMeta | undefined): StandardBody {
+    // `undefined` stays bodyless even with a hint, since statuses like 204 cannot have a body
+    return body === undefined
+      ? undefined
+      : serializeBody(body, meta?.responseBodyHint, this.serializer)
   }
 
   encodeError(error: AnyORPCError): StandardResponse {

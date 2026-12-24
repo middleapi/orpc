@@ -1,8 +1,44 @@
 import type { Public } from '@orpc/shared'
-import { isNonPrimitive, NullProtoObj } from '@orpc/shared'
-import type { StandardHeaders } from '@standard-server/core'
+import { isAsyncIteratorObject, isNonPrimitive, NullProtoObj } from '@orpc/shared'
+import type { StandardBody, StandardBodyHint, StandardHeaders } from '@standard-server/core'
 
 import type { OpenAPIJsonSerializer } from '../../openapi-json-serializer'
+import type { OpenAPISerializer } from '../../openapi-serializer'
+
+/**
+ * Serializes a body in the format its hint makes the receiver parse.
+ * Only `form-data` and `url-search-params` change the format.
+ */
+export function serializeBody(
+  data: unknown,
+  hint: StandardBodyHint | undefined,
+  serializer: Public<OpenAPISerializer>,
+): StandardBody {
+  if (
+    (hint !== 'form-data' && hint !== 'url-search-params') ||
+    // Already encoded by the user
+    data instanceof ReadableStream ||
+    data instanceof Blob ||
+    data instanceof FormData ||
+    data instanceof URLSearchParams ||
+    isAsyncIteratorObject(data)
+  ) {
+    return serializer.serialize(data)
+  }
+
+  const form = serializer.serialize(data, { asFormData: true }) as FormData
+
+  return hint === 'form-data' ? form : toURLSearchParams(form)
+}
+
+export function toURLSearchParams(form: FormData): URLSearchParams {
+  const params = new URLSearchParams()
+  for (const [key, value] of form) {
+    // oxlint-disable-next-line typescript/no-base-to-string
+    params.append(key, String(value))
+  }
+  return params
+}
 
 export function serializeHeaders(
   headers: object,
