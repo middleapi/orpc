@@ -171,7 +171,13 @@ export abstract class BaseRedisPublisher<T extends Record<string, object>> exten
       )
     }
 
-    await this.evalScript(PUBLISH_SCRIPT, [channel], args)
+    try {
+      await this.evalScript(PUBLISH_SCRIPT, [channel], args)
+    } catch (error) {
+      // The TTL may not be set, so let the next publish set it.
+      this.lastTrimTimes.delete(channel)
+      throw error
+    }
   }
 
   protected async subscribeListener<K extends keyof T & string>(
