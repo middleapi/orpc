@@ -111,11 +111,14 @@ export class OpenAPIHandlerCodecCore<T extends Context> {
       }
     }
 
+    const body = this.serializer.deserialize(await request.resolveBody(meta?.requestBodyHint))
+
+    // Leave absent values out, since some schemas reject an optional key set to `undefined`
     return {
-      params,
+      ...(params !== undefined && { params }),
       query: this.deserializeQuery(request.url, meta?.queryStyles),
       headers: request.headers,
-      body: this.serializer.deserialize(await request.resolveBody(meta?.requestBodyHint)),
+      ...(body !== undefined && { body }),
     }
   }
 
@@ -220,6 +223,12 @@ export class OpenAPIHandlerCodecCore<T extends Context> {
         } catch {
           parsedValue = last
         }
+      }
+
+      if (parsedValue === undefined) {
+        // Leave the key out, since some schemas reject an optional key set to `undefined`
+        delete parsed[key]
+        return
       }
 
       parsed[key] = this.serializer.deserialize(parsedValue)

@@ -629,6 +629,21 @@ describe('openAPIHandlerCodec', () => {
           body: undefined,
         })
       })
+
+      it('leaves out params and body when they are absent', async () => {
+        const codec = new OpenAPIHandlerCodec(
+          os
+            .meta(openapi({ method: 'POST', path: '/planets', inputStructure: 'detailed' }))
+            .handler(vi.fn()),
+        )
+
+        const result = await codec.resolveProcedure(
+          createRequest({ method: 'POST', url: '/planets' }),
+          options as any,
+        )
+
+        expect(Object.keys((await result!.decodeInput()) as object)).toEqual(['query', 'headers'])
+      })
     })
 
     describe('queryParsing', () => {
@@ -785,8 +800,6 @@ describe('openAPIHandlerCodec', () => {
                     spaceObject: 'space-delimited-object',
                     pipeArray: 'pipe-delimited-array',
                     pipeObject: 'pipe-delimited-object',
-                    primitive: 'primitive',
-                    json: 'json',
                   },
                 }),
               )
@@ -808,9 +821,26 @@ describe('openAPIHandlerCodec', () => {
             spaceObject: {},
             pipeArray: [],
             pipeObject: {},
-            primitive: undefined,
-            json: undefined,
           })
+        },
+      )
+
+      it.each(['/', '/?json=', '/?primitive[a]=1&json[a]=1'] as const)(
+        'leaves out the key of an absent value for the primitive and json styles: %s',
+        async (url) => {
+          const procedure = os
+            .meta(openapi({ method: 'GET', queryStyles: { primitive: 'primitive', json: 'json' } }))
+            .handler(vi.fn())
+          const codec = new OpenAPIHandlerCodec(procedure)
+
+          const result = await codec.resolveProcedure(
+            createRequest({ method: 'GET', url }),
+            options as any,
+          )
+          const input = (await result!.decodeInput()) as object
+
+          expect(input).not.toHaveProperty('primitive')
+          expect(input).not.toHaveProperty('json')
         },
       )
 

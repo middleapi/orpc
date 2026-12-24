@@ -2,6 +2,7 @@ import { createORPCClient, ORPCError } from '@orpc/client'
 import { os } from '@orpc/server'
 import { RethrowHandlerPlugin } from '@orpc/server/plugins'
 import type { StandardHandlerPlugin } from '@orpc/server/standard'
+import * as z from 'zod'
 
 import { openapi } from '../../meta'
 import { OpenAPIHandler } from './openapi-handler'
@@ -113,6 +114,34 @@ describe('openapiHandler', () => {
     expect(response).toBeInstanceOf(Response)
     expect(response!.status).toBe(200)
     return expect(response!.text()).resolves.toBe('"intercepted"')
+  })
+})
+
+describe('openapiHandler with absent optional inputs', () => {
+  it.each([
+    [
+      'primitive and json query styles',
+      'GET',
+      openapi({ method: 'GET', path: '/', queryStyles: { q: 'primitive', filter: 'json' } }),
+      z.object({ q: z.string().exactOptional(), filter: z.object({}).exactOptional() }),
+    ],
+    [
+      'detailed params and body',
+      'POST',
+      openapi({ method: 'POST', path: '/', inputStructure: 'detailed' }),
+      z.object({ params: z.object({}).exactOptional(), body: z.object({}).exactOptional() }),
+    ],
+  ])('accepts an empty request: %s', async (_, method, meta, schema) => {
+    const procedure = os
+      .meta(meta)
+      .input(schema)
+      .handler(({ input }) => input)
+    const handler = new OpenAPIHandler(procedure)
+
+    const { response } = await handler.handle(new Request('https://example.com/', { method }))
+
+    expect(response!.status).toBe(200)
+    await expect(response!.json()).resolves.toEqual({})
   })
 })
 
