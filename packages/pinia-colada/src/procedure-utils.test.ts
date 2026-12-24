@@ -10,6 +10,12 @@ import {
 import * as StreamQueryModule from './stream-query'
 import { PINIA_COLADA_OPERATION_CONTEXT_SYMBOL } from './types'
 
+// keep the page query as is, so tests can call it directly on both v1 and v2
+vi.mock('@pinia/colada', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@pinia/colada')>()),
+  defineInfiniteQueryOptions: (options: unknown) => options,
+}))
+
 const generateOperationKeySpy = vi.spyOn(KeyModule, 'generateOperationKey')
 const streamedQuerySpy = vi.spyOn(StreamQueryModule, 'serializableStreamedQuery')
 const liveQuerySpy = vi.spyOn(LiveQueryModule, 'liveQuery')
