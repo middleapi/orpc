@@ -701,6 +701,61 @@ describe('openAPIGenerator operation builders', () => {
       ])
     })
 
+    describe('array query params', () => {
+      const strings = { type: 'array', items: { type: 'string' } } as const
+      const brackets = { name: 'tags[]', style: 'form', explode: true }
+      const plain = { name: 'tags' }
+      const deepObject = { name: 'tags', style: 'deepObject', explode: true }
+
+      it.each<[name: string, schema: JsonSchema, expected: object]>([
+        ['primitives', strings, brackets],
+        ['refs to primitives', { type: 'array', items: { $ref: '#/$defs/Tag' } }, brackets],
+        [
+          'a union of primitives',
+          { type: 'array', items: { anyOf: [{ type: 'string' }, { type: 'number' }] } },
+          brackets,
+        ],
+        [
+          'a tuple of primitives',
+          { type: 'array', prefixItems: [{ type: 'string' }, { type: 'number' }], items: false },
+          brackets,
+        ],
+        ['a nullable array', { anyOf: [strings, { type: 'null' }] }, brackets],
+        [
+          'a union of arrays',
+          { anyOf: [strings, { type: 'array', items: { type: 'number' } }] },
+          brackets,
+        ],
+        ['an array or its item', { anyOf: [strings, { type: 'string' }] }, plain],
+        ['an array or another primitive', { anyOf: [strings, { type: 'number' }] }, plain],
+        ['null only', { type: 'null' }, plain],
+        ['an array or an object', { anyOf: [strings, { type: 'object' }] }, deepObject],
+        ['arrays', { type: 'array', items: strings }, deepObject],
+        ['objects', { type: 'array', items: { type: 'object' } }, deepObject],
+      ])('documents %s', (_, schema, expected) => {
+        const { ctx, operation } = createContext()
+
+        buildRequest(
+          ctx,
+          operation,
+          testDef({
+            inputs: [
+              testSchema({
+                type: 'object',
+                properties: { tags: schema },
+                $defs: { Tag: { type: 'string', enum: ['a', 'b'] } },
+              }),
+            ],
+          }),
+          { method: 'GET' },
+          undefined,
+        )
+
+        const { name, style, explode } = operation.parameters![0] as OpenAPIV3_2.ParameterObject
+        expect({ name, style, explode }).toEqual(expected)
+      })
+    })
+
     it('maps HEAD inputs to query parameters like GET', () => {
       const { ctx, operation } = createContext()
       const path = '/planets/{id}' as const

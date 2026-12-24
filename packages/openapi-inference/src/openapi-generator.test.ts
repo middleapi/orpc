@@ -4730,7 +4730,7 @@ describe('openAPIGenerator', () => {
         )
         expect(parameter('/search', 'get', name).style, name).toBeUndefined()
       }
-      expect(parameter('/search', 'get', 'list').schema).toEqual({ type: 'array', items: string })
+      expect(parameter('/search', 'get', 'list[]').schema).toEqual({ type: 'array', items: string })
       expect(parameter('/search', 'get', 'nested').schema.properties.pattern).toEqual(string)
       // the model keeps its form in a request body
       expect(parameter('/search', 'get', 'attachment').schema).toEqual({
@@ -4810,14 +4810,19 @@ describe('openAPIGenerator', () => {
           Object.values(i).some((o: any) => o.operationId === name),
         )! as [string, any]
         const operation = item[request.method.toLowerCase()]
-        const documented = operation.parameters ?? []
+        // `list[]` documents the field `list`
+        const documented = (operation.parameters ?? []).map((p: any) => ({
+          ...p,
+          name: new BracketNotationSerializer().parsePath(p.name)[0]!,
+        }))
 
         // a value sent whole is documented as one, a plain object or array by its fields
         const query = new BracketNotationSerializer().deserialize([...url.searchParams])
         for (const key of url.searchParams.keys()) {
           const [field] = new BracketNotationSerializer().parsePath(key)
           const p = documented.find((p: any) => p.in === 'query' && p.name === field)
-          expect(p?.style, `${name}: ${key}`).toBe(key === field ? undefined : 'deepObject')
+          const style = p?.schema.type === 'array' ? 'form' : 'deepObject'
+          expect(p?.style, `${name}: ${key}`).toBe(key === field ? undefined : style)
         }
         // the decoded values match the documented schemas, read as the handler's coercion would
         const values: Record<string, unknown> = { ...query }

@@ -3662,7 +3662,11 @@ describe('documented values match what is sent and written', async () => {
   /** The problems of a request against its documented operation */
   const validateRequest = async (request: Request, path: string, operation: any) => {
     const url = new URL(request.url)
-    const documented: any[] = operation.parameters ?? []
+    // `tags[]` documents the field `tags`
+    const documented: any[] = (operation.parameters ?? []).map((p: any) => ({
+      ...p,
+      name: new BracketNotationSerializer().parsePath(p.name)[0]!,
+    }))
     // a hole of an array (an item sent as nothing) is compared as the `null` JSON writes
     const values: Record<string, unknown> = JSON.parse(
       JSON.stringify(new BracketNotationSerializer().deserialize([...url.searchParams]) ?? {}),

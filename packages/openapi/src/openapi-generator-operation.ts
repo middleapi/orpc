@@ -15,10 +15,10 @@ import {
   extractJsonObjectSchemaAdditionalProperties,
   extractJsonObjectSchemaEntries,
   flattenJsonUnionSchema,
+  isJsonArraySchema,
   isJsonFileSchema,
   isJsonPrimitiveSchema,
   isUnconstrainedSchema,
-  matchArrayableJsonSchema,
   resolveJsonSchemaLocalPointer,
   resolveJsonSchemaRootLocalRef,
 } from '@orpc/json-schema'
@@ -321,13 +321,19 @@ function renderQueryParameters(
       delete parameter.schema
       delete parameter.allowReserved
     } else if (style === undefined) {
-      if (!flattenJsonUnionSchema(schema).every(isPrimitive)) {
-        const arrayable = matchArrayableJsonSchema(schema)
+      const members = flattenJsonUnionSchema(schema)
 
-        if (!arrayable || !flattenJsonUnionSchema(arrayable[0]).every(isPrimitive)) {
-          parameter.style = 'deepObject'
-          parameter.explode = true
-        }
+      if (
+        members.some(isPrimitiveArray) &&
+        members.every((s) => isPrimitiveArray(s) || isNull(s))
+      ) {
+        // a single `tags=a` is decoded as a string, a single `tags[]=a` as an array
+        parameter.name = `${name}[]`
+        parameter.style = 'form'
+        parameter.explode = true
+      } else if (!members.every((s) => isPrimitive(s) || isPrimitiveArray(s))) {
+        parameter.style = 'deepObject'
+        parameter.explode = true
       }
     } else {
       const _expect: 'primitive' | 'array' = style
@@ -857,4 +863,26 @@ function mayHoldNoFiles(
 
 function isPrimitive(schema: JsonSchema): boolean {
   return isJsonPrimitiveSchema(resolveJsonSchemaRootLocalRef(schema))
+}
+
+function isNull(schema: JsonSchema): boolean {
+  return ensureJsonSchemaObject(resolveJsonSchemaRootLocalRef(schema)).type === 'null'
+}
+
+function isPrimitiveArray(schema: JsonSchema): boolean {
+  const resolved = resolveJsonSchemaRootLocalRef(schema)
+
+  if (!isJsonArraySchema(resolved)) {
+    return false
+  }
+
+  const { $defs } = ensureJsonSchemaObject(schema)
+  const items = [...(resolved.prefixItems ?? []), resolved.items ?? true]
+
+  return items.every(
+    (item) =>
+      // a tuple has no other items
+      item === false ||
+      flattenJsonUnionSchema({ ...ensureJsonSchemaObject(item), $defs }).every(isPrimitive),
+  )
 }
