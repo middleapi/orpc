@@ -728,6 +728,62 @@ describe('jsonSchemaCoercer', () => {
       })
     })
 
+    it('coerces a branch that contains a file', () => {
+      // z.object({ file: z.file(), width: z.number() }).nullable()
+      const branch = (file: Record<string, unknown>) => ({
+        type: 'object',
+        properties: { file, width: { type: 'number' } },
+        required: ['file', 'width'],
+      })
+      const fileSchema = { type: 'string', format: 'binary', contentEncoding: 'binary' }
+      const nullable = (file: Record<string, unknown>) => ({
+        anyOf: [branch(file), { type: 'null' }],
+      })
+
+      const file = new File(['content'], 'image.png')
+      const blob = new Blob(['content'])
+
+      expect(coerce(nullable(fileSchema), { file, width: '100' })).toEqual({ file, width: 100 })
+      expect(coerce(nullable(fileSchema), { file: blob, width: '100' })).toEqual({
+        file: blob,
+        width: 100,
+      })
+      expect(
+        coerce(nullable({ type: 'array', items: fileSchema }), {
+          file: [file, file],
+          width: '100',
+        }),
+      ).toEqual({ file: [file, file], width: 100 })
+      expect(coerce(nullable(fileSchema), { file: {}, width: '100' })).toEqual({
+        file: {},
+        width: '100',
+      })
+
+      // only a file schema accepts a file, encoded or plain text does not
+      const base64 = { type: 'string', contentMediaType: 'image/png', contentEncoding: 'base64' }
+      expect(coerce(nullable(base64), { file, width: '100' })).toEqual({ file, width: '100' })
+      expect(coerce(nullable({ type: 'string' }), { file, width: '100' })).toEqual({
+        file,
+        width: '100',
+      })
+
+      const textOrFile = {
+        anyOf: [
+          {
+            type: 'object',
+            properties: { file: { type: 'string' }, width: { type: 'boolean' } },
+            required: ['file', 'width'],
+          },
+          branch(fileSchema),
+        ],
+      }
+      expect(coerce(textOrFile, { file, width: '100' })).toEqual({ file, width: 100 })
+      expect(coerce(textOrFile, { file: 'text', width: 'on' })).toEqual({
+        file: 'text',
+        width: true,
+      })
+    })
+
     it('prefers the branch that describes every key', () => {
       const partial = { type: 'object', properties: { a: { type: 'number' } } }
       const full = { type: 'object', properties: { a: { type: 'number' }, b: { type: 'boolean' } } }
