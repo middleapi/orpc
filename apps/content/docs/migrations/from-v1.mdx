@@ -1340,6 +1340,10 @@ const publisher = new IORedisPublisher({
 
 </CodeGroup>
 
+:::warning
+The default `prefix` of the Redis and Upstash adapters changed from `orpc:publisher:` to an empty string. If your Redis instance is shared, set a new `prefix`. Do not reuse the v1 one, because v2 cannot read v1 events.
+:::
+
 The Durable Object adapter moved to `@orpc/cloudflare`, with `PublisherDurableObject` renamed to `DurablePublisherObject`. Its `resume` options are in milliseconds too: `retentionSeconds` became `ttl`, and `cleanupIntervalSeconds` became `cleanupInterval`.
 
 ### Rate Limit
@@ -1381,6 +1385,12 @@ const example = os
 ```
 
 </CodeGroup>
+
+`MemoryRateLimiter` and `RedisRateLimiter` now use a fixed window instead of a sliding window. A client can make nearly twice `maxRequests` in a short burst around a window reset, so lower the limit if that matters.
+
+:::warning
+The default `prefix` of `RedisRateLimiter` changed from `orpc:ratelimit:` to an empty string. If your Redis instance is shared, set a new `prefix`. Do not reuse the v1 one: v1 stored sorted sets and v2 stores counters, so requests fail with `WRONGTYPE` until the v1 keys expire.
+:::
 
 Blocking mode is now a flat `timeout` option: replace `blockingUntilReady: { enabled: true, timeout }` with `timeout`.
 

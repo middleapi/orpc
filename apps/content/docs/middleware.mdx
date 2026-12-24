@@ -65,6 +65,22 @@ const getProfile = os
 `implement(contract)` ignores middleware metadata. Put it in the contract instead.
 :::
 
+:::warning
+Middleware also carries the metadata of the builder it is created from, so using it on that same builder applies the metadata again:
+
+```ts
+const base = os.meta(openapi({ prefix: '/v1' }))
+const auth = base.middleware(async ({ next }) => next())
+
+const me = base
+  .use(auth) // prefix: '/v1/v1'
+  .meta(openapi({ path: '/me' })) // served at /v1/v1/me
+  .handler(() => ({}))
+```
+
+Create the middleware from a builder without that metadata, such as `os.middleware(...)`.
+:::
+
 ## Typesafe Errors
 
 Use `.errors` to attach error definitions to middleware. These errors are available in the middleware and any procedures that use it. Learn more in the [Typesafe Error Handling documentation](/docs/error-handling#typesafe-errors).
