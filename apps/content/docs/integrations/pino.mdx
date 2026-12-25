@@ -12,7 +12,7 @@ This guide assumes familiarity with [Pino](https://getpino.io/). Review the offi
 ## Installation
 
 ```package-install
-npm install @orpc/pino@beta pino@beta
+npm install @orpc/pino@beta pino
 ```
 
 ## Setup
@@ -96,7 +96,13 @@ You can provide a custom logger instance for specific requests by passing it thr
 import { PINO_LOGGER_CONTEXT_SYMBOL, PinoLoggerContext, PinoHandlerPlugin } from '@orpc/pino'
 
 const logger = pino()
-const httpLogger = pinoHttp({ logger })
+const httpLogger = pinoHttp({
+  logger,
+  serializers: {
+    // pino-http logs the query by default, which holds the input of GET requests
+    req: ({ query, ...req }) => ({ ...req, url: req.url.split('?')[0] }), // [!code highlight]
+  },
+})
 
 interface ServerContext extends PinoLoggerContext {} // [!code highlight]
 

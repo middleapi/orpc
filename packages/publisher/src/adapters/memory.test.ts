@@ -75,14 +75,14 @@ describe('memoryPublisher', () => {
 
       expect(firstDelivered).toEqual(firstPayload)
       expect(firstDelivered).not.toBe(firstPayload)
-      expect(getEventMeta(firstDelivered)?.id).toBe('1')
+      expect(getEventMeta(firstDelivered)?.id).toBe((Date.now() * 1000 + 1).toString(36))
 
       expect(secondDelivered).toEqual(secondPayload)
       expect(secondDelivered).not.toBe(secondPayload)
-      expect(getEventMeta(secondDelivered)?.id).toBe('2')
+      expect(getEventMeta(secondDelivered)?.id).toBe((Date.now() * 1000 + 2).toString(36))
 
       expect(thirdDelivered).toEqual(thirdPayload)
-      expect(getEventMeta(thirdDelivered)?.id).toBe('3')
+      expect(getEventMeta(thirdDelivered)?.id).toBe((Date.now() * 1000 + 3).toString(36))
 
       const resumed = vi.fn()
       const unsubscribeResume = await publisher.subscribe('message', resumed, {
@@ -110,6 +110,30 @@ describe('memoryPublisher', () => {
       await unsubscribeResume()
       await unsubscribeEmptyResume()
       await unsubscribeAfterTail()
+    })
+
+    it('resumes new events after a restart when lastEventId was issued before it', async () => {
+      const beforeRestart = new MemoryPublisher<TestEvents>({ resume: true })
+      const listener = vi.fn()
+      await beforeRestart.subscribe('message', listener)
+      for (let i = 0; i < 50; i++) {
+        await beforeRestart.publish('message', { text: `before-${i}` })
+      }
+      const lastEventId = getEventMeta(listener.mock.lastCall![0])!.id!
+
+      vi.advanceTimersByTime(1)
+
+      const afterRestart = new MemoryPublisher<TestEvents>({ resume: true })
+      await afterRestart.publish('message', { text: 'after-1' })
+      await afterRestart.publish('message', { text: 'after-2' })
+
+      // '1e' is an id from before ids were seeded from the clock
+      for (const id of [lastEventId, '1e']) {
+        const resumed = vi.fn()
+        await afterRestart.subscribe('message', resumed, { lastEventId: id })
+
+        expect(resumed.mock.calls).toEqual([[{ text: 'after-1' }], [{ text: 'after-2' }]])
+      }
     })
 
     it('expires old events lazily for AsyncIteratorObject subscribers', async () => {

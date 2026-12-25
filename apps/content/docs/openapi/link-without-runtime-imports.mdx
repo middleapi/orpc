@@ -35,7 +35,11 @@ export async function getMinifiedContract(): Promise<RouterContract> {
 ```
 
 - `unlazyRouter` resolves any [lazy routers](/docs/router#lazy-router) so the whole router can be minified.
-- `minifyRouterContract` preserves only the metadata the client needs; schemas and handlers are stripped out.
+- `minifyRouterContract` strips schemas, error definitions, and handlers, but keeps all [metadata](/docs/metadata).
+
+:::warning
+The bundle includes all metadata, including your own. Do not put secrets in metadata you ship to clients.
+:::
 
 ## Create the Link
 

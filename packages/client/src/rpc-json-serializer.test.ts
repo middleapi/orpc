@@ -271,6 +271,44 @@ describe('rpcJsonSerializer: edge cases', () => {
   })
 })
 
+describe('rpcJsonSerializer: serialized output', () => {
+  const serializer = new RPCJsonSerializer()
+
+  it('keeps serialized values and key order when a later key is omitted', () => {
+    const input = { at: new Date(0), skip: undefined, toJSON: () => 'x', id: 1n, name: 'a' }
+    const { json, meta } = serializer.serializeJson(input)
+
+    expect(JSON.stringify(json)).toBe('{"at":"1970-01-01T00:00:00.000Z","id":"1","name":"a"}')
+    expect(Object.keys(json as object)).toEqual(['at', 'id', 'name'])
+    expect(meta).toEqual([
+      ['date', 'at'],
+      ['bigint', 'id'],
+    ])
+  })
+
+  it('never shares containers with the input', () => {
+    const input = { list: [{ a: 1 }], nested: { b: 'x' } }
+    const json = serializer.serializeJson(input).json as typeof input
+
+    expect(json).toEqual(input)
+    expect(json).not.toBe(input)
+    expect(json.list).not.toBe(input.list)
+    expect(json.list[0]).not.toBe(input.list[0])
+    expect(json.nested).not.toBe(input.nested)
+  })
+
+  it('reads each getter once', () => {
+    const getter = vi.fn(() => new Date(0))
+    const input = Object.defineProperty({}, 'at', { enumerable: true, get: getter })
+
+    expect(serializer.serializeJson(input)).toEqual({
+      json: { at: '1970-01-01T00:00:00.000Z' },
+      meta: [['date', 'at']],
+    })
+    expect(getter).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('rpcJsonSerializer: custom handlers', () => {
   it('supports overriding default handlers', () => {
     const serializer = new RPCJsonSerializer({

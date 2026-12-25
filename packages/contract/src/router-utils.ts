@@ -107,11 +107,11 @@ export function getProcedureContractOrThrow(
 }
 
 /**
- * Minifies a router contract so it can be safely exported to the client
- * without exposing internal logic.
+ * Minifies a router contract for the client by stripping schemas, error definitions,
+ * and handlers.
  *
  * @remarks
- * **Note**: Only the metadata needed by the client is preserved; all other data is stripped out.
+ * **Note**: All metadata is kept, including your own. Do not put secrets in metadata you ship to clients.
  *
  * @see {@link https://orpc.dev/docs/contract/router | Router Contract}
  */
