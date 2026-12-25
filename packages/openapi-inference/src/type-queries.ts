@@ -1,4 +1,4 @@
-import { SyntaxKind } from 'typescript/unstable/ast'
+import { SyntaxKind } from 'typescript/ast'
 import type {
   Checker,
   NodeHandle,
@@ -7,8 +7,8 @@ import type {
   Symbol as TSSymbol,
   Type,
   TypeReference,
-} from 'typescript/unstable/sync'
-import { SignatureKind, SymbolFlags, TypeFlags } from 'typescript/unstable/sync'
+} from 'typescript/sync'
+import { SignatureKind, SymbolFlags, TypeFlags } from 'typescript/sync'
 
 import { getIndexInfos } from './builtins'
 import { argumentsGrow, getDeclarationId, MAX_GROWTH, MAX_NESTING } from './expansion'

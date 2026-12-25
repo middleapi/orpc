@@ -17,7 +17,10 @@ export type Public<T> = Pick<T, keyof T>
  */
 export type Promisable<T> = Promise<T> | T | PromiseLike<T>
 
-export type PromiseWithError<T, TError> = Promise<T> & { __error?: { type: TError } }
+// an interface, since TypeScript 7.1 infers no `T` through an intersection for `AsyncIterator<T>`
+export interface PromiseWithError<T, TError> extends Promise<T> {
+  __error?: { type: TError }
+}
 
 /**
  * The place where you can config the orpc types.

@@ -36,10 +36,10 @@ import {
 import type { AnyRouter } from '@orpc/server'
 import { walkProcedureContractsAsync } from '@orpc/server'
 import { setOwn, stringifyJSON, toArray, value } from '@orpc/shared'
-import type { SourceFile } from 'typescript/unstable/ast'
-import { SyntaxKind } from 'typescript/unstable/ast'
-import type { Checker, Program, Symbol as TSSymbol, Type } from 'typescript/unstable/sync'
-import { TypeFlags } from 'typescript/unstable/sync'
+import type { SourceFile } from 'typescript/ast'
+import { SyntaxKind } from 'typescript/ast'
+import type { Checker, Program, Symbol as TSSymbol, Type } from 'typescript/sync'
+import { TypeFlags } from 'typescript/sync'
 
 import { mergeEquivalentComponents } from './components'
 import type { TypeScriptProjectOptions } from './project'
@@ -54,7 +54,11 @@ import type {
   TypeToJsonSchemaConverterOptions,
   TypeToJsonSchemaConverterConvertOptions,
 } from './type-converter'
-import { TypeScriptTypeResolutionError, TypeToJsonSchemaConverter } from './type-converter'
+import {
+  NonFiniteLiteralError,
+  TypeScriptTypeResolutionError,
+  TypeToJsonSchemaConverter,
+} from './type-converter'
 import type { SourceKind } from './utils'
 import {
   createSourceKindChecker,
@@ -415,8 +419,8 @@ export class OpenAPIGenerator {
      * the procedure type, `undefined` when it has none. Schemas the stock converters document (as
      * any value, when their conversion throws) keep that result (`undefined`) when the type can not
      * be read, like the type of a procedure typed `any`, see {@link inferWhenReadable}, or when
-     * `keepsStock` rejects what is inferred. Any slot keeps it when the compiler can not send one
-     * of its types, see {@link isUnsendableTypeError}.
+     * `keepsStock` rejects what is inferred. Any slot keeps it when one of its types is a literal
+     * JSON can not write, see {@link NonFiniteLiteralError}.
      */
     const inferSlot = <T>(
       schemas: AnySchema[],
@@ -438,7 +442,7 @@ export class OpenAPIGenerator {
         const type = getType(resolved.type)
         return type && infer(type)
       } catch (error) {
-        if (isUnsendableTypeError(error)) {
+        if (error instanceof NonFiniteLiteralError) {
           return undefined
         }
 
@@ -829,14 +833,6 @@ function inferWhenReadable<T>(
 
     throw e
   }
-}
-
-/**
- * The compiler fails to send a type JSON can not write, the literal of `Infinity` (type-fest's
- * `PositiveInfinity`) or of `-Infinity`, also among the types of a request.
- */
-function isUnsendableTypeError(error: unknown): boolean {
-  return error instanceof Error && /unsupported value: [+-]Inf\b/u.test(error.message)
 }
 
 /**

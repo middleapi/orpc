@@ -124,6 +124,8 @@ export class OpenAPIMatcher {
         return this.loadPendingLazyRouters(pathname)
       }
     }
+
+    return undefined
   }
 
   private async loadPendingLazyRouters(pathname: `/${string}`): Promise<void> {

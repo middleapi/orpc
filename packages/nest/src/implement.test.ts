@@ -2387,7 +2387,8 @@ describe('catch-all exception filter', () => {
   class CatchEverythingFilter extends BaseExceptionFilter {
     override catch(exception: unknown, host: ArgumentsHost) {
       if (exception instanceof ORPCHttpException) {
-        return super.catch(exception, host)
+        super.catch(exception, host)
+        return
       }
 
       this.applicationRef!.reply(host.switchToHttp().getResponse(), { custom: true }, 500)

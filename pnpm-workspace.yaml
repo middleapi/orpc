@@ -33,19 +33,3 @@ allowBuilds:
   tree-sitter-json: false
   vue-demi: false
   workerd: false
-
-# Only needed while a version is younger than the minimumReleaseAge gate.
-# Entries go inert once the version ages past it, so prune them on the next bump
-# instead of letting versions accumulate.
-minimumReleaseAgeExclude:
-  - '@openapi-spec/downgrader@0.11.0'
-  - '@openapi-spec/router@0.11.0'
-  - '@openapi-spec/types@0.11.0'
-  - '@standard-server/aws-lambda@0.16.0'
-  - '@standard-server/core@0.16.0'
-  - '@standard-server/fastify@0.16.0'
-  - '@standard-server/fetch@0.16.0'
-  - '@standard-server/node@0.16.0'
-  - '@standard-server/peer@0.16.0'
-  - '@standard-server/shared@0.16.0'
-  - effect@4.0.0

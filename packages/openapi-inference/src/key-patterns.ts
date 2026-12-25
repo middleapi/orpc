@@ -1,5 +1,5 @@
-import type { TemplateLiteralType, Type } from 'typescript/unstable/sync'
-import { TypeFlags } from 'typescript/unstable/sync'
+import type { TemplateLiteralType, Type } from 'typescript/sync'
+import { TypeFlags } from 'typescript/sync'
 
 import { escapeRegExp } from './schema-utils'
 import type { TypeQueries } from './type-queries'

@@ -1,11 +1,23 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 
-import type { SourceFile } from 'typescript/unstable/ast'
-import type { Checker, Program, Symbol as TSSymbol, Type } from 'typescript/unstable/sync'
-import { API, DiagnosticCategory } from 'typescript/unstable/sync'
+import type { SourceFile } from 'typescript/ast'
+import type {
+  Checker,
+  CreateSnapshotParams,
+  Program,
+  Snapshot,
+  Symbol as TSSymbol,
+  Type,
+} from 'typescript/sync'
+import { API } from 'typescript/sync'
 
-import { createTypeScriptProject, formatDiagnostic, toAbsolutePath } from './utils'
+import {
+  createTypeScriptProject,
+  formatDiagnostic,
+  isErrorDiagnostic,
+  toAbsolutePath,
+} from './utils'
 
 /** The extensions of the files TypeScript parses, also of declaration files (`.d.ts`) */
 const SOURCE_EXTENSIONS = new Set([
@@ -107,6 +119,26 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
   // what the project is loaded for, the tsconfig passed or the file
   const target = tsconfig ?? file
   const api = new API({ cwd: path.dirname(target) })
+  // each snapshot builds on the last, keeping its projects open
+  let current: Snapshot | undefined
+  const updateSnapshot = (params: CreateSnapshotParams): Snapshot =>
+    (current = current ? current.update(params) : api.createSnapshot(params))
+  /**
+   * Opens the file after its nearest tsconfig or jsconfig: TypeScript 7.1 crashes opening a file
+   * whose nearest one has no inputs, unless it is open already
+   */
+  const openFile = (): Snapshot => {
+    const config = findAncestorConfigs(path.dirname(file), [
+      'tsconfig.json',
+      'jsconfig.json',
+    ]).next().value
+
+    if (config !== undefined) {
+      updateSnapshot({ openProjects: [config] })
+    }
+
+    return updateSnapshot({ openFiles: [file] })
+  }
 
   try {
     /** The project of the first tsconfig that includes the file */
@@ -115,9 +147,9 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
       onExcluded?: (candidate: string, program: Program | undefined) => void,
     ) => {
       for (const candidate of candidates) {
-        const candidateProject = api
-          .updateSnapshot({ openProjects: [candidate] })
-          .getProject(candidate)
+        const candidateProject = updateSnapshot({ openProjects: [candidate] }).getConfiguredProject(
+          candidate,
+        )
 
         if (candidateProject?.program.getSourceFile(file)) {
           return candidateProject
@@ -129,22 +161,25 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
       return undefined
     }
 
-    const snapshot = api.updateSnapshot(
-      tsconfig ? { openProjects: [tsconfig] } : { openFiles: [file] },
-    )
+    const snapshot = tsconfig ? updateSnapshot({ openProjects: [tsconfig] }) : openFile()
 
-    let project = tsconfig ? snapshot.getProject(tsconfig) : snapshot.getDefaultProjectForFile(file)
+    let project = tsconfig
+      ? snapshot.getConfiguredProject(tsconfig)
+      : snapshot.getDefaultProjectForFile(file)
 
     // a solution tsconfig (`"files": []` with `references`) has no files of its own,
     // the file is in one of the projects it references: the one the compiler picks for it,
     // else the first that includes it
-    if (tsconfig && project && !project.rootFiles.length && !project.program.getSourceFile(file)) {
+    if (
+      tsconfig &&
+      project &&
+      !project.program.getRootFileNames().length &&
+      !project.program.getSourceFile(file)
+    ) {
       const references = getReferencedTsconfigs(tsconfig)
-      const picked = api
-        .updateSnapshot({ openProjects: [tsconfig], openFiles: [file] })
-        .getDefaultProjectForFile(file)
+      const picked = openFile().getDefaultProjectForFile(file)
       const referenced =
-        picked && references.has(path.resolve(picked.configFileName))
+        picked?.configFileName !== undefined && references.has(path.resolve(picked.configFileName))
           ? picked
           : findIncluding(references)
 
@@ -153,15 +188,16 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
       }
     }
 
-    const nearest = findAncestorTsconfigs(path.dirname(file)).next().value
+    const nearest = findAncestorConfigs(path.dirname(file)).next().value
     // the nearest tsconfig.json, when it does not include the file, with why (`No inputs were found`)
     let skipped: string[] = []
 
     // the nearest tsconfig.json may not include the file (e.g. `include: ["src"]` for a script),
-    // look further up for one that does before settling for default compiler options
-    if (!tsconfig && project && isInferred(project.configFileName)) {
+    // look further up for one that does before settling for default compiler options (a project
+    // without a config file)
+    if (!tsconfig && project && project.configFileName === undefined) {
       project =
-        findIncluding(findAncestorTsconfigs(path.dirname(file)), (candidate, program) => {
+        findIncluding(findAncestorConfigs(path.dirname(file)), (candidate, program) => {
           if (candidate === nearest) {
             skipped = [`"${candidate}" does not include "${file}".`, ...getConfigErrors(program)]
           }
@@ -189,7 +225,7 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
 
     const { configFileName, program } = project
     const describeConfig = () =>
-      isInferred(configFileName)
+      configFileName === undefined
         ? [...skipped, `Using default compiler options, no tsconfig.json includes "${file}".`]
         : [
             ...skipped,
@@ -213,13 +249,6 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
 }
 
 /**
- * Whether the compiler made up the project of a file no tsconfig includes, with default options.
- */
-function isInferred(configFileName: string): boolean {
-  return configFileName.startsWith('/dev/null/')
-}
-
-/**
  * The errors of a tsconfig, with `all`, also of its options (`baseUrl`), not the global errors,
  * which would check the whole program.
  */
@@ -234,21 +263,13 @@ function getConfigErrors(program: Program | undefined, all = false): string[] {
   ]
 
   return [
-    ...new Set(
-      diagnostics
-        .filter((d) => d.category === DiagnosticCategory.Error)
-        .map((d) => formatDiagnostic(program, d)),
-    ),
+    ...new Set(diagnostics.filter(isErrorDiagnostic).map((d) => formatDiagnostic(program, d))),
   ]
 }
 
-function* findAncestorTsconfigs(directory: string): Generator<string> {
+function* findAncestorConfigs(directory: string, names = ['tsconfig.json']): Generator<string> {
   for (let current = directory; ; current = path.dirname(current)) {
-    const candidate = path.join(current, 'tsconfig.json')
-
-    if (existsSync(candidate)) {
-      yield candidate
-    }
+    yield* names.map((name) => path.join(current, name)).filter((file) => existsSync(file))
 
     if (path.dirname(current) === current) {
       return

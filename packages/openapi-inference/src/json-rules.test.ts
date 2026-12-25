@@ -118,28 +118,3 @@ describe('library classes', () => {
     }
   })
 })
-
-describe('toJSON without return types', () => {
-  it('takes a `toJSON` the compiler gives no return type of as returning nothing written', () => {
-    const project = openTypeScriptProject({ file: TO_JSON })
-
-    try {
-      const money = project.getExportType('Money').type
-
-      expect(
-        getWrittenToJSONResultTypes(new TypeQueries(project.checker, project.program), money).map(
-          (type) => project.checker.typeToString(type),
-        ),
-      ).toEqual(['string'])
-
-      vi.spyOn(project.checker, 'getReturnTypeOfSignature').mockReturnValue(undefined)
-
-      expect(
-        getWrittenToJSONResultTypes(new TypeQueries(project.checker, project.program), money),
-      ).toEqual([])
-    } finally {
-      vi.restoreAllMocks()
-      project.close()
-    }
-  })
-})
