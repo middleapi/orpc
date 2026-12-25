@@ -59,6 +59,28 @@ const cors = new CORSHandlerPlugin({
 
 :::
 
+## Preflight
+
+Two options configure the preflight (`OPTIONS`) response:
+
+- `allowHeaders` sets `Access-Control-Allow-Headers`. When it is
+  not set, the plugin echoes the request's
+  `Access-Control-Request-Headers` instead. Setting it replaces
+  that fallback, so list every non-safelisted header your clients
+  send, such as `Content-Type` and `Authorization`. An empty array
+  omits the header entirely.
+- `maxAge` sets `Access-Control-Max-Age`, in seconds, telling
+    browsers how long they may cache the preflight response. It is
+    omitted by default.
+
+```ts
+const cors = new CORSHandlerPlugin({
+  origin: ['https://app.example.com'],
+  allowHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 600,
+})
+```
+
 ## Learn More
 
 For implementation details, see the [source code](https://github.com/middleapi/orpc/blob/main/packages/server/src/plugins/cors.ts).
