@@ -155,7 +155,7 @@ Supported query styles:
 
 With the `array` and `*-delimited-*` styles, a missing parameter is decoded as `[]` or `{}`. With the other styles, it is decoded as `undefined`.
 
-With the default style, the generated [specification](/docs/openapi/specification) names an array of primitives with brackets, like `tags[]`, because a single `?tags=red` is decoded as a string.
+With the default style, a single `?tags=red` is decoded as a string. If clients send arrays this way, use the `array` style.
 
 :::warning
 When using delimited styles, do not use delimiter characters like `,`, ` `, or `|` in keys or values. They can make the parameter ambiguous.

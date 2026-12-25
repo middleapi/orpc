@@ -147,7 +147,7 @@ export interface OpenAPIMeta {
    * - **`*-delimited-array`**: Splits the last value on the delimiter (`,`, space, or `|`) into an array.
    * - **`*-delimited-object`**: Splits the last value on the delimiter into alternating key–value pairs.
    * - **`json`**: Parses the last value as JSON; falls back to the raw string if parsing fails.
-   * - **`undefined`**: Standard bracket-notation decoding. This is the default. Arrays of primitives are documented as `a[]`.
+   * - **`undefined`**: Standard bracket-notation decoding. This is the default.
    *
    * **Note**: With `array` and `*-delimited-*`, a missing parameter is decoded as `[]` or `{}`. With the others, it is decoded as `undefined`.
    *
