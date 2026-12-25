@@ -64,6 +64,7 @@ export function serializableStreamedQuery<T>(
 
     // a fetch cut short (cancelled, superseded, or its last component left) reopens when used again
     listenAbort(signal, () => {
+      queryCache.setEntryState(entry, entry.state.value)
       entry.when = 0
     })
 

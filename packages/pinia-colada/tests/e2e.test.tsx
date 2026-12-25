@@ -386,6 +386,33 @@ it.each(['streamedOptions', 'liveOptions'])(
   },
 )
 
+it.each(['streamedOptions', 'liveOptions'])(
+  'case: an unused .%s entry is collected after its stream is cancelled',
+  async (method) => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+
+    const controller = createChunkController<string>()
+    const utils = createPiniaColadaUtils({ stream: async () => controller.stream() })
+    const queryCache = createQueryCache()
+    const entry = queryCache.ensure((utils.stream as any)[method]({ gcTime: 1000 }))
+    void queryCache.refresh(entry).catch(() => {})
+
+    controller.push('a')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(queryCache.get(entry.key)).toBe(entry)
+
+    queryCache.cancel(entry)
+    expect(entry.stale).toBe(true)
+    expect(queryCache.get(entry.key)).toBe(entry)
+
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(queryCache.get(entry.key)).toBeUndefined()
+  },
+)
+
 it('case: with prefix', async () => {
   const prefixed = createPiniaColadaUtils(client, { prefix: '__prefix__' })
 
