@@ -2,7 +2,14 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 import type { SourceFile } from 'typescript/ast'
-import type { Checker, Program, Snapshot, Symbol as TSSymbol, Type } from 'typescript/sync'
+import type {
+  Checker,
+  CreateSnapshotParams,
+  Program,
+  Snapshot,
+  Symbol as TSSymbol,
+  Type,
+} from 'typescript/sync'
 import { API } from 'typescript/sync'
 
 import {
@@ -112,26 +119,25 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
   // what the project is loaded for, the tsconfig passed or the file
   const target = tsconfig ?? file
   const api = new API({ cwd: path.dirname(target) })
-  // each snapshot builds on the last, as `updateSnapshot` did before TypeScript 7.1
+  // each snapshot builds on the last, keeping its projects open
   let current: Snapshot | undefined
-  const updateSnapshot = (params: Parameters<Snapshot['update']>[0]): Snapshot =>
+  const updateSnapshot = (params: CreateSnapshotParams): Snapshot =>
     (current = current ? current.update(params) : api.createSnapshot(params))
-  const nearest = findAncestorConfigs(path.dirname(file)).next().value
   /**
-   * Opens the file, with the projects, its nearest tsconfig or jsconfig first: TypeScript 7.1
-   * crashes opening a file whose nearest one has no inputs, unless it is open already
+   * Opens the file after its nearest tsconfig or jsconfig: TypeScript 7.1 crashes opening a file
+   * whose nearest one has no inputs, unless it is open already
    */
-  const openFile = (openProjects: string[] = []): Snapshot => {
+  const openFile = (): Snapshot => {
     const config = findAncestorConfigs(path.dirname(file), [
       'tsconfig.json',
       'jsconfig.json',
     ]).next().value
 
     if (config !== undefined) {
-      updateSnapshot({ openProjects: [...openProjects, config] })
+      updateSnapshot({ openProjects: [config] })
     }
 
-    return updateSnapshot({ openProjects, openFiles: [file] })
+    return updateSnapshot({ openFiles: [file] })
   }
 
   try {
@@ -171,11 +177,9 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
       !project.program.getSourceFile(file)
     ) {
       const references = getReferencedTsconfigs(tsconfig)
-      const picked = openFile([tsconfig]).getDefaultProjectForFile(file)
+      const picked = openFile().getDefaultProjectForFile(file)
       const referenced =
-        picked &&
-        !isInferred(picked.configFileName) &&
-        references.has(path.resolve(picked.configFileName))
+        picked?.configFileName !== undefined && references.has(path.resolve(picked.configFileName))
           ? picked
           : findIncluding(references)
 
@@ -184,12 +188,14 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
       }
     }
 
+    const nearest = findAncestorConfigs(path.dirname(file)).next().value
     // the nearest tsconfig.json, when it does not include the file, with why (`No inputs were found`)
     let skipped: string[] = []
 
     // the nearest tsconfig.json may not include the file (e.g. `include: ["src"]` for a script),
-    // look further up for one that does before settling for default compiler options
-    if (!tsconfig && project && isInferred(project.configFileName)) {
+    // look further up for one that does before settling for default compiler options (a project
+    // without a config file)
+    if (!tsconfig && project && project.configFileName === undefined) {
       project =
         findIncluding(findAncestorConfigs(path.dirname(file)), (candidate, program) => {
           if (candidate === nearest) {
@@ -219,7 +225,7 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
 
     const { configFileName, program } = project
     const describeConfig = () =>
-      isInferred(configFileName)
+      configFileName === undefined
         ? [...skipped, `Using default compiler options, no tsconfig.json includes "${file}".`]
         : [
             ...skipped,
@@ -240,13 +246,6 @@ export function openTypeScriptProject(options: TypeScriptProjectOptions): TypeSc
     api.close()
     throw error
   }
-}
-
-/**
- * Whether the compiler made up the project of a file no tsconfig includes, with default options.
- */
-function isInferred(configFileName: string | undefined): configFileName is undefined {
-  return configFileName === undefined
 }
 
 /**

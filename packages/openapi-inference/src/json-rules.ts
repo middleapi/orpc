@@ -666,7 +666,7 @@ function getMethodOverloads(
 
           types.addUninferredTypeParameters(signature)
 
-          const results = [checker.getReturnTypeOfSignature(signature) ?? []].flat()
+          const results = [checker.getReturnTypeOfSignature(signature)]
           const thisType = thisParameter && types.getSymbolTypes([thisParameter])[0]
           const generic = signature.getTypeParameters().length > 0
           // the parameters after the key
@@ -825,10 +825,9 @@ function isConstructedInterface(types: TypeQueries, type: Type, symbol: TSSymbol
       ? types.checker.getSignaturesOfType(value, SignatureKind.Construct)
       : []
 
-    return signatures.some((signature) => {
-      const created = types.checker.getReturnTypeOfSignature(signature)
-      return created !== undefined && createsInterface(types, created, symbol.name)
-    })
+    return signatures.some((signature) =>
+      createsInterface(types, types.checker.getReturnTypeOfSignature(signature), symbol.name),
+    )
   })
 
   return (

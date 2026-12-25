@@ -75,23 +75,6 @@ describe('built-ins', () => {
   })
 })
 
-describe('built-ins without return types', () => {
-  it('finds no Node `Buffer` when the compiler gives no return types of its methods', () => {
-    const project = openTypeScriptProject({ file: BUILTINS })
-
-    try {
-      // TypeScript defines a checker method on its first access, by a getter vi.spyOn can not spy
-      expect(project.checker.getReturnTypeOfSignature).toBeTypeOf('function')
-      vi.spyOn(project.checker, 'getReturnTypeOfSignature').mockReturnValue(undefined as never)
-
-      expect(getNodeBuffer(new TypeQueries(project.checker, project.program))).toBeUndefined()
-    } finally {
-      vi.restoreAllMocks()
-      project.close()
-    }
-  })
-})
-
 describe('built-ins without iterables', () => {
   it('converts collections without iterators of any items', () => {
     const project = openTypeScriptProject({

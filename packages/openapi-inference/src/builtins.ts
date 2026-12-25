@@ -266,7 +266,7 @@ export function getNodeBuffer(
       method
         ? types.checker
             .getSignaturesOfType(method, SignatureKind.Call)
-            .flatMap((signature) => types.checker.getReturnTypeOfSignature(signature) ?? [])
+            .map((signature) => types.checker.getReturnTypeOfSignature(signature))
         : []
 
     const constructor = types.checker.resolveName('Buffer', SymbolFlags.Value)

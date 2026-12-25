@@ -121,7 +121,6 @@ export class TypeScriptTypeResolutionError extends TypeError {
  */
 export class NonFiniteLiteralError extends TypeError {}
 
-/** The value of a number literal type, throwing for `Infinity` and `-Infinity` */
 function getNumberLiteralValue(type: Type): number {
   const value = (type as any).value as number
 
