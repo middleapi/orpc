@@ -618,6 +618,9 @@ describe('createToolFactory', () => {
       expect(await asSchema(tool.outputSchema).jsonSchema).toEqual(
         expect.objectContaining({ type: 'number' }),
       )
+      expect(
+        (tool.outputSchema as any)['~standard'].jsonSchema.output({ target: 'draft-07' }),
+      ).toEqual(expect.objectContaining({ type: 'number' }))
 
       const withoutJsonSchema = createToolFactory()(os.output(type<string>()).handler(() => '5'))
       expect((withoutJsonSchema.outputSchema as any)['~standard'].jsonSchema).toBeUndefined()
@@ -691,7 +694,7 @@ describe('createToolFactory', () => {
     it('outputs once when the output schema turns the stream into a single value', async () => {
       const procedure = os
         .output(
-          type<AsyncIteratorObject<string>, Promise<string>>(async (iterator) => {
+          type<AsyncIteratorObject<string>, string>(async (iterator) => {
             let text = ''
             for await (const chunk of iterator) {
               text += chunk
