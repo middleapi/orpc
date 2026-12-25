@@ -359,13 +359,17 @@ export function createToolFactory<TInitialContext extends Context = object>(
       disableInputValidation: true,
     })
 
+    // Output schemas apply in reverse, so the first one decides the final output.
+    const finalOutputSchemas = toArray(procedure['~orpc'].outputSchemas).slice(0, 1)
+    const yieldSchemas = getAsyncIteratorObjectSchemasDetails(finalOutputSchemas)?.yieldSchemas
+    const [outputSchema] = yieldSchemas ?? finalOutputSchemas
+
     /**
      * Output schemas are the source of truth, but an `async function*` handler always
      * returns an async iterator, so it streams even without an `asyncIteratorObject` schema.
      */
     const isIteratorOutput =
-      getAsyncIteratorObjectSchemasDetails(procedure['~orpc'].outputSchemas) !== undefined ||
-      isAsyncGeneratorFunction(procedure['~orpc'].handler)
+      yieldSchemas !== undefined || isAsyncGeneratorFunction(procedure['~orpc'].handler)
 
     const implemented = implementTool(procedure, {
       ...(toolOptions as any),
@@ -398,9 +402,7 @@ export function createToolFactory<TInitialContext extends Context = object>(
 
     return {
       ...implemented,
-      outputSchema:
-        implemented.outputSchema &&
-        toValidatedOutputSchema(implemented.outputSchema as MaybeStandardJsonSchema),
+      outputSchema: outputSchema && toValidatedOutputSchema(outputSchema),
     } as any
   }
 

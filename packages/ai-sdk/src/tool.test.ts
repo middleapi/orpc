@@ -622,6 +622,16 @@ describe('createToolFactory', () => {
         (tool.outputSchema as any)['~standard'].jsonSchema.output({ target: 'draft-07' }),
       ).toEqual(expect.objectContaining({ type: 'number' }))
 
+      const stacked = createToolFactory()(
+        os
+          .output(z.object({ id: z.number() }))
+          .output(z.object({ id: z.number(), internal: z.string() }))
+          .handler(() => ({ id: 1, internal: 'x' })),
+      )
+      expect(await asSchema(stacked.outputSchema).jsonSchema).toEqual(
+        expect.objectContaining({ type: 'object', required: ['id'] }),
+      )
+
       const withoutJsonSchema = createToolFactory()(os.output(type<string>()).handler(() => '5'))
       expect((withoutJsonSchema.outputSchema as any)['~standard'].jsonSchema).toBeUndefined()
     })
@@ -630,6 +640,31 @@ describe('createToolFactory', () => {
   describe('async iterator output', () => {
     const yieldSchema = z.object({ message: z.string() })
     const returnSchema = z.object({ count: z.number() })
+
+    it('streams when the last applied output schema is asyncIteratorObject', async () => {
+      const procedure = os
+        .output(asyncIteratorObject(z.number()))
+        .output(
+          type<string, AsyncIteratorObject<number>>((text) =>
+            (async function* () {
+              yield text.length
+            })(),
+          ) as any,
+        )
+        .handler(() => 'hello' as any)
+
+      const tool = createToolFactory()(procedure)
+
+      const outputs: unknown[] = []
+      for await (const output of (tool as any).execute(undefined, { abortSignal })) {
+        outputs.push(output)
+      }
+
+      expect(outputs).toEqual([5])
+      expect(await asSchema(tool.outputSchema).jsonSchema).toEqual(
+        expect.objectContaining({ type: 'number' }),
+      )
+    })
 
     it('streams events, ignoring the return value', async () => {
       const procedure = os
