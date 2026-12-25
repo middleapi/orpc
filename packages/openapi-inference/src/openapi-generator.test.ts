@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -958,7 +958,8 @@ describe('openAPIGenerator', () => {
 
     /** A project in a temporary directory, which resolves `@orpc/server` */
     const project = (files: Record<string, string>) => {
-      const root = mkdtempSync(path.join(tmpdir(), 'orpc-inference-'))
+      // the real path, as TypeScript resolves packages to it and macOS symlinks its tmpdir
+      const root = mkdtempSync(path.join(realpathSync(tmpdir()), 'orpc-inference-'))
       roots.push(root)
       symlinkSync(
         fileURLToPath(new URL('../node_modules', import.meta.url)),
