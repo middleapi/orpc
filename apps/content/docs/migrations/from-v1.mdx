@@ -1341,7 +1341,7 @@ const publisher = new IORedisPublisher({
 </CodeGroup>
 
 :::warning
-The default `prefix` of the Redis and Upstash adapters changed from `orpc:publisher:` to an empty string. If your Redis instance is shared, set a new `prefix`. Do not reuse the v1 one, because v2 cannot read v1 events.
+The default `prefix` of the Redis and Upstash adapters changed from `orpc:publisher:` to an empty string. If your Redis instance is shared, set a new `prefix`. Do not reuse the v1 one, because v2 cannot read v1 events. v1 and v2 instances do not receive each other's events, so upgrade them together.
 :::
 
 The Durable Object adapter moved to `@orpc/cloudflare`, with `PublisherDurableObject` renamed to `DurablePublisherObject`. Its `resume` options are in milliseconds too: `retentionSeconds` became `ttl`, and `cleanupIntervalSeconds` became `cleanupInterval`.

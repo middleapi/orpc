@@ -74,7 +74,7 @@ const auth = base.middleware(async ({ next }) => next())
 
 const me = base
   .use(auth) // prefix: '/v1/v1'
-  .meta(openapi({ path: '/me' })) // served at /v1/v1/me
+  .meta(openapi({ path: '/me' })) // OpenAPI route: /v1/v1/me
   .handler(() => ({}))
 ```
 
