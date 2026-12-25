@@ -1323,10 +1323,14 @@ describe('generated schemas match serialized outputs', async () => {
     })
 
     it('adds the built-in of every class behind an interface, in any order', () => {
-      for (const name of ['IdTags', 'TagsId']) {
+      // the properties in the order of the interfaces extended
+      for (const [name, required] of [
+        ['IdTags', ['id', 'label']],
+        ['TagsId', ['label', 'id']],
+      ] as const) {
         expect(schemas()[name].anyOf[0]).toEqual(setArray)
         expect(schemas()[name].anyOf.at(-1)).toEqual(
-          expect.objectContaining({ type: 'object', required: ['id', 'label'] }),
+          expect.objectContaining({ type: 'object', required }),
         )
       }
     })
@@ -3021,8 +3025,8 @@ describe('generated schemas match serialized outputs', async () => {
   })
 
   describe('Infinity literals and object types of indexes', () => {
-    it('documents inputs and outputs holding the literal of Infinity, which the compiler can not send, as any value', async () => {
-      for (const name of ['limits', 'infinite']) {
+    it('documents inputs and outputs holding the literal of Infinity, which JSON can not write, as any value', async () => {
+      for (const name of ['limits', 'infinite', 'infiniteLength']) {
         // `Infinity` is sent as `null`
         expect(serialize(await call((router as any)[name], undefined))).not.toBeUndefined()
         expect((spec.paths as any)[`/${name}`].post.responses['200'].content).toEqual({})

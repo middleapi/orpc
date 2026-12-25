@@ -2,8 +2,8 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-import type { SourceFile } from 'typescript/unstable/ast'
-import { SyntaxKind } from 'typescript/unstable/ast'
+import type { SourceFile } from 'typescript/ast'
+import { SyntaxKind } from 'typescript/ast'
 import type {
   Checker,
   Diagnostic,
@@ -11,14 +11,14 @@ import type {
   Program,
   Symbol as TSSymbol,
   Type,
-} from 'typescript/unstable/sync'
+} from 'typescript/sync'
 import {
   DiagnosticCategory,
   ObjectFlags,
   SignatureKind,
   SymbolFlags,
   TypeFlags,
-} from 'typescript/unstable/sync'
+} from 'typescript/sync'
 
 import type { TypeScriptProject } from './project'
 
@@ -352,8 +352,16 @@ export function createTypeScriptProject(
  */
 export function getFileErrors(program: Program, file: string): string[] {
   return [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)]
-    .filter((d) => d.category === DiagnosticCategory.Error)
+    .filter(isErrorDiagnostic)
     .map((d) => formatDiagnostic(program, d))
+}
+
+/**
+ * Whether a diagnostic is an error, not a warning or a suggestion.
+ */
+export function isErrorDiagnostic(diagnostic: Diagnostic): boolean {
+  // TypeScript 7.1 types `category` as a number, not the enum
+  return diagnostic.category === (DiagnosticCategory.Error as number)
 }
 
 /**

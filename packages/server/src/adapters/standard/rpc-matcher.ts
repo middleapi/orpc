@@ -196,6 +196,8 @@ export class RPCMatcher {
 
       slashIndex = nextSlashIndex
     }
+
+    return undefined
   }
 
   /** Not shared across matches: on Cloudflare Workers, a promise never settles once its request ends. */

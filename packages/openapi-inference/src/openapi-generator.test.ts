@@ -16,7 +16,7 @@ import { OpenAPIHandler, OpenAPILink } from '@orpc/openapi/fetch'
 import { call, os, Procedure } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod'
 import { Ajv2020 } from 'ajv/dist/2020.js'
-import { Checker, Program } from 'typescript/unstable/sync'
+import { Checker, Program } from 'typescript/sync'
 import * as z from 'zod'
 
 import { canGenerateWithin, generateWithin } from '../tests/bounded-generate'
@@ -1653,7 +1653,12 @@ describe('openAPIGenerator', () => {
         'tsconfig.json': JSON.stringify({ compilerOptions: options, include: ['src'] }),
         'src/router.ts': `import { os } from '@orpc/server'\nimport type { M } from './nope'\nexport const router = { m: os.handler((): M => ({}) as any) }\n`,
       })
-      const global = vi.spyOn(Program.prototype, 'getGlobalDiagnostics')
+      // TypeScript defines the method on its first access, by this getter
+      const global = vi.spyOn(
+        Program.prototype as unknown as { getGlobalDiagnostics: unknown },
+        'getGlobalDiagnostics',
+        'get',
+      )
 
       try {
         expect(
@@ -2555,7 +2560,10 @@ describe('openAPIGenerator', () => {
 
       // the built-in of each class behind it, whatever their order
       expect(schemas.IdStamp).toEqual(stamped)
-      expect(schemas.StampId).toEqual(stamped)
+      // the properties in the order of the interfaces extended
+      expect(schemas.StampId).toEqual({
+        anyOf: [stamped.anyOf[0], { ...stamped.anyOf[1], required: ['label', 'id'] }],
+      })
       expect(schemas.InterStamp).toEqual(stamped)
       // a getter is optional in a deep view too
       expect(schemas.DeepRO_Getters.required).toBeUndefined()
@@ -5752,12 +5760,13 @@ describe('openAPIGenerator', () => {
         expect(schemas.Holder.properties.team).toEqual(ref('Team'))
       }
 
-      // two aliases of one type: each procedure keeps the alias it returns
+      // two aliases of one type: the compiler gives both procedures one type, named after the
+      // alias of the first file (see `preferAlias`), whichever procedure comes first
       for (const [exported, router] of Object.entries({ aliases, aliasesReversed })) {
         const spec = await generate(exported, router)
 
-        expect(Object.keys(spec.components?.schemas ?? {}).toSorted()).toEqual(['Squad', 'Team'])
-        expect(response(spec, '/teams')).toEqual({ type: 'array', items: ref('Team') })
+        expect(Object.keys(spec.components?.schemas ?? {}).toSorted()).toEqual(['Squad'])
+        expect(response(spec, '/teams')).toEqual({ type: 'array', items: ref('Squad') })
         expect(response(spec, '/squads')).toEqual({ type: 'array', items: ref('Squad') })
       }
     })
@@ -5957,7 +5966,7 @@ describe('openAPIGenerator', () => {
       },
     })
 
-    it('keeps the stock documentation of inputs Zod documents as any value, when the compiler can not resolve or send their types', async () => {
+    it('keeps the stock documentation of inputs Zod documents as any value, when the compiler can not resolve their types or JSON can not write them', async () => {
       const spec = await generator.generate(unreadableCustomTypes, {
         source: { file: fixture('generator-slots.ts'), export: 'unreadableCustomTypes' },
       })

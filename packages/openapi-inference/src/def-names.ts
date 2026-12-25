@@ -1,5 +1,5 @@
-import type { Symbol as TSSymbol, Type } from 'typescript/unstable/sync'
-import { ObjectFlags, SymbolFlags, TypeFlags } from 'typescript/unstable/sync'
+import type { Symbol as TSSymbol, Type } from 'typescript/sync'
+import { ObjectFlags, SymbolFlags, TypeFlags } from 'typescript/sync'
 
 import type { PropertyAnnotation, TypeQueries } from './type-queries'
 
