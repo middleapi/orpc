@@ -364,7 +364,7 @@ const iterator = publisher.subscribe('something-updated', {
 :::warning
 Iterator subscribers buffer at most `maxBufferedEvents` events (default `100`), including resumed ones. If a replay overflows the buffer, the oldest events are dropped, and resuming from a newer event id skips them.
 
-This stops slow clients that send an old `lastEventId` from keeping all retained events in memory. If you need every missed event, set a limit that covers your largest backlog for that subscription:
+This bounds how many events the server keeps buffered for a slow client, even one that sends an old `lastEventId`. If you need every missed event, set a limit that covers your largest backlog for that subscription:
 
 ```ts
 const iterator = publisher.subscribe('something-updated', {
