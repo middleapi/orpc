@@ -750,7 +750,6 @@ export class ProcedureUtils<
 
     const key = this.infiniteKey(optionsIn as InfiniteKeyOptions<TInput, UPageParam>)
 
-    // turns the page query into one that loads all pages, so the options also work with the query cache
     return defineInfiniteQueryOptions({
       ...restOptions,
       key,

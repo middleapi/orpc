@@ -34,9 +34,7 @@ export function liveQuery<T>(
 
       last = { chunk }
       queryCache.setEntryState(entry, { status: 'success', data: chunk, error: null })
-      // stays stale while the stream is open, so a refresh follows it
       entry.when = 0
-      // an unused entry is kept until the stream ends, however long the next chunk takes
       clearTimeout(entry.gcTimeout)
 
       if (settleOnFirstData) {
