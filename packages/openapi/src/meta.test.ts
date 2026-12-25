@@ -133,6 +133,15 @@ describe('openapi meta', () => {
         expect(getOpenAPIMeta(procedure)?.spec).toBe(existingSpec)
       })
 
+      it('uses the most recent object spec when both specs are objects', () => {
+        const existingSpec = { operationId: 'listUsers', summary: 'Existing' }
+        const incomingSpec = { operationId: 'createUser' }
+        const procedure = oc
+          .meta(openapi({ spec: existingSpec }))
+          .meta(openapi({ spec: incomingSpec }))
+        expect(getOpenAPIMeta(procedure)?.spec).toBe(incomingSpec)
+      })
+
       it('composes two function specs: existing applied first, then incoming', () => {
         const procedure = oc
           .meta(openapi({ spec: (current) => ({ ...current, a: 1, order: 1 }) }))
