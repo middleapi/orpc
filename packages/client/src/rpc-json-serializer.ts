@@ -51,6 +51,22 @@ function assertSerializedType(ok: boolean, type: string, expected: string): void
   }
 }
 
+/**
+ * Whether the value passes through the built-in handlers untouched.
+ * Must match the primitives `serializeValue` returns early.
+ */
+function isJsonPrimitive(value: unknown): boolean {
+  switch (typeof value) {
+    case 'string':
+    case 'boolean':
+      return true
+    case 'number':
+      return Number.isFinite(value)
+    default:
+      return value === null
+  }
+}
+
 function walkInto(
   parent: any,
   key: Segment,
@@ -438,12 +454,21 @@ export class RPCJsonSerializer {
       return data
     }
 
+    const skipPrimitives = this.inlineBuiltInHandlers && handlerEntries === undefined
+
     if (Array.isArray(data)) {
       const json: unknown[] = []
 
       for (let i = 0; i < data.length; i++) {
+        const v = data[i]
+
+        if (skipPrimitives && isJsonPrimitive(v)) {
+          json.push(v)
+          continue
+        }
+
         segments.push(i)
-        json.push(this.serializeValue(data[i], segments, meta, maps, blobs))
+        json.push(this.serializeValue(v, segments, meta, maps, blobs))
         segments.pop()
       }
 
@@ -451,26 +476,51 @@ export class RPCJsonSerializer {
     }
 
     if (isPlainObject(data)) {
-      const json: Record<string, unknown> = new NullProtoObj()
+      /**
+       * Spread copies all properties at once, and `JSON.stringify` is faster on the result
+       * than on an object built key by key. Only values that change are written afterwards.
+       */
+      const copy: Record<string, unknown> = { ...data }
+      const keys = Object.keys(copy)
+      let json = copy
 
-      for (const k of Object.keys(data)) {
-        const v = data[k]
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i]!
+        const v = copy[k]
+
+        if (skipPrimitives && isJsonPrimitive(v)) {
+          if (json !== copy) {
+            json[k] = v
+          }
+          continue
+        }
+
         /**
          * Skip custom toJSON methods to avoid JSON.stringify invoking them,
          * which could cause meta and serialized data mismatches during deserialization.
          * Instead, rely on custom handlers.
          */
-        if (k === 'toJSON' && typeof v === 'function') {
-          continue
-        }
-
-        if (v === undefined && this.omitUndefinedProperties) {
+        if (
+          (k === 'toJSON' && typeof v === 'function') ||
+          (v === undefined && this.omitUndefinedProperties)
+        ) {
+          // Continue in a new object without this key, since `delete` makes V8 objects slow
+          if (json === copy) {
+            json = new NullProtoObj()
+            for (let j = 0; j < i; j++) {
+              json[keys[j]!] = copy[keys[j]!]
+            }
+          }
           continue
         }
 
         segments.push(k)
-        json[k] = this.serializeValue(v, segments, meta, maps, blobs)
+        const serialized = this.serializeValue(v, segments, meta, maps, blobs)
         segments.pop()
+
+        if (serialized !== v || json !== copy) {
+          json[k] = serialized
+        }
       }
 
       return json

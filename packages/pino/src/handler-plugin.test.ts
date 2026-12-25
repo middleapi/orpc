@@ -1,7 +1,9 @@
 import { ORPCError, os } from '@orpc/server'
+import { RPCHandler } from '@orpc/server/fetch'
 import { StandardHandler } from '@orpc/server/standard'
 import { AbortError } from '@orpc/shared'
 import type { StandardLazyRequest } from '@standard-server/core'
+import pino from 'pino'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getPinoLogger, PINO_LOGGER_CONTEXT_SYMBOL } from './context'
@@ -134,6 +136,36 @@ describe('pinoHandlerPlugin', () => {
 
     expect(globalSpies.info).toHaveBeenCalledWith('request received')
     expect(globalSpies.info).toHaveBeenCalledWith('no matching procedure found')
+  })
+
+  it('never logs the query, which holds the input of GET requests', async () => {
+    const logs: string[] = []
+    const logger = pino({ level: 'trace' }, { write: (log: string) => logs.push(log) })
+    const handler = new RPCHandler(
+      {
+        login: os.handler(({ context }) => {
+          getPinoLogger(context)?.info('from procedure')
+          throw new ORPCError('UNAUTHORIZED')
+        }),
+      },
+      {
+        allowMethods: ['GET'],
+        plugins: [new PinoHandlerPlugin({ logger, logLifecycle: true, logAbort: true })],
+      },
+    )
+
+    const data = encodeURIComponent(JSON.stringify({ json: { password: 'secret' } }))
+
+    for (const path of ['/login', '/notfound']) {
+      logs.length = 0
+      await handler.handle(new Request(`https://example.com${path}?data=${data}`))
+
+      expect(logs.length).toBeGreaterThan(0)
+      for (const log of logs) {
+        expect(JSON.parse(log).req.url).toBe(path)
+        expect(log).not.toContain('secret')
+      }
+    }
   })
 
   it('logs abort events with reason', async () => {

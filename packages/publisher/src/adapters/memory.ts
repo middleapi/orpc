@@ -1,5 +1,5 @@
 import type { ThrowableError } from '@orpc/shared'
-import { compareSequentialIds, once, SequentialIdGenerator } from '@orpc/shared'
+import { compareSequentialIds, once } from '@orpc/shared'
 import { getEventMeta, unwrapEvent, withEventMeta } from '@standard-server/core'
 
 import type {
@@ -35,7 +35,11 @@ interface StoredEvent<T> {
  */
 export class MemoryPublisher<T extends Record<string, object>> extends Publisher<T> {
   private readonly listenersMap: Map<keyof T, ((payload: any) => void)[]> = new Map()
-  private readonly idGenerator = new SequentialIdGenerator()
+  /**
+   * Starts at the current time in microseconds so ids stay above every id issued
+   * before a restart. Otherwise, resuming with an old id would skip new events.
+   */
+  private lastId = Date.now() * 1000
   private readonly eventsMap: Map<keyof T, Array<StoredEvent<T[keyof T]>>> = new Map()
   private readonly resumeEnabled: boolean
   private readonly resumeTtl: number
@@ -60,7 +64,7 @@ export class MemoryPublisher<T extends Record<string, object>> extends Publisher
       const [original, meta] = unwrapEvent(payload)
 
       // Attach a monotonically increasing ID for resume support.
-      payload = withEventMeta(original, { ...meta, id: this.idGenerator.generate() })
+      payload = withEventMeta(original, { ...meta, id: (++this.lastId).toString(36) })
       bucket.push({ expiresAt, payload })
     }
 
