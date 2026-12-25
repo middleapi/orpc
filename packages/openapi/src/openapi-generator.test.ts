@@ -507,6 +507,46 @@ describe('openAPIGenerator basic & options', () => {
       })
     })
 
+    it('documents the fields loose objects let through inside a strict one', async () => {
+      await expect(
+        generateOutput(
+          z.object({ body: z.looseObject({ id: z.string() }) }),
+          z.object({ body: z.looseObject({ name: z.string() }), secret: z.string() }),
+        ),
+      ).resolves.toEqual({
+        allOf: [
+          expect.objectContaining({ required: ['body'], additionalProperties: false }),
+          {
+            type: 'object',
+            properties: {
+              body: {
+                type: 'object',
+                properties: { name: { type: 'string' } },
+                required: ['name'],
+              },
+            },
+          },
+        ],
+      })
+    })
+
+    it('documents the fields a loose body of a detailed output lets through', async () => {
+      const doc = await generator.generate({
+        planet: oc
+          .meta(openapi({ outputStructure: 'detailed' }))
+          .output(z.object({ body: z.looseObject({ id: z.string() }) }))
+          .output(z.object({ body: z.looseObject({ name: z.string() }) })),
+      })
+
+      const response = doc.paths?.['/planet']?.post?.responses?.['200'] as any
+      expect(response.content['application/json'].schema).toEqual({
+        allOf: [
+          expect.objectContaining({ properties: { id: { type: 'string' } }, required: ['id'] }),
+          { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
+        ],
+      })
+    })
+
     it('makes the fields optional when the first schema does not say whether it strips them', async () => {
       const id: JsonSchema = {
         type: 'object',

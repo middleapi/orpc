@@ -359,7 +359,7 @@ function extractPassedFields(
 ): JsonSchema | undefined {
   const resolved = resolveJsonSchemaRootLocalRef(last)
 
-  if (levels === 0 || !isJsonObjectSchema(resolved) || resolved.additionalProperties === false) {
+  if (levels === 0 || !isJsonObjectSchema(resolved)) {
     return undefined
   }
 
@@ -370,8 +370,11 @@ function extractPassedFields(
     const lastEntry = lastEntries?.find(([lastName]) => lastName === name)
 
     if (!lastEntry) {
-      // without `additionalProperties`, `last` may also strip the field (`v.object`)
-      entries.push([name, schema, optional || resolved.additionalProperties === undefined])
+      if (resolved.additionalProperties !== false) {
+        // without `additionalProperties`, `last` may also strip the field (`v.object`)
+        entries.push([name, schema, optional || resolved.additionalProperties === undefined])
+      }
+
       continue
     }
 
