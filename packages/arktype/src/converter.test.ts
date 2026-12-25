@@ -271,6 +271,18 @@ describe('arkTypeToJsonSchemaConverter', () => {
     ])
   })
 
+  it('calls object fallbacks as methods', () => {
+    const fallback = {
+      title: '__TITLE__',
+      default(ctx: { base: object }) {
+        return { ...ctx.base, title: this.title }
+      },
+    }
+    const converter = new ArkTypeToJsonSchemaConverter({ fallback })
+
+    expect(converter.convert(type('bigint'), 'input')[0]).toMatchObject({ title: '__TITLE__' })
+  })
+
   describe('cache option', () => {
     it('reuses conversion results per schema and direction when enabled', () => {
       const converter = new ArkTypeToJsonSchemaConverter({ cache: true })
