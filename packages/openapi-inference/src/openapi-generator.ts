@@ -509,7 +509,7 @@ export class OpenAPIGenerator {
 
           const described = kept.map((k) => k.jsonSchema)
 
-          const schemas = kept.map((k) => k.schema)
+          const completed = kept.map((k) => k.schema)
           const rests: InferredJsonSchema[] = []
 
           for (const [jsonSchema, optional] of inferred) {
@@ -527,7 +527,7 @@ export class OpenAPIGenerator {
 
           if (rests.length) {
             // one schema, since they describe the same value, while stacked output schemas are piped
-            schemas.push(
+            completed.push(
               inferredSchema([
                 combineJsonSchemasWithComposition(
                   'allOf',
@@ -538,7 +538,7 @@ export class OpenAPIGenerator {
             )
           }
 
-          return schemas
+          return completed
         }
 
         const iteratorTypes = getAllAsyncIteratorTypes(ctx.converters[direction], type)

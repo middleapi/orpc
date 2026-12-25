@@ -316,22 +316,18 @@ export class OpenAPIGenerator {
     }
 
     const results = schemas.map((s) => this.convertSchema(s, direction))
+    const jsonSchemas = results.map(([jsonSchema]) => jsonSchema)
 
     if (direction === 'output') {
       return [
-        results
-          .map(([jsonSchema]) => jsonSchema)
-          .reduceRight((previous, last) => pipeOutputJsonSchemas(previous, last)),
+        jsonSchemas.reduceRight((previous, last) => pipeOutputJsonSchemas(previous, last)),
         // the first schema runs last, so it decides
         results[0]![1],
       ]
     }
 
     return [
-      combineJsonSchemasWithComposition(
-        'allOf',
-        results.map(([jsonSchema]) => jsonSchema),
-      ),
+      combineJsonSchemasWithComposition('allOf', jsonSchemas),
       results.every(([, optional]) => optional),
     ]
   }
@@ -369,19 +365,13 @@ function extractPassedFields(
   for (const [name, schema, optional] of extractJsonObjectSchemaEntries(previous) ?? []) {
     const lastEntry = lastEntries?.find(([lastName]) => lastName === name)
 
-    if (!lastEntry) {
-      if (resolved.additionalProperties !== false) {
-        // without `additionalProperties`, `last` may also strip the field (`v.object`)
-        entries.push([name, schema, optional || resolved.additionalProperties === undefined])
-      }
-
-      continue
-    }
-
-    const passedFields = extractPassedFields(schema, lastEntry[1], levels - 1)
+    const passedFields = lastEntry && extractPassedFields(schema, lastEntry[1], levels - 1)
 
     if (passedFields !== undefined) {
       entries.push([name, passedFields, true])
+    } else if (!lastEntry && resolved.additionalProperties !== false) {
+      // without `additionalProperties`, `last` may also strip the field (`v.object`)
+      entries.push([name, schema, optional || resolved.additionalProperties === undefined])
     }
   }
 
