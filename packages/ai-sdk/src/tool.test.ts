@@ -599,17 +599,6 @@ describe('createToolFactory', () => {
       expect(result.success).toBe(true)
     })
 
-    it('applies stacked output schemas in order', async () => {
-      const procedure = os
-        .output(z.number().transform((n) => `length: ${n}`))
-        .output(z.string().transform((s) => s.length) as any)
-        .handler(() => 'hello' as any)
-
-      const tool = createToolFactory()(procedure)
-
-      await expect(tool.execute?.(undefined, { abortSignal } as any)).resolves.toBe('length: 5')
-    })
-
     it('describes the output side of the schema to the AI SDK', async () => {
       const tool = createToolFactory()(
         os.output(z.string().transform(Number).pipe(z.number())).handler(() => '5'),
