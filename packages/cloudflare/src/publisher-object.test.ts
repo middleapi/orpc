@@ -243,16 +243,18 @@ describe('durable publisher object', () => {
 
     // Now expired, but the last cleanup ran too recently, so this subscribe
     // is throttled and skips cleanup: the expired row is still there.
-    await sleep(2_500)
+    await runInDurableObject(stub, async (_, state) => {
+      state.storage.sql.exec('UPDATE "prefix:events" SET stored_at = unixepoch() - 4')
+    })
     const subscriber2 = await openSocket(stub, '0')
     await runInDurableObject(stub, async (_, state) => {
       const rows = state.storage.sql.exec('SELECT payload FROM "prefix:events"').toArray()
       expect(rows).toHaveLength(1)
     })
 
-    // Expired, and enough time has passed since the last cleanup that
-    // throttling no longer applies: cleanup runs and removes the row.
-    await sleep(1_500) // 3000ms since last cleanup + 1000ms lag
+    // Enough time has passed since the last cleanup that throttling no longer
+    // applies: cleanup runs and removes the expired row.
+    await sleep(3_500) // 3000ms throttle + 500ms lag
     const subscriber3 = await openSocket(stub, '0')
     await runInDurableObject(stub, async (_, state) => {
       const rows = state.storage.sql.exec('SELECT payload FROM "prefix:events"').toArray()
