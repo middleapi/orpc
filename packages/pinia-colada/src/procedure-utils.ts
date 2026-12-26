@@ -12,6 +12,7 @@ import type {
   UseInfiniteQueryData,
   UseInfiniteQueryFnContext,
 } from '@pinia/colada'
+import { defineInfiniteQueryOptions } from '@pinia/colada'
 
 import type { OperationKeyBaseOptions } from './key'
 import { liveQuery } from './live-query'
@@ -749,7 +750,7 @@ export class ProcedureUtils<
 
     const key = this.infiniteKey(optionsIn as InfiniteKeyOptions<TInput, UPageParam>)
 
-    return {
+    return defineInfiniteQueryOptions({
       ...restOptions,
       key,
       query: (fnContext: UseInfiniteQueryFnContext<any, any, any, any>) => {
@@ -776,7 +777,7 @@ export class ProcedureUtils<
           },
         )
       },
-    } as any
+    } as any) as any
   }
 
   /**
@@ -851,7 +852,7 @@ export class ProcedureUtils<
               return mutationIn(input, fnContext) as PromiseWithError<TOutput, TError>
             }
 
-            return this.call(input, { context })
+            return this.call(input, { signal: fnContext.signal, context })
           },
         )
       },

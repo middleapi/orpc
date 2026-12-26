@@ -138,11 +138,12 @@ describe('liveQuery', () => {
   it('closes the stream without starting it and marks the entry stale when aborted before it connects', async () => {
     const controller = new AbortController()
     const started = vi.fn()
-    const entry = {
+    const queryCache = createQueryCache()
+    const entry = queryCache.ensure({
       key: ['live'],
-      when: 1,
-      state: { value: { status: 'success', data: 0, error: null } },
-    }
+      query: async () => 0,
+      initialData: () => 0,
+    })
 
     const fetching = liveQuery(async () => {
       controller.abort()
@@ -150,27 +151,25 @@ describe('liveQuery', () => {
         started()
         yield 1
       })()
-    })({ entry, signal: controller.signal } as any)
+    })({ entry, queryCache, signal: controller.signal } as any)
 
     await expect(fetching).rejects.toBe(controller.signal.reason)
     expect(started).not.toHaveBeenCalled()
-    expect(entry).toMatchObject({ when: 0, state: { value: { data: 0 } } })
+    expect(entry.when).toBe(0)
+    expect(entry.state.value.data).toEqual(0)
   })
 
   it('rejects and keeps the entry stale when the stream ends on abort', async () => {
     const controller = new AbortController()
-    const entry = {
-      key: ['live'],
-      when: 1,
-      state: { value: { status: 'success', data: 0, error: null } },
-    }
+    const queryCache = createQueryCache()
+    const entry = queryCache.ensure({ key: ['live'], query: async () => 0, initialData: () => 0 })
 
     const fetching = liveQuery(async () =>
       (async function* () {
         yield 1
         controller.abort()
       })(),
-    )({ entry, signal: controller.signal } as any)
+    )({ entry, queryCache, signal: controller.signal } as any)
 
     await expect(fetching).rejects.toSatisfy((error) => error === controller.signal.reason)
     expect(entry.when).toBe(0)
@@ -178,19 +177,21 @@ describe('liveQuery', () => {
 
   it('marks the entry stale when the signal is aborted before the query function runs', async () => {
     const signal = AbortSignal.abort()
-    const entry = {
+    const queryCache = createQueryCache()
+    const entry = queryCache.ensure({
       key: ['stream'],
-      when: 1,
-      state: { value: { status: 'success', data: 0, error: null } },
-    }
+      query: async () => 0,
+      initialData: () => 0,
+    })
 
     await expect(
       liveQuery(async () =>
         (async function* () {
           yield 1
         })(),
-      )({ entry, signal } as any),
+      )({ entry, queryCache, signal } as any),
     ).rejects.toBe(signal.reason)
-    expect(entry).toMatchObject({ when: 0, state: { value: { data: 0 } } })
+    expect(entry.when).toBe(0)
+    expect(entry.state.value.data).toEqual(0)
   })
 })

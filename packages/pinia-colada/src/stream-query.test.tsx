@@ -457,20 +457,22 @@ describe('serializableStreamedQuery', () => {
 
   it('marks the entry stale when the signal is aborted before the query function runs', async () => {
     const signal = AbortSignal.abort()
-    const entry = {
+    const queryCache = createQueryCache()
+    const entry = queryCache.ensure({
       key: ['stream'],
-      when: 1,
-      state: { value: { status: 'success', data: [0], error: null } },
-    }
+      query: async () => [0],
+      initialData: () => [0],
+    })
 
     await expect(
       serializableStreamedQuery(async () =>
         (async function* () {
           yield 1
         })(),
-      )({ entry, signal } as any),
+      )({ entry, queryCache, signal } as any),
     ).rejects.toBe(signal.reason)
-    expect(entry).toMatchObject({ when: 0, state: { value: { data: [0] } } })
+    expect(entry.when).toBe(0)
+    expect(entry.state.value.data).toEqual([0])
   })
 
   it('keeps a null written after the last chunk', async () => {

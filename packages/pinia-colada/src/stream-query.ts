@@ -54,14 +54,17 @@ export function serializableStreamedQuery<T>(
   }: SerializableStreamedQueryOptions & SettleOnFirstDataOptions = {},
 ): (context: UseQueryFnContext) => Promise<T[]> {
   return async (context) => {
-    const { entry, signal } = context
+    const { entry, queryCache, signal } = context
     const write = (data: T[]): T[] => {
-      entry.state.value = { status: 'success', data, error: null } as any
+      queryCache.setEntryState(entry, { status: 'success', data, error: null })
+      entry.when = 0
+      clearTimeout(entry.gcTimeout)
       return data
     }
 
     // a fetch cut short (cancelled, superseded, or its last component left) reopens when used again
     listenAbort(signal, () => {
+      queryCache.setEntryState(entry, entry.state.value)
       entry.when = 0
     })
 
