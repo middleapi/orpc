@@ -14,12 +14,13 @@ import {
   buildSuccessResponse,
   toOpenAPIPath,
 } from './openapi-generator-operation'
-import type { OpenAPIV3_2 } from './types'
+import type { OpenAPIV3_2, OpenAPIVersion } from './types'
 import { getDynamicPathParams } from './utils'
 
 describe('openAPIGenerator operation builders', () => {
   function createContext(
     options: {
+      version?: OpenAPIVersion
       schemas?: Record<string, any>
       errorStatuses?: Record<string, number>
       errorResponseBodySchema?: OpenAPIOperationContext['errorResponseBodySchema']
@@ -35,6 +36,7 @@ describe('openAPIGenerator operation builders', () => {
     const converter = new DelegatingJsonSchemaConverter([testSchemaConverter])
 
     const ctx: OpenAPIOperationContext = {
+      version: options.version ?? '3.2.0',
       registry: new OpenAPIComponentRegistry(doc, undefined),
       convertSchemas: (schemas, direction) => {
         if (!schemas || schemas.length <= 1) {
@@ -323,14 +325,12 @@ describe('openAPIGenerator operation builders', () => {
           name: 'primitive',
           required: true,
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'string' },
         },
         {
           in: 'query',
           name: 'array',
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'array' },
         },
         {
@@ -338,7 +338,6 @@ describe('openAPIGenerator operation builders', () => {
           name: 'commaArray',
           explode: false,
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'array' },
         },
         {
@@ -346,7 +345,6 @@ describe('openAPIGenerator operation builders', () => {
           name: 'pipeObject',
           style: 'pipeDelimited',
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'object' },
         },
         {
@@ -354,7 +352,6 @@ describe('openAPIGenerator operation builders', () => {
           name: 'spaceArray',
           style: 'spaceDelimited',
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'array' },
         },
         {
@@ -371,7 +368,6 @@ describe('openAPIGenerator operation builders', () => {
           style: 'deepObject',
           explode: true,
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'object' },
         },
         {
@@ -379,14 +375,12 @@ describe('openAPIGenerator operation builders', () => {
           name: 'arrayable',
           required: true,
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { anyOf: [{ type: 'array', items: { type: 'string' } }, { type: 'string' }] },
         },
         {
           in: 'query',
           name: 'optional',
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'string' },
         },
       ])
@@ -726,7 +720,6 @@ describe('openAPIGenerator operation builders', () => {
           name: 'verbose',
           required: true,
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'boolean' },
         },
       ])
@@ -775,7 +768,6 @@ describe('openAPIGenerator operation builders', () => {
           in: 'query',
           name: 'expand',
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'boolean' },
         },
         { in: 'header', name: 'x-trace-id', required: true, schema: { type: 'string' } },
@@ -857,15 +849,19 @@ describe('openAPIGenerator operation builders', () => {
         required: true,
         content: {
           'text/event-stream': {
-            schema: {
+            itemSchema: {
               oneOf: [
                 {
                   type: 'object',
                   properties: {
                     event: { const: 'message' },
-                    data: { type: 'string' },
+                    data: {
+                      type: 'string',
+                      contentMediaType: 'application/json',
+                      contentSchema: { type: 'string' },
+                    },
                     id: { type: 'string' },
-                    retry: { type: 'number' },
+                    retry: { type: 'integer' },
                   },
                   required: ['event', 'data'],
                 },
@@ -873,9 +869,13 @@ describe('openAPIGenerator operation builders', () => {
                   type: 'object',
                   properties: {
                     event: { const: 'close' },
-                    data: { type: 'boolean' },
+                    data: {
+                      type: 'string',
+                      contentMediaType: 'application/json',
+                      contentSchema: { type: 'boolean' },
+                    },
                     id: { type: 'string' },
-                    retry: { type: 'number' },
+                    retry: { type: 'integer' },
                   },
                   required: ['event', 'data'],
                 },
@@ -883,9 +883,13 @@ describe('openAPIGenerator operation builders', () => {
                   type: 'object',
                   properties: {
                     event: { const: 'error' },
-                    data: {},
+                    data: {
+                      type: 'string',
+                      contentMediaType: 'application/json',
+                      contentSchema: {},
+                    },
                     id: { type: 'string' },
-                    retry: { type: 'number' },
+                    retry: { type: 'integer' },
                   },
                   required: ['event'],
                 },
@@ -910,17 +914,38 @@ describe('openAPIGenerator operation builders', () => {
       )
 
       expect(
-        ((operation.requestBody as any)?.content?.['text/event-stream']?.schema as any).oneOf[1],
+        ((operation.requestBody as any)?.content?.['text/event-stream']?.itemSchema as any)
+          .oneOf[1],
       ).toEqual({
         type: 'object',
         properties: {
           event: { const: 'close' },
-          data: {},
+          data: { type: 'string', contentMediaType: 'application/json', contentSchema: {} },
           id: { type: 'string' },
-          retry: { type: 'number' },
+          retry: { type: 'integer' },
         },
         required: ['event'],
       })
+    })
+
+    it('describes an event with its data parsed in versions without itemSchema', () => {
+      const { ctx, operation } = createContext({ version: '3.1.0' })
+
+      buildRequest(
+        ctx,
+        operation,
+        testDef({ inputs: [asyncIteratorObject(testSchema({ type: 'boolean' }))] }),
+        undefined,
+        undefined,
+      )
+
+      const content = (operation.requestBody as any).content['text/event-stream']
+      expect(Object.keys(content)).toEqual(['schema'])
+      expect(content.schema.oneOf.map((event: any) => event.properties.data)).toEqual([
+        { type: 'boolean' },
+        {},
+        {},
+      ])
     })
 
     it.each([
@@ -1247,7 +1272,7 @@ describe('openAPIGenerator operation builders', () => {
         description: 'OK',
         content: {
           'text/event-stream': {
-            schema: expect.objectContaining({ oneOf: expect.any(Array) }),
+            itemSchema: expect.objectContaining({ oneOf: expect.any(Array) }),
           },
         },
       })

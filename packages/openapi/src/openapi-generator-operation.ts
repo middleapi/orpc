@@ -11,6 +11,7 @@ import {
   containsJsonFileSchema,
   deduplicateJsonSchemas,
   doesJsonSchemaAcceptEmptyCollection,
+  ensureJsonSchemaObject,
   extractJsonObjectSchemaAdditionalProperties,
   extractJsonObjectSchemaEntries,
   flattenJsonUnionSchema,
@@ -33,7 +34,7 @@ import {
 } from './constants'
 import type { OpenAPIMeta } from './meta'
 import type { OpenAPIComponentRegistry } from './openapi-generator-components'
-import type { OpenAPIV3_2 } from './types'
+import type { OpenAPIV3_2, OpenAPIVersion } from './types'
 import type { DynamicPathParam } from './utils'
 import { fillDynamicPathParams, isBodylessMethod } from './utils'
 
@@ -50,6 +51,8 @@ export interface OpenAPIErrorBodyDefinition {
  * Everything the operation builders need from the surrounding `generate()` call.
  */
 export interface OpenAPIOperationContext {
+  /** The requested version, the operations themselves are built as OpenAPI 3.2 */
+  version: OpenAPIVersion
   registry: OpenAPIComponentRegistry
   convertSchemas: (
     schemas: AnySchema[] | undefined,
@@ -291,7 +294,6 @@ function renderQueryParameters(
       name,
       schema: ctx.registry.toOpenAPISchema(schema, 'input'),
       allowEmptyValue: true,
-      allowReserved: true,
     }
 
     const collectionKind =
@@ -316,7 +318,6 @@ function renderQueryParameters(
         'application/json': { schema: parameter.schema },
       }
       delete parameter.schema
-      delete parameter.allowReserved
     } else if (style === undefined) {
       if (!flattenJsonUnionSchema(schema).every(isPrimitive)) {
         const arrayable = matchArrayableJsonSchema(schema)
@@ -710,37 +711,39 @@ function toAsyncIteratorObjectContent(
   direction: JsonSchemaConverterDirection,
   [yieldSchema, yieldOptional]: [JsonSchema, optional: boolean],
   [returnSchema, returnOptional]: [JsonSchema, optional: boolean],
-): Record<string, any> {
-  const schema = combineJsonSchemasWithComposition('oneOf', [
+): Record<string, OpenAPIV3_2.MediaTypeObject> {
+  // older versions have no `itemSchema`, so `schema` describes an event there, with its data parsed,
+  // since OpenAPI 3.0 cannot describe the JSON a string holds
+  const hasItemSchema = ctx.version.startsWith('3.2.')
+
+  const toEventSchema = (event: string, data: JsonSchema, optional: boolean) =>
     combineJsonObjectSchemaEntries([
-      ['event', { const: 'message' }, false],
-      ['data', yieldSchema, yieldOptional],
+      ['event', { const: event }, false],
+      ['data', hasItemSchema ? toJsonStringSchema(data) : data, optional],
       ['id', { type: 'string' }, true],
-      ['retry', { type: 'number' }, true],
+      ['retry', { type: 'integer' }, true],
+    ])
+
+  const schema = ctx.registry.toOpenAPISchema(
+    combineJsonSchemasWithComposition('oneOf', [
+      toEventSchema('message', yieldSchema, yieldOptional),
+      toEventSchema('close', returnSchema, returnOptional),
+      toEventSchema('error', {}, true),
     ]),
-    combineJsonObjectSchemaEntries([
-      ['event', { const: 'close' }, false],
-      ['data', returnSchema, returnOptional],
-      ['id', { type: 'string' }, true],
-      ['retry', { type: 'number' }, true],
-    ]),
-    {
-      type: 'object',
-      properties: {
-        event: { const: 'error' },
-        data: {},
-        id: { type: 'string' },
-        retry: { type: 'number' },
-      },
-      required: ['event'],
-    },
-  ])
+    direction,
+  )
 
   return {
-    'text/event-stream': {
-      schema: ctx.registry.toOpenAPISchema(schema, direction),
-    },
+    'text/event-stream': hasItemSchema ? { itemSchema: schema } : { schema },
   }
+}
+
+/**
+ * The schema of a string holding a value of `schema` as JSON.
+ */
+function toJsonStringSchema(schema: JsonSchema): JsonSchema {
+  const { $defs, ...contentSchema } = ensureJsonSchemaObject(schema)
+  return { type: 'string', contentMediaType: 'application/json', contentSchema, $defs }
 }
 
 function toBodyContent(

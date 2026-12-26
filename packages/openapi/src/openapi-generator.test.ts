@@ -1,3 +1,4 @@
+import type { AnySchema } from '@orpc/contract'
 import { oc } from '@orpc/contract'
 import type { JsonSchema } from '@orpc/json-schema'
 import { visitJsonSchemaRefs } from '@orpc/json-schema'
@@ -392,7 +393,7 @@ describe('openAPIGenerator basic & options', () => {
     })
   })
 
-  it('merges multiple input and output schemas with allOf', async () => {
+  it('merges multiple input and loose output schemas with allOf', async () => {
     const doc = await generator.generate({
       planet: oc
         .input(z.looseObject({ name: z.string() }))
@@ -434,6 +435,142 @@ describe('openAPIGenerator basic & options', () => {
     )
   })
 
+  describe('stacked output schemas', () => {
+    const generator = new OpenAPIGenerator({
+      converters: [zodJsonSchemaConverter, testSchemaConverter],
+    })
+
+    const generateOutput = async (...schemas: AnySchema[]) => {
+      const procedure = schemas.reduce((builder, schema) => builder.output(schema), oc as any)
+      const doc = await generator.generate({ planet: procedure })
+      return (doc.paths?.['/planet']?.post?.responses?.['200'] as any).content['application/json']
+        ?.schema
+    }
+
+    it('documents only the first schema when it strips the fields of the others', async () => {
+      await expect(
+        generateOutput(
+          z.object({ id: z.string() }),
+          z.object({ id: z.string(), secret: z.string() }),
+        ),
+      ).resolves.toEqual({
+        type: 'object',
+        properties: { id: { type: 'string' } },
+        required: ['id'],
+        additionalProperties: false,
+      })
+    })
+
+    it('documents the fields a loose schema lets through', async () => {
+      await expect(
+        generateOutput(
+          z.looseObject({ id: z.string() }),
+          // strips `secret`
+          z.object({ id: z.number(), name: z.string(), note: z.string().optional() }),
+          z.object({ secret: z.string() }),
+        ),
+      ).resolves.toEqual({
+        allOf: [
+          expect.objectContaining({ properties: { id: { type: 'string' } }, required: ['id'] }),
+          {
+            type: 'object',
+            properties: { name: { type: 'string' }, note: { type: 'string' } },
+            required: ['name'],
+          },
+        ],
+      })
+    })
+
+    it('documents the fields loose nested objects let through', async () => {
+      await expect(
+        generateOutput(
+          z.looseObject({ body: z.looseObject({ id: z.string() }), headers: z.object({}) }),
+          z.looseObject({
+            body: z.looseObject({ name: z.string() }),
+            headers: z.looseObject({ 'x-secret': z.string() }),
+          }),
+        ),
+      ).resolves.toEqual({
+        allOf: [
+          expect.objectContaining({ required: ['body', 'headers'] }),
+          {
+            type: 'object',
+            properties: {
+              body: {
+                type: 'object',
+                properties: { name: { type: 'string' } },
+                required: ['name'],
+              },
+            },
+          },
+        ],
+      })
+    })
+
+    it('documents the fields loose objects let through inside a strict one', async () => {
+      await expect(
+        generateOutput(
+          z.object({ body: z.looseObject({ id: z.string() }) }),
+          z.object({ body: z.looseObject({ name: z.string() }), secret: z.string() }),
+        ),
+      ).resolves.toEqual({
+        allOf: [
+          expect.objectContaining({ required: ['body'], additionalProperties: false }),
+          {
+            type: 'object',
+            properties: {
+              body: {
+                type: 'object',
+                properties: { name: { type: 'string' } },
+                required: ['name'],
+              },
+            },
+          },
+        ],
+      })
+    })
+
+    it('documents the fields a loose body of a detailed output lets through', async () => {
+      const doc = await generator.generate({
+        planet: oc
+          .meta(openapi({ outputStructure: 'detailed' }))
+          .output(z.object({ body: z.looseObject({ id: z.string() }) }))
+          .output(z.object({ body: z.looseObject({ name: z.string() }) })),
+      })
+
+      const response = doc.paths?.['/planet']?.post?.responses?.['200'] as any
+      expect(response.content['application/json'].schema).toEqual({
+        allOf: [
+          expect.objectContaining({ properties: { id: { type: 'string' } }, required: ['id'] }),
+          { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
+        ],
+      })
+    })
+
+    it('makes the fields optional when the first schema does not say whether it strips them', async () => {
+      const id: JsonSchema = {
+        type: 'object',
+        properties: { id: { type: 'string' } },
+        required: ['id'],
+      }
+      const name: JsonSchema = {
+        type: 'object',
+        properties: { name: { type: 'string' } },
+        required: ['name'],
+      }
+
+      await expect(generateOutput(testSchema(id), testSchema(name))).resolves.toEqual({
+        allOf: [id, { type: 'object', properties: { name: { type: 'string' } } }],
+      })
+    })
+
+    it('documents only the first schema when it is not an object', async () => {
+      await expect(generateOutput(z.string(), z.string().min(1))).resolves.toEqual({
+        type: 'string',
+      })
+    })
+  })
+
   it('keeps merged request bodies optional when every input schema is optional', async () => {
     const doc = await generator.generate({
       planet: oc
@@ -467,7 +604,6 @@ describe('openAPIGenerator basic & options', () => {
         name: 'status',
         required: true,
         allowEmptyValue: true,
-        allowReserved: true,
         schema: { $ref: '#/components/schemas/Status' },
       },
       {
@@ -475,7 +611,6 @@ describe('openAPIGenerator basic & options', () => {
         name: 'statuses',
         required: true,
         allowEmptyValue: true,
-        allowReserved: true,
         schema: {
           anyOf: [
             { $ref: '#/components/schemas/Status' },
@@ -619,6 +754,23 @@ describe('openAPIGenerator basic & options', () => {
 
     await expect(result).rejects.toThrow('(1 error)')
     await expect(result).rejects.toThrow(`Procedure at second: ${message}`)
+  })
+
+  it('reports paths of different methods that differ only by param names', async () => {
+    const input = z.object({ id: z.string(), userId: z.string() })
+    const generate = (path: `/${string}`) =>
+      generator.generate({
+        get: oc.meta(openapi({ method: 'GET', path: '/users/{id}' })).input(input),
+        delete: oc.meta(openapi({ method: 'DELETE', path })).input(input),
+      })
+
+    await expect(generate('/users/{userId}')).rejects.toThrow(
+      'Procedure at delete: path /users/{userId} differs only by param names from /users/{id}, used by the procedure at get.',
+    )
+
+    const doc = await generate('/users/{+id}')
+    expect(Object.keys(doc.paths!)).toEqual(['/users/{id}'])
+    expect(Object.keys(doc.paths!['/users/{id}']!)).toEqual(['get', 'delete'])
   })
 
   it('documents params with literal text around them in a segment as path parameters', async () => {

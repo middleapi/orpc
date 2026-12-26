@@ -3,14 +3,19 @@ import { Router } from '@openapi-spec/router'
 import { COMMON_ERROR_STATUSES } from '@orpc/client'
 import type { AnyProcedureContract, AnySchema, RouterContract } from '@orpc/contract'
 import type {
+  JsonObjectSchemaEntry,
   JsonSchema,
   JsonSchemaConverter,
   JsonSchemaConverterDirection,
 } from '@orpc/json-schema'
 import {
+  combineJsonObjectSchemaEntries,
   combineJsonSchemasWithComposition,
   DelegatingJsonSchemaConverter,
+  extractJsonObjectSchemaEntries,
   hoistRecursiveRefToDef,
+  isJsonObjectSchema,
+  resolveJsonSchemaRootLocalRef,
   StandardJsonSchemaConverter,
 } from '@orpc/json-schema'
 import type { AnyProcedure, AnyRouter } from '@orpc/server'
@@ -156,6 +161,7 @@ export class OpenAPIGenerator {
     }
 
     const ctx: OpenAPIOperationContext = {
+      version,
       registry: new OpenAPIComponentRegistry(doc, options.componentName),
       convertSchemas: (schemas, direction) => this.convertSchemas(schemas, direction),
       errorStatuses: options.errorStatuses ?? COMMON_ERROR_STATUSES,
@@ -165,6 +171,7 @@ export class OpenAPIGenerator {
 
     const errors: string[] = []
     const routeOwners = new Map<string, string>()
+    const pathOwners = new Map<string, { openApiPath: string; procedurePath: string }>()
     const operationIdOwners = new Map<string, string>()
     const routes = new Router<undefined>()
 
@@ -225,10 +232,11 @@ export class OpenAPIGenerator {
           operation = meta.spec(operation)
         }
 
-        const routeKey = `${method} ${toOpenAPIPath(
+        const pathKey = toOpenAPIPath(
           httpPath,
           dynamicPathParams?.map((p) => ({ ...p, parameterName: '' })),
-        )}`
+        )
+        const routeKey = `${method} ${pathKey}`
         const routeOwner = routeOwners.get(routeKey)
 
         if (routeOwner !== undefined) {
@@ -236,6 +244,16 @@ export class OpenAPIGenerator {
             `${method.toUpperCase()} ${openApiPath} is already documented by the procedure at ${routeOwner}.\n` +
               `  OpenAPI allows one operation per method and path (path param names are ignored).\n` +
               `  Fix: change the method or path of one of them.`,
+          )
+        }
+
+        const pathOwner = pathOwners.get(pathKey)
+
+        if (pathOwner !== undefined && pathOwner.openApiPath !== openApiPath) {
+          throw new OpenAPIGeneratorError(
+            `path ${openApiPath} differs only by param names from ${pathOwner.openApiPath}, used by the procedure at ${pathOwner.procedurePath}.\n` +
+              `  OpenAPI treats them as the same path.\n` +
+              `  Fix: give the path params the same names in both.`,
           )
         }
 
@@ -255,6 +273,7 @@ export class OpenAPIGenerator {
         }
 
         routeOwners.set(routeKey, procedurePath)
+        pathOwners.set(pathKey, { openApiPath, procedurePath })
 
         doc.paths ??= {}
         doc.paths[openApiPath] ??= {}
@@ -297,15 +316,66 @@ export class OpenAPIGenerator {
     }
 
     const results = schemas.map((s) => this.convertSchema(s, direction))
+    const jsonSchemas = results.map(([jsonSchema]) => jsonSchema)
+
+    if (direction === 'output') {
+      return [
+        jsonSchemas.reduceRight((previous, last) => pipeOutputJsonSchemas(previous, last)),
+        // the first schema runs last, so it decides
+        results[0]![1],
+      ]
+    }
 
     return [
-      combineJsonSchemasWithComposition(
-        'allOf',
-        results.map(([jsonSchema]) => jsonSchema),
-      ),
+      combineJsonSchemasWithComposition('allOf', jsonSchemas),
       results.every(([, optional]) => optional),
     ]
   }
+}
+
+/**
+ * Describes the output of `last` when it validates what `previous` returned: `last`, and the fields
+ * of `previous` it lets through.
+ */
+function pipeOutputJsonSchemas(previous: JsonSchema, last: JsonSchema): JsonSchema {
+  const passedFields = extractPassedFields(previous, last)
+  return passedFields === undefined
+    ? last
+    : combineJsonSchemasWithComposition('allOf', [last, passedFields])
+}
+
+/**
+ * The fields of `previous` that `last` does not describe but lets through, two levels deep, which
+ * covers the `headers` and `body` of a detailed output.
+ */
+function extractPassedFields(
+  previous: JsonSchema,
+  last: JsonSchema,
+  levels = 2,
+): JsonSchema | undefined {
+  const resolved = resolveJsonSchemaRootLocalRef(last)
+
+  if (levels === 0 || !isJsonObjectSchema(resolved)) {
+    return undefined
+  }
+
+  const lastEntries = extractJsonObjectSchemaEntries(last)
+  const entries: JsonObjectSchemaEntry[] = []
+
+  for (const [name, schema, optional] of extractJsonObjectSchemaEntries(previous) ?? []) {
+    const lastEntry = lastEntries?.find(([lastName]) => lastName === name)
+
+    const passedFields = lastEntry && extractPassedFields(schema, lastEntry[1], levels - 1)
+
+    if (passedFields !== undefined) {
+      entries.push([name, passedFields, true])
+    } else if (!lastEntry && resolved.additionalProperties !== false) {
+      // without `additionalProperties`, `last` may also strip the field (`v.object`)
+      entries.push([name, schema, optional || resolved.additionalProperties === undefined])
+    }
+  }
+
+  return entries.length ? combineJsonObjectSchemaEntries(entries) : undefined
 }
 
 function toVersionedOpenAPIDocument(
