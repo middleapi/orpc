@@ -61,25 +61,18 @@ const cors = new CORSHandlerPlugin({
 
 ## Preflight
 
-Two additional options configure the preflight (`OPTIONS`) response:
-
-- `allowHeaders` sets `Access-Control-Allow-Headers`. When it is
-  not set, the plugin echoes the request's
-  `Access-Control-Request-Headers` instead. Setting it replaces
-  that fallback, so list every non-safelisted header your clients
-  send, such as `Content-Type` and `Authorization`. An empty array
-  omits the header entirely.
-- `maxAge` sets `Access-Control-Max-Age`, in seconds, telling
-    browsers how long they may cache the preflight response. It is
-    omitted by default.
+By default, preflight responses allow whatever headers the browser requests. Set `allowHeaders` to restrict them, and `maxAge` to let browsers cache the preflight response, in seconds:
 
 ```ts
 const cors = new CORSHandlerPlugin({
-  origin: ['https://app.example.com'],
   allowHeaders: ['Content-Type', 'Authorization'],
   maxAge: 600,
 })
 ```
+
+:::warning
+`allowHeaders` must include every non-safelisted header your clients send. Depending on the features you use, oRPC clients also send `Standard-Server`, `Content-Disposition`, `Last-Event-ID`, and `orpc-batch`.
+:::
 
 ## Learn More
 
