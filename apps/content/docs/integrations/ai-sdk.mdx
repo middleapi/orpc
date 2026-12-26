@@ -201,7 +201,7 @@ const getWeatherTool = createTool(getWeatherProcedure, {
 ```
 
 :::info
-Like plain AI SDK tools, the tool does not validate its output: it returns what the handler returns, without applying the output schema's transforms.
+The tool validates and transforms its output with the procedure's output schemas, so fields they strip never reach the model. `validateUIMessages` does not check the stored outputs of these tools again, so validate them yourself if the messages come from an untrusted client.
 :::
 
 ### Streaming Tool Outputs

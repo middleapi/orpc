@@ -124,7 +124,14 @@ describe('createToolFactory', () => {
     const tool = createToolFactory()(procedure)
 
     expectTypeOf<InferToolInput<typeof tool>>().toEqualTypeOf<{ stringToNumber: number }>()
-    expectTypeOf<InferToolOutput<typeof tool>>().toEqualTypeOf<{ numberToBoolean: number }>()
+    expectTypeOf<InferToolOutput<typeof tool>>().toEqualTypeOf<{ numberToBoolean: boolean }>()
+
+    void createToolFactory()(procedure, {
+      toModelOutput: ({ output }) => {
+        expectTypeOf(output).toEqualTypeOf<{ numberToBoolean: boolean }>()
+        return { type: 'text', value: '' }
+      },
+    })
   })
 
   it('execute is managed by the factory', () => {
@@ -180,6 +187,16 @@ describe('createToolFactory', () => {
     const tool = createToolFactory()(procedure)
 
     expectTypeOf<InferToolOutput<typeof tool>>().toEqualTypeOf<{ status: string }>()
+
+    const transformed = os
+      .output(asyncIteratorObject(z.string().transform((val) => val.length)))
+      .handler(async function* () {
+        yield 'building'
+      })
+
+    const transformedTool = createToolFactory()(transformed)
+
+    expectTypeOf<InferToolOutput<typeof transformedTool>>().toEqualTypeOf<number>()
   })
 
   it('infer output as yield type for async generator handlers without an output schema', () => {

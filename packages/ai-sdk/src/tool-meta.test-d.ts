@@ -31,6 +31,18 @@ describe('aiSdkTool meta', () => {
     )
   })
 
+  it('infer output as either side of a transforming output schema', () => {
+    oc.output(z.string().transform((val) => val.length)).meta(
+      aiSdkTool({
+        toModelOutput: ({ output }) => {
+          expectTypeOf(output).toEqualTypeOf<string | number>()
+
+          return { type: 'text', value: `${output}` }
+        },
+      }),
+    )
+  })
+
   it('infer output as yield type for async iterator outputs', () => {
     os.input(z.object({ location: z.string() }))
       .output(asyncIteratorObject(z.object({ status: z.string() })))
