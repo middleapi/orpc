@@ -108,6 +108,32 @@ const example = os.handler(async function* ({ input, signal, lastEventId }) {
 In-process `fetch` calls and some runtimes behind the [Fetch adapter](/docs/adapters/fetch-api) only cancel the response body without aborting the `signal`. Use the [Signal Sync Plugin](/docs/plugins/signal-sync) to abort it.
 :::
 
+## Other Implementations
+
+Any object that implements `AsyncIteratorObject` works too, such as a [Repeater](https://repeater.js.org). Give the Repeater its event type instead of casting it, so `push` stays typed, and stop it when the `signal` aborts:
+
+```ts
+import { Repeater } from '@repeaterjs/repeater'
+
+const example = os
+  .output(asyncIteratorObject(z.object({ count: z.number() })))
+  .handler(({ input, signal }) => {
+    return new Repeater<{ count: number }>(async (push, stop) => {
+      // Passing the abort event to stop() would end the stream with it as an error
+      signal?.addEventListener('abort', () => stop(), { once: true })
+
+      let count = 0
+      const timer = setInterval(() => push({ count: count++ }), 1000)
+      await stop
+      clearInterval(timer)
+    })
+  })
+```
+
+:::warning
+Repeater 3.1 types `Symbol.asyncDispose` differently from TypeScript's built-in `AsyncIteratorObject`, so with `ESNext` (or `ESNext.Disposable`) in your `lib`, the handler fails to type-check. Cast only the returned value with `as unknown as AsyncIteratorObject<{ count: number }, unknown, void>`, which keeps `push` typed.
+:::
+
 ## Publisher Helper
 
 You can combine the [AsyncIteratorObject](/docs/async-iterator-object) with the [Publisher Helper](/docs/helpers/publisher) to build real-time features like chat, notifications, or live updates with resume support.
