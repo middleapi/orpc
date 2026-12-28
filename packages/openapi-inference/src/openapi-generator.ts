@@ -16,6 +16,7 @@ import type {
   JsonSchemaConverterDirection,
 } from '@orpc/json-schema'
 import {
+  combineJsonSchemasWithComposition,
   extractJsonObjectSchemaEntries,
   isUnconstrainedSchema,
   StandardJsonSchemaConverter,
@@ -451,8 +452,9 @@ export class OpenAPIGenerator {
     }
 
     /**
-     * Keeps the schemas a converter supports, and adds one inferred from the type for the rest:
-     * several schemas of a slot are combined with `allOf`, and the type is their intersection.
+     * Keeps the schemas a converter supports, and adds one inferred from the type for the rest.
+     * It goes last: input schemas are combined with `allOf`, while output schemas are piped, the
+     * last one running first.
      */
     const inferSchemas = (
       schemas: AnySchema[] | undefined,
@@ -507,22 +509,36 @@ export class OpenAPIGenerator {
 
           const described = kept.map((k) => k.jsonSchema)
 
-          return [
-            ...kept.map((k) => k.schema),
-            ...inferred.flatMap(([jsonSchema, optional]) => {
-              const rest = withoutDescribedSchemas(jsonSchema, described)
-              return rest === undefined
-                ? []
-                : [
-                    inferredSchema([
-                      output && !kept.length
-                        ? withNullBody(rest, optional, !!inline.output.inlineRoot)
-                        : rest,
-                      optional,
-                    ]),
-                  ]
-            }),
-          ]
+          const completed = kept.map((k) => k.schema)
+          const rests: InferredJsonSchema[] = []
+
+          for (const [jsonSchema, optional] of inferred) {
+            const rest = withoutDescribedSchemas(jsonSchema, described)
+
+            if (rest !== undefined) {
+              rests.push([
+                output && !kept.length
+                  ? withNullBody(rest, optional, !!inline.output.inlineRoot)
+                  : rest,
+                optional,
+              ])
+            }
+          }
+
+          if (rests.length) {
+            // one schema, since they describe the same value, while stacked output schemas are piped
+            completed.push(
+              inferredSchema([
+                combineJsonSchemasWithComposition(
+                  'allOf',
+                  rests.map(([rest]) => rest),
+                ),
+                rests.every(([, optional]) => optional),
+              ]),
+            )
+          }
+
+          return completed
         }
 
         const iteratorTypes = getAllAsyncIteratorTypes(ctx.converters[direction], type)
