@@ -191,13 +191,13 @@ export function useServerFunction<TInput, TOutput, TError extends AnyORPCErrorJS
 
           resolve(result)
 
-          // Throw inside the transition so Next.js can handle it.
-          unstable_rethrow(result.error)
-
           /**
            * If multiple execute calls are made in parallel, only the last one will be effective.
            */
           if (executedAtRef.current === executedAt) {
+            // Throw inside the transition so Next.js can handle it.
+            unstable_rethrow(result.error)
+
             setState({
               data: result.data,
               error: result.error as any,

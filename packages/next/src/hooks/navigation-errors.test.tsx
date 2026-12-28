@@ -1,4 +1,4 @@
-import { onError, os } from '@orpc/server'
+import { onError, os, type } from '@orpc/server'
 import { act, renderHook } from '@testing-library/react'
 import { notFound, redirect } from 'next/navigation.js'
 import type { ReactNode } from 'react'
@@ -67,5 +67,35 @@ describe.each(Object.entries(hooks))('%s: Next.js navigation errors', (_, useHoo
     expect(executed.error).toMatchObject({ digest })
     expect(onErrorCallback).toHaveBeenCalledExactlyOnceWith(executed.error)
     expect(caught).toHaveBeenCalledExactlyOnceWith(executed.error)
+  })
+
+  it.each([
+    ['reset', (result: any) => result.current.reset()],
+    ['a newer execute', (result: any) => void result.current.execute(false)],
+  ])('ignores an outdated call after %s', async (_, supersede) => {
+    const fn = createServerFunction(
+      os.input(type<boolean>()).handler(async ({ input }) => {
+        if (input) {
+          await new Promise((resolve) => setTimeout(resolve, 20))
+          notFound()
+        }
+      }),
+    )
+
+    const { result } = renderHook(() => useHook(fn, {}), { wrapper: ErrorBoundary })
+
+    let promise: any
+    act(() => {
+      promise = result.current.execute(true)
+    })
+    act(() => {
+      supersede(result)
+    })
+
+    await act(async () => {
+      expect((await promise).error).toMatchObject({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' })
+    })
+
+    expect(caught).not.toHaveBeenCalled()
   })
 })
