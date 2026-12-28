@@ -726,7 +726,6 @@ describe('openAPIGenerator basic & options', () => {
         name: 'status',
         required: true,
         allowEmptyValue: true,
-        allowReserved: true,
         schema: { $ref: '#/components/schemas/Status' },
       },
       {
@@ -734,7 +733,6 @@ describe('openAPIGenerator basic & options', () => {
         name: 'statuses',
         required: true,
         allowEmptyValue: true,
-        allowReserved: true,
         schema: {
           anyOf: [
             { $ref: '#/components/schemas/Status' },

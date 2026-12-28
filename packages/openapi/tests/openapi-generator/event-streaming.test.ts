@@ -23,23 +23,31 @@ describe('openAPIGenerator e2e: server-sent event streaming', () => {
       required: true,
       content: {
         'text/event-stream': {
-          schema: {
+          itemSchema: {
             oneOf: [
               expect.objectContaining({
                 properties: expect.objectContaining({
                   event: { const: 'message' },
-                  data: expect.objectContaining({
-                    properties: { prompt: { type: 'string' } },
-                  }),
+                  data: {
+                    type: 'string',
+                    contentMediaType: 'application/json',
+                    contentSchema: expect.objectContaining({
+                      properties: { prompt: { type: 'string' } },
+                    }),
+                  },
                 }),
                 required: ['event', 'data'],
               }),
               expect.objectContaining({
                 properties: expect.objectContaining({
                   event: { const: 'close' },
-                  data: expect.objectContaining({
-                    properties: { done: { type: 'boolean' } },
-                  }),
+                  data: {
+                    type: 'string',
+                    contentMediaType: 'application/json',
+                    contentSchema: expect.objectContaining({
+                      properties: { done: { type: 'boolean' } },
+                    }),
+                  },
                 }),
                 required: ['event', 'data'],
               }),
@@ -59,22 +67,30 @@ describe('openAPIGenerator e2e: server-sent event streaming', () => {
       description: 'OK',
       content: {
         'text/event-stream': {
-          schema: {
+          itemSchema: {
             oneOf: [
               expect.objectContaining({
                 properties: expect.objectContaining({
                   event: { const: 'message' },
-                  data: expect.objectContaining({
-                    properties: { delta: { type: 'string' } },
-                  }),
+                  data: {
+                    type: 'string',
+                    contentMediaType: 'application/json',
+                    contentSchema: expect.objectContaining({
+                      properties: { delta: { type: 'string' } },
+                    }),
+                  },
                 }),
               }),
               expect.objectContaining({
                 properties: expect.objectContaining({
                   event: { const: 'close' },
-                  data: expect.objectContaining({
-                    properties: { usage: { type: 'number' } },
-                  }),
+                  data: {
+                    type: 'string',
+                    contentMediaType: 'application/json',
+                    contentSchema: expect.objectContaining({
+                      properties: { usage: { type: 'number' } },
+                    }),
+                  },
                 }),
               }),
               expect.objectContaining({
@@ -98,17 +114,48 @@ describe('openAPIGenerator e2e: server-sent event streaming', () => {
 
     const schema = (doc.paths?.['/notifications']?.get?.responses?.['200'] as any).content[
       'text/event-stream'
-    ].schema
+    ].itemSchema
 
     expect(schema.oneOf[1]).toEqual({
       type: 'object',
       properties: {
         event: { const: 'close' },
-        data: {},
+        data: { type: 'string', contentMediaType: 'application/json', contentSchema: {} },
         id: { type: 'string' },
-        retry: { type: 'number' },
+        retry: { type: 'integer', minimum: 0 },
       },
       required: ['event'],
+    })
+  })
+
+  it.each([
+    [
+      '3.1.2',
+      {
+        type: 'string',
+        contentMediaType: 'application/json',
+        contentSchema: { type: 'object', properties: { tick: { type: 'number' } } },
+      },
+    ],
+    // OpenAPI 3.0 has no `contentSchema`
+    ['3.0.4', { type: 'string' }],
+  ] as const)('documents an array of events in OpenAPI %s', async (version, data) => {
+    const doc = await generator.generate(
+      {
+        ticks: oc
+          .meta(openapi({ method: 'GET', path: '/ticks' }))
+          .output(asyncIteratorObject(z.object({ tick: z.number() }))),
+      },
+      { version },
+    )
+
+    const content = (doc.paths as any)['/ticks'].get.responses['200'].content['text/event-stream']
+    expect(Object.keys(content)).toEqual(['schema'])
+    expect(content.schema.type).toBe('array')
+    expect(content.schema.items.oneOf[0].properties).toMatchObject({
+      data,
+      id: { type: 'string' },
+      retry: { type: 'integer', minimum: 0 },
     })
   })
 })

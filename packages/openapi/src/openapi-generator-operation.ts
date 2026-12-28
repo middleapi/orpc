@@ -11,6 +11,7 @@ import {
   containsJsonFileSchema,
   deduplicateJsonSchemas,
   doesJsonSchemaAcceptEmptyCollection,
+  ensureJsonSchemaObject,
   extractJsonObjectSchemaAdditionalProperties,
   extractJsonObjectSchemaEntries,
   flattenJsonUnionSchema,
@@ -291,7 +292,6 @@ function renderQueryParameters(
       name,
       schema: ctx.registry.toOpenAPISchema(schema, 'input'),
       allowEmptyValue: true,
-      allowReserved: true,
     }
 
     const collectionKind =
@@ -316,7 +316,6 @@ function renderQueryParameters(
         'application/json': { schema: parameter.schema },
       }
       delete parameter.schema
-      delete parameter.allowReserved
     } else if (style === undefined) {
       if (!flattenJsonUnionSchema(schema).every(isPrimitive)) {
         const arrayable = matchArrayableJsonSchema(schema)
@@ -710,37 +709,32 @@ function toAsyncIteratorObjectContent(
   direction: JsonSchemaConverterDirection,
   [yieldSchema, yieldOptional]: [JsonSchema, optional: boolean],
   [returnSchema, returnOptional]: [JsonSchema, optional: boolean],
-): Record<string, any> {
-  const schema = combineJsonSchemasWithComposition('oneOf', [
-    combineJsonObjectSchemaEntries([
-      ['event', { const: 'message' }, false],
-      ['data', yieldSchema, yieldOptional],
-      ['id', { type: 'string' }, true],
-      ['retry', { type: 'number' }, true],
+): Record<string, OpenAPIV3_2.MediaTypeObject> {
+  const itemSchema = ctx.registry.toOpenAPISchema(
+    combineJsonSchemasWithComposition('oneOf', [
+      toEventSchema('message', yieldSchema, yieldOptional),
+      toEventSchema('close', returnSchema, returnOptional),
+      toEventSchema('error', {}, true),
     ]),
-    combineJsonObjectSchemaEntries([
-      ['event', { const: 'close' }, false],
-      ['data', returnSchema, returnOptional],
-      ['id', { type: 'string' }, true],
-      ['retry', { type: 'number' }, true],
-    ]),
-    {
-      type: 'object',
-      properties: {
-        event: { const: 'error' },
-        data: {},
-        id: { type: 'string' },
-        retry: { type: 'number' },
-      },
-      required: ['event'],
-    },
-  ])
+    direction,
+  )
 
-  return {
-    'text/event-stream': {
-      schema: ctx.registry.toOpenAPISchema(schema, direction),
-    },
-  }
+  return { 'text/event-stream': { itemSchema } }
+}
+
+function toEventSchema(event: string, data: JsonSchema, optional: boolean): JsonSchema {
+  const { $defs, ...contentSchema } = ensureJsonSchemaObject(data)
+
+  return combineJsonObjectSchemaEntries([
+    ['event', { const: event }, false],
+    [
+      'data',
+      { type: 'string', contentMediaType: 'application/json', contentSchema, $defs },
+      optional,
+    ],
+    ['id', { type: 'string' }, true],
+    ['retry', { type: 'integer', minimum: 0 }, true],
+  ])
 }
 
 function toBodyContent(

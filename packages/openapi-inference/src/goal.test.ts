@@ -109,7 +109,12 @@ describe('goal', async () => {
   it('downgrades to OpenAPI 3.1', () => {
     const doc = versions['3.1.1']
     expect(doc.openapi).toBe('3.1.1')
-    expect({ ...doc, openapi: '3.2.0' }).toEqual(spec)
+    // only event streams differ, since `itemSchema` is new in OpenAPI 3.2
+    const expected = structuredClone(spec)
+    const { content } = operation(expected, 'events').responses['200']
+    const { itemSchema } = content['text/event-stream']
+    content['text/event-stream'] = { schema: { type: 'array', items: itemSchema } }
+    expect({ ...doc, openapi: '3.2.0' }).toEqual(expected)
     expect(doc.components.schemas.User.properties.score).toEqual({
       type: 'number',
       description: 'Reputation',
@@ -221,7 +226,8 @@ describe('goal', async () => {
     expect(natives.money).toEqual({ type: 'string' })
     expect(component('Account').properties.balance).toEqual({ type: 'string' })
 
-    const stream = operation(spec, 'events').responses['200'].content['text/event-stream'].schema
+    const stream = operation(spec, 'events').responses['200'].content['text/event-stream']
+      .itemSchema
     expect(stream.oneOf.map((member: any) => member.properties.event.const)).toEqual([
       'message',
       'close',
@@ -269,16 +275,17 @@ describe('goal', async () => {
         )
       }
 
-      const [message, close] = operation(doc, 'events').responses['200'].content[
-        'text/event-stream'
-      ].schema.oneOf
+      const events = operation(doc, 'events').responses['200'].content['text/event-stream']
+      const [message, close] = (events.itemSchema ?? events.schema.items).oneOf.map(
+        (event: any) => event.properties.data.contentSchema,
+      )
       const iterator = await call(router.events, undefined)
       let next = await iterator.next()
       while (!next.done) {
-        expectValid(message.properties.data, serialize(next.value))
+        expectValid(message, serialize(next.value))
         next = await iterator.next()
       }
-      expectValid(close.properties.data, serialize(next.value))
+      expectValid(close, serialize(next.value))
     },
   )
 })
