@@ -308,7 +308,7 @@ export class OpenAPIGenerator {
 
     if (direction === 'output') {
       return [
-        jsonSchemas.reduceRight((previous, last) => pipeOutputJsonSchemas(previous, last)),
+        pipeOutputJsonSchemas(jsonSchemas),
         // the first schema runs last, so it decides
         results[0]![1],
       ]
@@ -322,14 +322,20 @@ export class OpenAPIGenerator {
 }
 
 /**
- * Describes the output of `last` when it validates what `previous` returned: `last`, and the fields
- * of `previous` it lets through.
+ * Describes the output of schemas run from last to first: the first schema, and the fields of the
+ * others that every schema running after them lets through.
  */
-function pipeOutputJsonSchemas(previous: JsonSchema, last: JsonSchema): JsonSchema {
-  const passedFields = extractPassedFields(previous, last)
-  return passedFields === undefined
-    ? last
-    : combineJsonSchemasWithComposition('allOf', [last, passedFields])
+function pipeOutputJsonSchemas(schemas: JsonSchema[]): JsonSchema {
+  return combineJsonSchemasWithComposition(
+    'allOf',
+    schemas.reduceRight<JsonSchema[]>(
+      (previous, last) => [
+        last,
+        ...previous.map((s) => extractPassedFields(s, last)).filter((s) => s !== undefined),
+      ],
+      [],
+    ),
+  )
 }
 
 /**
