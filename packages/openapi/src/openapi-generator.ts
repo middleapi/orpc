@@ -11,8 +11,10 @@ import type {
 import {
   combineJsonObjectSchemaEntries,
   combineJsonSchemasWithComposition,
+  deduplicateJsonSchemas,
   DelegatingJsonSchemaConverter,
   extractJsonObjectSchemaEntries,
+  flattenJsonUnionSchema,
   hoistRecursiveRefToDef,
   isJsonObjectSchema,
   resolveJsonSchemaRootLocalRef,
@@ -346,22 +348,38 @@ function extractPassedFields(
   }
 
   const lastEntries = extractJsonObjectSchemaEntries(last)
-  const entries: JsonObjectSchemaEntry[] = []
+  // each member of a union passes its own fields
+  const members = flattenJsonUnionSchema(previous).flatMap((member) => {
+    const memberEntries = extractJsonObjectSchemaEntries(member)
 
-  for (const [name, schema, optional] of extractJsonObjectSchemaEntries(previous) ?? []) {
-    const lastEntry = lastEntries?.find(([lastName]) => lastName === name)
-
-    const passedFields = lastEntry && extractPassedFields(schema, lastEntry[1], levels - 1)
-
-    if (passedFields !== undefined) {
-      entries.push([name, passedFields, true])
-    } else if (!lastEntry && resolved.additionalProperties !== false) {
-      // without `additionalProperties`, `last` may also strip the field (`v.object`)
-      entries.push([name, schema, optional || resolved.additionalProperties === undefined])
+    // `last` rejects what is not an object
+    if (!memberEntries) {
+      return []
     }
-  }
 
-  return entries.length ? combineJsonObjectSchemaEntries(entries) : undefined
+    const entries: JsonObjectSchemaEntry[] = []
+
+    for (const [name, schema, optional] of memberEntries) {
+      const lastEntry = lastEntries?.find(([lastName]) => lastName === name)
+      const passedFields = lastEntry && extractPassedFields(schema, lastEntry[1], levels - 1)
+
+      if (passedFields !== undefined) {
+        entries.push([name, passedFields, true])
+      } else if (!lastEntry && resolved.additionalProperties !== false) {
+        // without `additionalProperties`, `last` may also strip the field (`v.object`)
+        entries.push([name, schema, optional || resolved.additionalProperties === undefined])
+      }
+    }
+
+    return [entries]
+  })
+
+  return members.some((entries) => entries.length)
+    ? combineJsonSchemasWithComposition(
+        'anyOf',
+        deduplicateJsonSchemas(members.map((entries) => combineJsonObjectSchemaEntries(entries))),
+      )
+    : undefined
 }
 
 function toVersionedOpenAPIDocument(

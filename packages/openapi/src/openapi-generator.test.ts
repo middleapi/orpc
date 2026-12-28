@@ -530,6 +530,38 @@ describe('openAPIGenerator basic & options', () => {
       })
     })
 
+    it('keeps the members of a union whose fields a loose schema lets through', async () => {
+      await expect(
+        generateOutput(
+          z.looseObject({ id: z.string() }),
+          z.union([
+            z.object({ id: z.string(), type: z.literal('a'), x: z.string() }),
+            z.object({ id: z.string(), type: z.literal('b'), y: z.number() }),
+            // rejected by the first schema
+            z.string(),
+          ]),
+        ),
+      ).resolves.toEqual({
+        allOf: [
+          expect.objectContaining({ properties: { id: { type: 'string' } }, required: ['id'] }),
+          {
+            anyOf: [
+              {
+                type: 'object',
+                properties: { type: { type: 'string', const: 'a' }, x: { type: 'string' } },
+                required: ['type', 'x'],
+              },
+              {
+                type: 'object',
+                properties: { type: { type: 'string', const: 'b' }, y: { type: 'number' } },
+                required: ['type', 'y'],
+              },
+            ],
+          },
+        ],
+      })
+    })
+
     it('documents the fields a loose body of a detailed output lets through', async () => {
       const doc = await generator.generate({
         planet: oc
