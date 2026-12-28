@@ -142,9 +142,10 @@ describe('openAPIGenerator e2e: server-sent event streaming', () => {
 
       const content = (doc.paths as any)['/ticks'].get.responses['200'].content['text/event-stream']
       expect(content).not.toHaveProperty('itemSchema')
-      expect(content.schema.oneOf[0].properties.data).toMatchObject({
-        type: 'object',
-        properties: { tick: { type: 'number' } },
+      expect(content.schema.oneOf[0].properties).toMatchObject({
+        data: { type: 'object', properties: { tick: { type: 'number' } } },
+        id: { type: 'string' },
+        retry: { type: 'integer', minimum: 0 },
       })
     },
   )
