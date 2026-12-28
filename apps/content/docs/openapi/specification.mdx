@@ -191,6 +191,8 @@ const spec = await generator.generate(router, {
 
 The document is always built as OpenAPI 3.2, so `base`, [`openapi({ spec })`](#customizing-the-operation-object), and every JSON schema follow 3.2. Older versions come from downgrading the whole document with [`@openapi-spec/downgrader`](https://github.com/middleapi/openapi-spec/blob/main/packages/downgrader/README.md), which converts what the older version can still express and removes the rest.
 
+[Event streams](/docs/async-iterator-object) are described by `itemSchema`, with `data` as a JSON string whose value is in `contentSchema`. Versions before 3.2 have no `itemSchema`, so `schema` describes a single event there, with its `data` already parsed.
+
 :::warning
 `QUERY` operations require OpenAPI 3.2. Generating an older version from a router with a `QUERY` procedure throws.
 :::
