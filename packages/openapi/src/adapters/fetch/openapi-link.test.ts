@@ -1,6 +1,6 @@
 import { createORPCClient } from '@orpc/client'
 import type { StandardLinkPlugin } from '@orpc/client/standard'
-import { ResponseValidationPlugin } from '@orpc/contract/plugins'
+import { ResponseValidationLinkPlugin } from '@orpc/contract/plugins'
 import { os } from '@orpc/server'
 import * as z from 'zod'
 
@@ -266,10 +266,9 @@ describe('openapiLink', () => {
       }),
     ) as any
 
-    await expect(client.redirect()).resolves.toEqual({
+    await expect(client.redirect()).resolves.toStrictEqual({
       status: 307,
       headers: expect.objectContaining({ location: 'https://orpc.dev' }),
-      body: undefined,
     })
   })
 
@@ -285,7 +284,7 @@ describe('openapiLink', () => {
       new OpenAPILink(router, {
         origin: 'http://localhost:3000',
         fetch: async (url, init) => (await handler.handle(new Request(url, init))).response!,
-        plugins: [new ResponseValidationPlugin(router)],
+        plugins: [new ResponseValidationLinkPlugin(router)],
       }),
     )
 
