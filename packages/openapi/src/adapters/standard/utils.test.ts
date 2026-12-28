@@ -43,6 +43,8 @@ describe('serializeBody', () => {
   it.each(['form-data', 'url-search-params'] as const)(
     'keeps already encoded bodies for the %s hint',
     (hint) => {
+      const serializer = new OpenAPISerializer({ serialize: { asFormData: true } })
+
       for (const body of [
         new ReadableStream(),
         new Blob(['a=1']),

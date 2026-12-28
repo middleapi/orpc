@@ -14,16 +14,19 @@ export function serializeBody(
   hint: StandardBodyHint | undefined,
   serializer: Public<OpenAPISerializer>,
 ): StandardBody {
+  if (hint !== 'form-data' && hint !== 'url-search-params') {
+    return serializer.serialize(data)
+  }
+
+  // Already encoded by the user
   if (
-    (hint !== 'form-data' && hint !== 'url-search-params') ||
-    // Already encoded by the user
     data instanceof ReadableStream ||
     data instanceof Blob ||
     data instanceof FormData ||
     data instanceof URLSearchParams ||
     isAsyncIteratorObject(data)
   ) {
-    return serializer.serialize(data)
+    return serializer.serialize(data, { asFormData: false })
   }
 
   const form = serializer.serialize(data, { asFormData: true }) as FormData
