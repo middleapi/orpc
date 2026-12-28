@@ -356,22 +356,24 @@ function extractPassedFields(
   }
 
   const lastEntries = extractJsonObjectSchemaEntries(last)
-  // each member of a union passes its own fields, except those `last` rejects as never being objects
+  // each member of a union passes its own fields
   const members = flattenJsonUnionSchema(previous)
-    .filter((s) => {
-      const member = resolveJsonSchemaRootLocalRef(s)
-      return !isJsonPrimitiveSchema(member) && !isJsonArraySchema(member)
-    })
+    .map((s) => resolveJsonSchemaRootLocalRef(s))
+    // `last` rejects members that are never objects
+    .filter((s) => !isJsonPrimitiveSchema(s) && !isJsonArraySchema(s))
     .map((member) => {
       const entries: JsonObjectSchemaEntry[] = []
 
       for (const [name, schema, optional] of extractJsonObjectSchemaEntries(member) ?? []) {
         const lastEntry = lastEntries?.find(([lastName]) => lastName === name)
-        const passedFields = lastEntry && extractPassedFields(schema, lastEntry[1], levels - 1)
 
-        if (passedFields !== undefined) {
-          entries.push([name, passedFields, true])
-        } else if (!lastEntry && resolved.additionalProperties !== false) {
+        if (lastEntry) {
+          const passedFields = extractPassedFields(schema, lastEntry[1], levels - 1)
+
+          if (passedFields !== undefined) {
+            entries.push([name, passedFields, true])
+          }
+        } else if (resolved.additionalProperties !== false) {
           // without `additionalProperties`, `last` may also strip the field (`v.object`)
           entries.push([name, schema, optional || resolved.additionalProperties === undefined])
         }
@@ -380,12 +382,14 @@ function extractPassedFields(
       return entries
     })
 
-  return members.some((entries) => entries.length)
-    ? combineJsonSchemasWithComposition(
-        'anyOf',
-        deduplicateJsonSchemas(members.map((entries) => combineJsonObjectSchemaEntries(entries))),
-      )
-    : undefined
+  if (members.every((entries) => !entries.length)) {
+    return undefined
+  }
+
+  return combineJsonSchemasWithComposition(
+    'anyOf',
+    deduplicateJsonSchemas(members.map((entries) => combineJsonObjectSchemaEntries(entries))),
+  )
 }
 
 function toVersionedOpenAPIDocument(

@@ -510,20 +510,19 @@ export class OpenAPIGenerator {
           const described = kept.map((k) => k.jsonSchema)
 
           const completed = kept.map((k) => k.schema)
-          const rests: InferredJsonSchema[] = []
-
-          for (const [jsonSchema, optional] of inferred) {
+          const rests = inferred.flatMap(([jsonSchema, optional]): InferredJsonSchema[] => {
             const rest = withoutDescribedSchemas(jsonSchema, described)
-
-            if (rest !== undefined) {
-              rests.push([
-                output && !kept.length
-                  ? withNullBody(rest, optional, !!inline.output.inlineRoot)
-                  : rest,
-                optional,
-              ])
-            }
-          }
+            return rest === undefined
+              ? []
+              : [
+                  [
+                    output && !kept.length
+                      ? withNullBody(rest, optional, !!inline.output.inlineRoot)
+                      : rest,
+                    optional,
+                  ],
+                ]
+          })
 
           if (rests.length) {
             // one schema, since they describe the same value, while stacked output schemas are piped

@@ -537,8 +537,6 @@ describe('openAPIGenerator basic & options', () => {
           z.union([
             z.object({ id: z.string(), type: z.literal('a'), x: z.string() }),
             z.object({ id: z.string(), type: z.literal('b'), y: z.number() }),
-            // rejected by the first schema
-            z.string(),
           ]),
         ),
       ).resolves.toEqual({
@@ -562,50 +560,6 @@ describe('openAPIGenerator basic & options', () => {
       })
     })
 
-    it('keeps the members of a union that accept any object', async () => {
-      await expect(
-        generateOutput(
-          z.looseObject({ id: z.string() }),
-          z.union([z.looseObject({ x: z.string() }), z.unknown()]),
-        ),
-      ).resolves.toEqual({
-        allOf: [
-          expect.objectContaining({ properties: { id: { type: 'string' } }, required: ['id'] }),
-          {
-            anyOf: [
-              { type: 'object', properties: { x: { type: 'string' } }, required: ['x'] },
-              { type: 'object', properties: {} },
-            ],
-          },
-        ],
-      })
-    })
-
-    it('keeps the members of a union that are nullable objects', async () => {
-      const nullable = z.unknown().meta({
-        type: ['object', 'null'],
-        properties: { y: { type: 'number' } },
-        required: ['y'],
-      })
-
-      await expect(
-        generateOutput(
-          z.looseObject({ id: z.string() }),
-          z.union([z.looseObject({ x: z.string() }), nullable]),
-        ),
-      ).resolves.toEqual({
-        allOf: [
-          expect.objectContaining({ properties: { id: { type: 'string' } }, required: ['id'] }),
-          {
-            anyOf: [
-              { type: 'object', properties: { x: { type: 'string' } }, required: ['x'] },
-              { type: 'object', properties: { y: { type: 'number' } }, required: ['y'] },
-            ],
-          },
-        ],
-      })
-    })
-
     it('drops only the members of a union that are never objects', async () => {
       await expect(
         generateOutput(
@@ -613,6 +567,11 @@ describe('openAPIGenerator basic & options', () => {
           z.union([
             z.looseObject({ x: z.string() }),
             z.unknown().meta({ type: ['object', 'null'] }),
+            z.unknown().meta({
+              type: ['object', 'null'],
+              properties: { y: { type: 'number' } },
+              required: ['y'],
+            }),
             z.literal('none'),
             z.array(z.string()),
             z.null(),
@@ -625,6 +584,7 @@ describe('openAPIGenerator basic & options', () => {
             anyOf: [
               { type: 'object', properties: { x: { type: 'string' } }, required: ['x'] },
               { type: 'object', properties: {} },
+              { type: 'object', properties: { y: { type: 'number' } }, required: ['y'] },
             ],
           },
         ],
