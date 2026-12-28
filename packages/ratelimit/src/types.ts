@@ -27,7 +27,7 @@ export interface RateLimitOptions {
   weight?: number | undefined
 
   /**
-   * Aborts waiting for capacity in blocking mode.
+   * Aborts waiting for capacity in blocking mode, for adapters that support it.
    */
   signal?: AbortSignal | undefined
 }
