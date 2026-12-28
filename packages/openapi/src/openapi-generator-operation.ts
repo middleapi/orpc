@@ -34,7 +34,7 @@ import {
 } from './constants'
 import type { OpenAPIMeta } from './meta'
 import type { OpenAPIComponentRegistry } from './openapi-generator-components'
-import type { OpenAPIV3_2, OpenAPIVersion } from './types'
+import type { OpenAPIV3_2 } from './types'
 import type { DynamicPathParam } from './utils'
 import { fillDynamicPathParams, isBodylessMethod } from './utils'
 
@@ -51,8 +51,6 @@ export interface OpenAPIErrorBodyDefinition {
  * Everything the operation builders need from the surrounding `generate()` call.
  */
 export interface OpenAPIOperationContext {
-  /** The requested version. Operations are built as OpenAPI 3.2, except event streams */
-  version: OpenAPIVersion
   registry: OpenAPIComponentRegistry
   convertSchemas: (
     schemas: AnySchema[] | undefined,
@@ -714,19 +712,7 @@ function toAsyncIteratorObjectContent(
   [yieldSchema, yieldOptional]: [JsonSchema, optional: boolean],
   [returnSchema, returnOptional]: [JsonSchema, optional: boolean],
 ): Record<string, OpenAPIV3_2.MediaTypeObject> {
-  // older versions have no `itemSchema`, so `schema` describes an event there, with its data parsed,
-  // since OpenAPI 3.0 cannot describe the JSON a string holds
-  const hasItemSchema = ctx.version.startsWith('3.2.')
-
-  const toEventSchema = (event: string, data: JsonSchema, optional: boolean) =>
-    combineJsonObjectSchemaEntries([
-      ['event', { const: event }, false],
-      ['data', hasItemSchema ? toJsonStringSchema(data) : data, optional],
-      ['id', { type: 'string' }, true],
-      ['retry', { type: 'integer', minimum: 0 }, true],
-    ])
-
-  const schema = ctx.registry.toOpenAPISchema(
+  const itemSchema = ctx.registry.toOpenAPISchema(
     combineJsonSchemasWithComposition('oneOf', [
       toEventSchema('message', yieldSchema, yieldOptional),
       toEventSchema('close', returnSchema, returnOptional),
@@ -735,9 +721,16 @@ function toAsyncIteratorObjectContent(
     direction,
   )
 
-  return {
-    'text/event-stream': hasItemSchema ? { itemSchema: schema } : { schema },
-  }
+  return { 'text/event-stream': { itemSchema } }
+}
+
+function toEventSchema(event: string, data: JsonSchema, optional: boolean): JsonSchema {
+  return combineJsonObjectSchemaEntries([
+    ['event', { const: event }, false],
+    ['data', toJsonStringSchema(data), optional],
+    ['id', { type: 'string' }, true],
+    ['retry', { type: 'integer', minimum: 0 }, true],
+  ])
 }
 
 /**

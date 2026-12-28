@@ -128,25 +128,34 @@ describe('openAPIGenerator e2e: server-sent event streaming', () => {
     })
   })
 
-  it.each(['3.1.2', '3.0.4'] as const)(
-    'documents one event, with its data parsed, as the schema in OpenAPI %s',
-    async (version) => {
-      const doc = await generator.generate(
-        {
-          ticks: oc
-            .meta(openapi({ method: 'GET', path: '/ticks' }))
-            .output(asyncIteratorObject(z.object({ tick: z.number() }))),
-        },
-        { version },
-      )
+  it.each([
+    [
+      '3.1.2',
+      {
+        type: 'string',
+        contentMediaType: 'application/json',
+        contentSchema: { type: 'object', properties: { tick: { type: 'number' } } },
+      },
+    ],
+    // OpenAPI 3.0 has no `contentSchema`
+    ['3.0.4', { type: 'string' }],
+  ] as const)('documents an array of events in OpenAPI %s', async (version, data) => {
+    const doc = await generator.generate(
+      {
+        ticks: oc
+          .meta(openapi({ method: 'GET', path: '/ticks' }))
+          .output(asyncIteratorObject(z.object({ tick: z.number() }))),
+      },
+      { version },
+    )
 
-      const content = (doc.paths as any)['/ticks'].get.responses['200'].content['text/event-stream']
-      expect(content).not.toHaveProperty('itemSchema')
-      expect(content.schema.oneOf[0].properties).toMatchObject({
-        data: { type: 'object', properties: { tick: { type: 'number' } } },
-        id: { type: 'string' },
-        retry: { type: 'integer', minimum: 0 },
-      })
-    },
-  )
+    const content = (doc.paths as any)['/ticks'].get.responses['200'].content['text/event-stream']
+    expect(Object.keys(content)).toEqual(['schema'])
+    expect(content.schema.type).toBe('array')
+    expect(content.schema.items.oneOf[0].properties).toMatchObject({
+      data,
+      id: { type: 'string' },
+      retry: { type: 'integer', minimum: 0 },
+    })
+  })
 })

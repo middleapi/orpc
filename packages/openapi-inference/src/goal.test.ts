@@ -109,10 +109,11 @@ describe('goal', async () => {
   it('downgrades to OpenAPI 3.1', () => {
     const doc = versions['3.1.1']
     expect(doc.openapi).toBe('3.1.1')
-    // only event streams differ, which older versions describe without `itemSchema`
+    // only event streams differ, since `itemSchema` is new in OpenAPI 3.2
     const expected = structuredClone(spec)
-    const content = (document: any) => operation(document, 'events').responses['200'].content
-    content(expected)['text/event-stream'] = content(doc)['text/event-stream']
+    const { content } = operation(expected, 'events').responses['200']
+    const { itemSchema } = content['text/event-stream']
+    content['text/event-stream'] = { schema: { type: 'array', items: itemSchema } }
     expect({ ...doc, openapi: '3.2.0' }).toEqual(expected)
     expect(doc.components.schemas.User.properties.score).toEqual({
       type: 'number',
@@ -275,8 +276,8 @@ describe('goal', async () => {
       }
 
       const events = operation(doc, 'events').responses['200'].content['text/event-stream']
-      const [message, close] = (events.itemSchema ?? events.schema).oneOf.map(
-        (event: any) => event.properties.data.contentSchema ?? event.properties.data,
+      const [message, close] = (events.itemSchema ?? events.schema.items).oneOf.map(
+        (event: any) => event.properties.data.contentSchema,
       )
       const iterator = await call(router.events, undefined)
       let next = await iterator.next()
