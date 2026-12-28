@@ -323,14 +323,12 @@ describe('openAPIGenerator operation builders', () => {
           name: 'primitive',
           required: true,
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'string' },
         },
         {
           in: 'query',
           name: 'array',
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'array' },
         },
         {
@@ -338,7 +336,6 @@ describe('openAPIGenerator operation builders', () => {
           name: 'commaArray',
           explode: false,
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'array' },
         },
         {
@@ -346,7 +343,6 @@ describe('openAPIGenerator operation builders', () => {
           name: 'pipeObject',
           style: 'pipeDelimited',
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'object' },
         },
         {
@@ -354,7 +350,6 @@ describe('openAPIGenerator operation builders', () => {
           name: 'spaceArray',
           style: 'spaceDelimited',
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'array' },
         },
         {
@@ -371,7 +366,6 @@ describe('openAPIGenerator operation builders', () => {
           style: 'deepObject',
           explode: true,
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'object' },
         },
         {
@@ -379,14 +373,12 @@ describe('openAPIGenerator operation builders', () => {
           name: 'arrayable',
           required: true,
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { anyOf: [{ type: 'array', items: { type: 'string' } }, { type: 'string' }] },
         },
         {
           in: 'query',
           name: 'optional',
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'string' },
         },
       ])
@@ -726,7 +718,6 @@ describe('openAPIGenerator operation builders', () => {
           name: 'verbose',
           required: true,
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'boolean' },
         },
       ])
@@ -775,7 +766,6 @@ describe('openAPIGenerator operation builders', () => {
           in: 'query',
           name: 'expand',
           allowEmptyValue: true,
-          allowReserved: true,
           schema: { type: 'boolean' },
         },
         { in: 'header', name: 'x-trace-id', required: true, schema: { type: 'string' } },

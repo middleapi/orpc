@@ -1765,7 +1765,6 @@ describe('openAPIGenerator', () => {
         name: 'force',
         schema: { type: 'boolean' },
         allowEmptyValue: true,
-        allowReserved: true,
       },
       { in: 'header', name: 'x-token', required: true, schema: { type: 'string' } },
     ])
@@ -1947,7 +1946,6 @@ describe('openAPIGenerator', () => {
           name: 'limit',
           schema: { type: 'number' },
           allowEmptyValue: true,
-          allowReserved: true,
         },
         {
           in: 'query',
@@ -1955,7 +1953,6 @@ describe('openAPIGenerator', () => {
           required: true,
           schema: { type: 'string' },
           allowEmptyValue: true,
-          allowReserved: true,
         },
       ])
       expect(Object.keys(spec.paths?.['/things']?.post?.responses ?? {})).toEqual(['201', '202'])
@@ -2005,7 +2002,6 @@ describe('openAPIGenerator', () => {
           name: 'limit',
           schema: { type: 'number' },
           allowEmptyValue: true,
-          allowReserved: true,
         },
         { in: 'header', name: 'location', required: true, schema: { type: 'string' } },
       ])
@@ -5188,7 +5184,6 @@ describe('openAPIGenerator', () => {
           name,
           schema: { type: 'string' },
           allowEmptyValue: true,
-          allowReserved: true,
         })
 
         // the members of an exclusive or, also named ones, and of a query style, by their keys
