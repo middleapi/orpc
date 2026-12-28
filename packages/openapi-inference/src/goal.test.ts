@@ -111,9 +111,8 @@ describe('goal', async () => {
     expect(doc.openapi).toBe('3.1.1')
     // only event streams differ, which older versions describe without `itemSchema`
     const expected = structuredClone(spec)
-    operation(expected, 'events').responses['200'].content = operation(doc, 'events').responses[
-      '200'
-    ].content
+    const content = (document: any) => operation(document, 'events').responses['200'].content
+    content(expected)['text/event-stream'] = content(doc)['text/event-stream']
     expect({ ...doc, openapi: '3.2.0' }).toEqual(expected)
     expect(doc.components.schemas.User.properties.score).toEqual({
       type: 'number',
