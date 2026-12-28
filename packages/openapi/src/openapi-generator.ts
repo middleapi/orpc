@@ -16,6 +16,7 @@ import {
   extractJsonObjectSchemaEntries,
   flattenJsonUnionSchema,
   hoistRecursiveRefToDef,
+  isJsonObjectLikeSchema,
   isJsonObjectSchema,
   resolveJsonSchemaRootLocalRef,
   StandardJsonSchemaConverter,
@@ -354,31 +355,26 @@ function extractPassedFields(
   }
 
   const lastEntries = extractJsonObjectSchemaEntries(last)
-  // each member of a union passes its own fields
-  const members = flattenJsonUnionSchema(previous).flatMap((member) => {
-    const memberEntries = extractJsonObjectSchemaEntries(member)
+  // each member of a union passes its own fields, except those `last` rejects for not being objects
+  const members = flattenJsonUnionSchema(previous)
+    .filter(isJsonObjectLikeSchema)
+    .map((member) => {
+      const entries: JsonObjectSchemaEntry[] = []
 
-    // `last` rejects what is not an object
-    if (!memberEntries) {
-      return []
-    }
+      for (const [name, schema, optional] of extractJsonObjectSchemaEntries(member) ?? []) {
+        const lastEntry = lastEntries?.find(([lastName]) => lastName === name)
+        const passedFields = lastEntry && extractPassedFields(schema, lastEntry[1], levels - 1)
 
-    const entries: JsonObjectSchemaEntry[] = []
-
-    for (const [name, schema, optional] of memberEntries) {
-      const lastEntry = lastEntries?.find(([lastName]) => lastName === name)
-      const passedFields = lastEntry && extractPassedFields(schema, lastEntry[1], levels - 1)
-
-      if (passedFields !== undefined) {
-        entries.push([name, passedFields, true])
-      } else if (!lastEntry && resolved.additionalProperties !== false) {
-        // without `additionalProperties`, `last` may also strip the field (`v.object`)
-        entries.push([name, schema, optional || resolved.additionalProperties === undefined])
+        if (passedFields !== undefined) {
+          entries.push([name, passedFields, true])
+        } else if (!lastEntry && resolved.additionalProperties !== false) {
+          // without `additionalProperties`, `last` may also strip the field (`v.object`)
+          entries.push([name, schema, optional || resolved.additionalProperties === undefined])
+        }
       }
-    }
 
-    return [entries]
-  })
+      return entries
+    })
 
   return members.some((entries) => entries.length)
     ? combineJsonSchemasWithComposition(
