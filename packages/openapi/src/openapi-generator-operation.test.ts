@@ -847,15 +847,19 @@ describe('openAPIGenerator operation builders', () => {
         required: true,
         content: {
           'text/event-stream': {
-            schema: {
+            itemSchema: {
               oneOf: [
                 {
                   type: 'object',
                   properties: {
                     event: { const: 'message' },
-                    data: { type: 'string' },
+                    data: {
+                      type: 'string',
+                      contentMediaType: 'application/json',
+                      contentSchema: { type: 'string' },
+                    },
                     id: { type: 'string' },
-                    retry: { type: 'number' },
+                    retry: { type: 'integer', minimum: 0 },
                   },
                   required: ['event', 'data'],
                 },
@@ -863,9 +867,13 @@ describe('openAPIGenerator operation builders', () => {
                   type: 'object',
                   properties: {
                     event: { const: 'close' },
-                    data: { type: 'boolean' },
+                    data: {
+                      type: 'string',
+                      contentMediaType: 'application/json',
+                      contentSchema: { type: 'boolean' },
+                    },
                     id: { type: 'string' },
-                    retry: { type: 'number' },
+                    retry: { type: 'integer', minimum: 0 },
                   },
                   required: ['event', 'data'],
                 },
@@ -873,9 +881,13 @@ describe('openAPIGenerator operation builders', () => {
                   type: 'object',
                   properties: {
                     event: { const: 'error' },
-                    data: {},
+                    data: {
+                      type: 'string',
+                      contentMediaType: 'application/json',
+                      contentSchema: {},
+                    },
                     id: { type: 'string' },
-                    retry: { type: 'number' },
+                    retry: { type: 'integer', minimum: 0 },
                   },
                   required: ['event'],
                 },
@@ -900,14 +912,15 @@ describe('openAPIGenerator operation builders', () => {
       )
 
       expect(
-        ((operation.requestBody as any)?.content?.['text/event-stream']?.schema as any).oneOf[1],
+        ((operation.requestBody as any)?.content?.['text/event-stream']?.itemSchema as any)
+          .oneOf[1],
       ).toEqual({
         type: 'object',
         properties: {
           event: { const: 'close' },
-          data: {},
+          data: { type: 'string', contentMediaType: 'application/json', contentSchema: {} },
           id: { type: 'string' },
-          retry: { type: 'number' },
+          retry: { type: 'integer', minimum: 0 },
         },
         required: ['event'],
       })
@@ -1237,7 +1250,7 @@ describe('openAPIGenerator operation builders', () => {
         description: 'OK',
         content: {
           'text/event-stream': {
-            schema: expect.objectContaining({ oneOf: expect.any(Array) }),
+            itemSchema: expect.objectContaining({ oneOf: expect.any(Array) }),
           },
         },
       })
