@@ -560,6 +560,7 @@ describe('clone', () => {
 
   it('clone array keeps extra properties and holes', () => {
     const sym = Symbol('test')
+    // oxlint-disable-next-line no-sparse-arrays -- the hole is the point of this test
     const arr: unknown[] & { extra?: { x: number }; [sym]?: { y: number } } = [1, , 3]
     arr.extra = { x: 1 }
     arr[sym] = { y: 2 }
