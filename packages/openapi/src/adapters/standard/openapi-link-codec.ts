@@ -470,7 +470,8 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
           output: {
             status: response.status,
             headers: response.headers,
-            body: deserialized,
+            // Leave an absent body out, since some schemas reject an optional key set to `undefined`
+            ...(deserialized !== undefined && { body: deserialized }),
           },
         }
   }

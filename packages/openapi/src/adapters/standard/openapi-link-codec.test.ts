@@ -1204,6 +1204,21 @@ describe('openAPILinkCodec', () => {
       expect(resolveBody).toHaveBeenCalledWith('json')
     })
 
+    it('leaves out the body of a detailed output when it is absent', async () => {
+      const codec = new OpenAPILinkCodec(
+        { ping: oc.meta(openapi({ outputStructure: 'detailed' })) },
+        { serializer },
+      )
+
+      const result = await codec.decodeResponse(
+        { status: 204, headers: {}, resolveBody: async () => undefined },
+        ['ping'],
+        { context: {} },
+      )
+
+      expect(result).toStrictEqual({ kind: 'output', output: { status: 204, headers: {} } })
+    })
+
     it('defaults successful responses to compact output when outputStructure is omitted', async () => {
       const codec = new OpenAPILinkCodec(
         {

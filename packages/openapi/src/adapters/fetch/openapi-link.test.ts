@@ -1,6 +1,8 @@
 import { createORPCClient } from '@orpc/client'
 import type { StandardLinkPlugin } from '@orpc/client/standard'
+import { ResponseValidationPlugin } from '@orpc/contract/plugins'
 import { os } from '@orpc/server'
+import * as z from 'zod'
 
 import { openapi } from '../../meta'
 import { OpenAPIHandler } from './openapi-handler'
@@ -269,5 +271,24 @@ describe('openapiLink', () => {
       headers: expect.objectContaining({ location: 'https://orpc.dev' }),
       body: undefined,
     })
+  })
+
+  it('accepts an empty detailed response when the output body is an exact optional key', async () => {
+    const router = {
+      remove: os
+        .meta(openapi({ successStatus: 204, outputStructure: 'detailed' }))
+        .output(z.object({ body: z.object({}).exactOptional() }))
+        .handler(() => ({})),
+    }
+    const handler = new OpenAPIHandler(router)
+    const client: any = createORPCClient(
+      new OpenAPILink(router, {
+        origin: 'http://localhost:3000',
+        fetch: async (url, init) => (await handler.handle(new Request(url, init))).response!,
+        plugins: [new ResponseValidationPlugin(router)],
+      }),
+    )
+
+    await expect(client.remove()).resolves.toEqual({})
   })
 })
