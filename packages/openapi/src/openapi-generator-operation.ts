@@ -725,20 +725,18 @@ function toAsyncIteratorObjectContent(
 }
 
 function toEventSchema(event: string, data: JsonSchema, optional: boolean): JsonSchema {
+  const { $defs, ...contentSchema } = ensureJsonSchemaObject(data)
+
   return combineJsonObjectSchemaEntries([
     ['event', { const: event }, false],
-    ['data', toJsonStringSchema(data), optional],
+    [
+      'data',
+      { type: 'string', contentMediaType: 'application/json', contentSchema, $defs },
+      optional,
+    ],
     ['id', { type: 'string' }, true],
     ['retry', { type: 'integer', minimum: 0 }, true],
   ])
-}
-
-/**
- * The schema of a string holding a value of `schema` as JSON.
- */
-function toJsonStringSchema(schema: JsonSchema): JsonSchema {
-  const { $defs, ...contentSchema } = ensureJsonSchemaObject(schema)
-  return { type: 'string', contentMediaType: 'application/json', contentSchema, $defs }
 }
 
 function toBodyContent(
