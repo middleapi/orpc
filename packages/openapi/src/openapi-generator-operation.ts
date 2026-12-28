@@ -51,7 +51,7 @@ export interface OpenAPIErrorBodyDefinition {
  * Everything the operation builders need from the surrounding `generate()` call.
  */
 export interface OpenAPIOperationContext {
-  /** The requested version, the operations themselves are built as OpenAPI 3.2 */
+  /** The requested version. Operations are built as OpenAPI 3.2, except event streams */
   version: OpenAPIVersion
   registry: OpenAPIComponentRegistry
   convertSchemas: (
@@ -723,7 +723,7 @@ function toAsyncIteratorObjectContent(
       ['event', { const: event }, false],
       ['data', hasItemSchema ? toJsonStringSchema(data) : data, optional],
       ['id', { type: 'string' }, true],
-      ['retry', { type: 'integer' }, true],
+      ['retry', { type: 'integer', minimum: 0 }, true],
     ])
 
   const schema = ctx.registry.toOpenAPISchema(

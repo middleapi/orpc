@@ -122,7 +122,7 @@ describe('openAPIGenerator e2e: server-sent event streaming', () => {
         event: { const: 'close' },
         data: { type: 'string', contentMediaType: 'application/json', contentSchema: {} },
         id: { type: 'string' },
-        retry: { type: 'integer' },
+        retry: { type: 'integer', minimum: 0 },
       },
       required: ['event'],
     })
