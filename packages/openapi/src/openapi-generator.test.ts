@@ -581,6 +581,31 @@ describe('openAPIGenerator basic & options', () => {
       })
     })
 
+    it('keeps the members of a union that are nullable objects', async () => {
+      const nullable = z.unknown().meta({
+        type: ['object', 'null'],
+        properties: { y: { type: 'number' } },
+        required: ['y'],
+      })
+
+      await expect(
+        generateOutput(
+          z.looseObject({ id: z.string() }),
+          z.union([z.looseObject({ x: z.string() }), nullable]),
+        ),
+      ).resolves.toEqual({
+        allOf: [
+          expect.objectContaining({ properties: { id: { type: 'string' } }, required: ['id'] }),
+          {
+            anyOf: [
+              { type: 'object', properties: { x: { type: 'string' } }, required: ['x'] },
+              { type: 'object', properties: { y: { type: 'number' } }, required: ['y'] },
+            ],
+          },
+        ],
+      })
+    })
+
     it('keeps the members of a union several loose schemas let through', async () => {
       await expect(
         generateOutput(

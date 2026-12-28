@@ -357,7 +357,7 @@ function extractPassedFields(
   const lastEntries = extractJsonObjectSchemaEntries(last)
   // each member of a union passes its own fields, except those `last` rejects for not being objects
   const members = flattenJsonUnionSchema(previous)
-    .filter(isJsonObjectLikeSchema)
+    .filter((s) => extractJsonObjectSchemaEntries(s) || isJsonObjectLikeSchema(s))
     .map((member) => {
       const entries: JsonObjectSchemaEntry[] = []
 
