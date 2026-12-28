@@ -27,6 +27,12 @@ describe('serializeBody', () => {
     expect(Array.from(body as URLSearchParams)).toEqual(entries)
   })
 
+  it('throws for files with the url-search-params hint', () => {
+    expect(() =>
+      serializeBody({ nested: { file: new Blob(['x']) } }, 'url-search-params', serializer),
+    ).toThrow('cannot contain files')
+  })
+
   it('ignores other hints', () => {
     for (const hint of [
       undefined,
