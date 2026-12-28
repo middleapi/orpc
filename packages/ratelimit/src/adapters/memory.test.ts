@@ -255,13 +255,13 @@ describe('memoryRateLimiter', () => {
       await limiter.limit('key')
 
       const controller = new AbortController()
-      const settled = vi.fn()
-      limiter.limit('key', { signal: controller.signal }).then(settled, settled)
+      const pending = expect(limiter.limit('key', { signal: controller.signal })).rejects.toThrow(
+        'aborted',
+      )
 
       await vi.advanceTimersByTimeAsync(20)
       controller.abort(new Error('aborted'))
-      await vi.advanceTimersByTimeAsync(0)
-      expect(settled).toHaveBeenCalledWith(new Error('aborted'))
+      await pending
 
       await vi.advanceTimersByTimeAsync(480) // new window at t=500
       expect(await limiter.limit('key')).toMatchObject({ success: true, remaining: 0 })
