@@ -583,7 +583,6 @@ describe('openAPIHandlerCodec', () => {
           },
           query: { page: '2' },
           headers: { 'x-trace-id': 'abc' },
-          body: undefined,
         })
       })
 
@@ -626,7 +625,6 @@ describe('openAPIHandlerCodec', () => {
             plain: 'value',
           },
           headers: { 'x-trace-id': 'abc' },
-          body: undefined,
         })
       })
 

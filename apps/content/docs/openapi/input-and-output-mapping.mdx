@@ -38,7 +38,7 @@ Some requests cannot be merged into a single object. For example, `POST /planets
 
 ### Detailed Input Structure
 
-In `detailed` mode, the input is an object with separate `params`, `query`, `headers`, and `body` fields.
+In `detailed` mode, the input is an object with separate `params`, `query`, `headers`, and `body` fields. `params` and `body` are left out when the request has none, so mark them as optional if they can be missing.
 
 ```ts
 const updatePlanet = os
