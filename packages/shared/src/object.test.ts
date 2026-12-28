@@ -558,6 +558,27 @@ describe('clone', () => {
     expect(cloned[sym][nestedSym]).toBe(3)
   })
 
+  it('clone array keeps extra properties and holes', () => {
+    const sym = Symbol('test')
+    const arr: unknown[] & { extra?: { x: number }; [sym]?: { y: number } } = [1, , 3]
+    arr.extra = { x: 1 }
+    arr[sym] = { y: 2 }
+    arr.length = 5
+
+    const cloned = clone(arr)
+
+    expect(cloned).not.toBe(arr)
+    expect(cloned.length).toBe(5)
+    expect(1 in cloned).toBe(false)
+    expect(4 in cloned).toBe(false)
+    expect(cloned[0]).toBe(1)
+    expect(cloned[2]).toBe(3)
+    expect(cloned.extra).toEqual({ x: 1 })
+    expect(cloned.extra).not.toBe(arr.extra)
+    expect(cloned[sym]).toEqual({ y: 2 })
+    expect(cloned[sym]).not.toBe(arr[sym])
+  })
+
   it('clone with __proto__ property', () => {
     const obj = JSON.parse('{ "a": 1, "__proto__": { "polluted": true } }')
     const cloned = clone(obj)
