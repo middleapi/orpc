@@ -16,8 +16,9 @@ import {
   extractJsonObjectSchemaEntries,
   flattenJsonUnionSchema,
   hoistRecursiveRefToDef,
-  isJsonObjectLikeSchema,
+  isJsonArraySchema,
   isJsonObjectSchema,
+  isJsonPrimitiveSchema,
   resolveJsonSchemaRootLocalRef,
   StandardJsonSchemaConverter,
 } from '@orpc/json-schema'
@@ -355,9 +356,12 @@ function extractPassedFields(
   }
 
   const lastEntries = extractJsonObjectSchemaEntries(last)
-  // each member of a union passes its own fields, except those `last` rejects for not being objects
+  // each member of a union passes its own fields, except those `last` rejects as never being objects
   const members = flattenJsonUnionSchema(previous)
-    .filter((s) => extractJsonObjectSchemaEntries(s) || isJsonObjectLikeSchema(s))
+    .filter((s) => {
+      const member = resolveJsonSchemaRootLocalRef(s)
+      return !isJsonPrimitiveSchema(member) && !isJsonArraySchema(member)
+    })
     .map((member) => {
       const entries: JsonObjectSchemaEntry[] = []
 

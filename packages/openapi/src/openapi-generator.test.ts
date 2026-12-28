@@ -606,6 +606,31 @@ describe('openAPIGenerator basic & options', () => {
       })
     })
 
+    it('drops only the members of a union that are never objects', async () => {
+      await expect(
+        generateOutput(
+          z.looseObject({ id: z.string() }),
+          z.union([
+            z.looseObject({ x: z.string() }),
+            z.unknown().meta({ type: ['object', 'null'] }),
+            z.literal('none'),
+            z.array(z.string()),
+            z.null(),
+          ]),
+        ),
+      ).resolves.toEqual({
+        allOf: [
+          expect.objectContaining({ properties: { id: { type: 'string' } }, required: ['id'] }),
+          {
+            anyOf: [
+              { type: 'object', properties: { x: { type: 'string' } }, required: ['x'] },
+              { type: 'object', properties: {} },
+            ],
+          },
+        ],
+      })
+    })
+
     it('keeps the members of a union several loose schemas let through', async () => {
       await expect(
         generateOutput(
