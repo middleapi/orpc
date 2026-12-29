@@ -2,6 +2,7 @@ import type { AnyORPCErrorJSON, SafeResult } from '@orpc/client'
 import { createORPCErrorFromJson, safe } from '@orpc/client'
 import type { Interceptor, PromiseWithError } from '@orpc/shared'
 import { intercept, toArray } from '@orpc/shared'
+import { unstable_rethrow } from 'next/navigation.js'
 import { useCallback, useMemo, useRef, useState, useTransition } from 'react'
 
 import type { ServerFunction, ServerFunctionError } from '../server-function'
@@ -123,6 +124,9 @@ const PENDING_STATE = {
  * **Note**: Unlike direct server function calls, errors are deserialized into native
  * `ORPCError` instances instead of plain JSON (`ORPCErrorJSON`).
  *
+ * **Note**: Next.js errors such as `redirect` and `notFound` are rethrown to Next.js
+ * after interceptors run.
+ *
  * @see {@link https://orpc.dev/docs/integrations/next#hooks | Next.js Integration - Hooks}
  */
 export function useServerFunction<TInput, TOutput, TError extends AnyORPCErrorJSON>(
@@ -185,10 +189,15 @@ export function useServerFunction<TInput, TOutput, TError extends AnyORPCErrorJS
             ),
           )
 
+          resolve(result)
+
           /**
            * If multiple execute calls are made in parallel, only the last one will be effective.
            */
           if (executedAtRef.current === executedAt) {
+            // Throw inside the transition so Next.js can handle it.
+            unstable_rethrow(result.error)
+
             setState({
               data: result.data,
               error: result.error as any,
@@ -199,8 +208,6 @@ export function useServerFunction<TInput, TOutput, TError extends AnyORPCErrorJS
               status: !result.error ? 'success' : 'error',
             })
           }
-
-          resolve(result)
         })
       })
     },
