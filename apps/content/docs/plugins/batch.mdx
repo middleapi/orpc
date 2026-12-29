@@ -137,6 +137,27 @@ const handler = new RPCHandler(router, {
 })
 ```
 
+## Success Status
+
+A successful batch response carries status `207` (Multi-Status) by default,
+since its subresponses can each have their own status. Set `successStatus`
+on the server plugin to answer with a different code, for example when a
+proxy or client in front of the API only accepts `200`:
+
+```ts
+const handler = new RPCHandler(router, {
+  plugins: [
+    new BatchHandlerPlugin({
+      successStatus: 200,
+    }),
+  ],
+})
+```
+
+It also accepts a function of the batch options, like the other server
+options, when the status should depend on the incoming request. This only
+changes the outer batch response; each subresponse keeps its own status.
+
 ## Compression
 
 A batch response might be left uncompressed by the [Response Compression Plugin](/docs/plugins/response-compression), depending on the shape it takes. On Node.js, add the [Batch Response Compression Plugin](/docs/plugins/batch-response-compression) when you know your batch responses are all compressible. It covers every one of them, without giving up streaming:
