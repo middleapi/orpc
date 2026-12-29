@@ -149,7 +149,7 @@ export abstract class BaseRedisPublisher<T extends Record<string, object>> exten
 
     const now = Date.now()
 
-    // Entries are inserted in time order, so expired ones come first.
+    // Entries are inserted in roughly time order, so expired ones come first.
     for (const [trimmedChannel, trimTime] of this.lastTrimTimes) {
       if (trimTime + this.resumeTtl >= now) {
         break
@@ -160,9 +160,9 @@ export abstract class BaseRedisPublisher<T extends Record<string, object>> exten
 
     const args = [stringifyJSON(data)]
 
-    if (!this.lastTrimTimes.has(channel)) {
-      this.lastTrimTimes.set(channel, now)
+    const shouldTrim = !this.lastTrimTimes.has(channel)
 
+    if (shouldTrim) {
       args.push(
         this.xTrimExactness,
         `${now - this.resumeTtl}-0`,
@@ -172,6 +172,11 @@ export abstract class BaseRedisPublisher<T extends Record<string, object>> exten
     }
 
     await this.evalScript(PUBLISH_SCRIPT, [channel], args)
+
+    if (shouldTrim) {
+      // Only after success, since a failed publish may not have set the TTL.
+      this.lastTrimTimes.set(channel, now)
+    }
   }
 
   protected async subscribeListener<K extends keyof T & string>(
