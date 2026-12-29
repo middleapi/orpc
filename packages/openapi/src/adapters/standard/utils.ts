@@ -1,19 +1,23 @@
 import type { Public } from '@orpc/shared'
-import { isNonPrimitive, isPlainObject, NullProtoObj } from '@orpc/shared'
+import { isNonPrimitive, NullProtoObj } from '@orpc/shared'
 import type { StandardBody, StandardBodyHint, StandardHeaders } from '@standard-server/core'
 
 import type { OpenAPIJsonSerializer } from '../../openapi-json-serializer'
 import type { OpenAPISerializer } from '../../openapi-serializer'
 
 /**
- * Serializes a body, encoding plain objects in the hinted format for `form-data` and `url-search-params`.
+ * Serializes a body, using the hinted format for `form-data` and `url-search-params`.
  */
 export function serializeBody(
   data: unknown,
   hint: StandardBodyHint | undefined,
   serializer: Public<OpenAPISerializer>,
 ): StandardBody {
-  if (!isPlainObject(data) || (hint !== 'form-data' && hint !== 'url-search-params')) {
+  if (
+    data instanceof FormData ||
+    data instanceof URLSearchParams ||
+    (hint !== 'form-data' && hint !== 'url-search-params')
+  ) {
     return serializer.serialize(data)
   }
 

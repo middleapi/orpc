@@ -270,8 +270,6 @@ const uploadLargeFile = os
   })
 ```
 
-With `form-data` and `url-search-params`, the sender also encodes object bodies in that format with [bracket notation](/docs/openapi/bracket-notation): OpenAPI Link for `requestBodyHint`, OpenAPI Handler for `responseBodyHint`. Values like numbers arrive as strings, and `null` values and empty arrays or objects are dropped. Use `form-data` if the body contains files, since `url-search-params` drops them.
-
 Supported body hints:
 
 | Hint                | Parsed Result                                                                                       |

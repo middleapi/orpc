@@ -1,5 +1,3 @@
-import { isAsyncIteratorObject } from '@orpc/shared'
-
 import { OpenAPISerializer } from '../../openapi-serializer'
 import { serializeBody, serializeHeaders } from './utils'
 
@@ -50,23 +48,31 @@ describe('serializeBody', () => {
     }
   })
 
-  it.each(['form-data', 'url-search-params'] as const)(
-    'serializes anything but plain objects as usual with the %s hint',
-    (hint) => {
-      for (const body of [
-        undefined,
-        new ReadableStream(),
-        new Blob(['a=1']),
-        new FormData(),
-        new URLSearchParams('a=1'),
-      ]) {
+  it.each([
+    ['a', [['', 'a']]],
+    [1, [['', '1']]],
+    [null, []],
+    [undefined, []],
+    [
+      ['x', 'y'],
+      [
+        ['0', 'x'],
+        ['1', 'y'],
+      ],
+    ],
+  ])('encodes a non-object root value: %s', (value, expected) => {
+    for (const hint of ['form-data', 'url-search-params'] as const) {
+      expect(Array.from(serializeBody(value, hint, serializer) as FormData)).toEqual(expected)
+    }
+  })
+
+  it('keeps FormData and URLSearchParams bodies', () => {
+    for (const hint of ['form-data', 'url-search-params'] as const) {
+      for (const body of [new FormData(), new URLSearchParams('a=1')]) {
         expect(serializeBody(body, hint, serializer)).toBe(body)
       }
-
-      const iterator = (async function* () {})()
-      expect(isAsyncIteratorObject(serializeBody(iterator, hint, serializer))).toBe(true)
-    },
-  )
+    }
+  })
 })
 
 describe('serializeHeaders', () => {

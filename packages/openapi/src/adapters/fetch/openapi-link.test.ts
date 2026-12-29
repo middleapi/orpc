@@ -239,6 +239,14 @@ describe('openapiLink', () => {
       await expect(client.echo({ body })).resolves.toMatchObject({ body: received })
     })
 
+    it('sends an undefined request body as an empty object', async () => {
+      const client = createRoundTripClient({
+        ping: os.meta(openapi({ requestBodyHint: hint })).handler(({ input }) => ({ input })),
+      })
+
+      await expect(client.ping()).resolves.toEqual({ input: {} })
+    })
+
     it('still answers an error as JSON', async () => {
       const client = createRoundTripClient({
         fail: os.meta(openapi({ responseBodyHint: hint })).handler(() => {
