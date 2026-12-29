@@ -28,7 +28,7 @@ describe('baseRedisRateLimiter', () => {
     expect(limiter.evalScript).toHaveBeenCalledTimes(1)
     expect(limiter.evalScript).toHaveBeenCalledWith(
       expect.any(String),
-      ['app:key'],
+      ['app:key:1000:5'],
       ['2', '1000', '5'],
     )
   })
@@ -51,7 +51,11 @@ describe('baseRedisRateLimiter', () => {
 
     await limiter.limit('key')
 
-    expect(limiter.evalScript).toHaveBeenCalledWith(expect.any(String), ['key'], expect.any(Array))
+    expect(limiter.evalScript).toHaveBeenCalledWith(
+      expect.any(String),
+      ['key:1000:5'],
+      expect.any(Array),
+    )
   })
 
   it('retries after the window resets when a timeout is set', async () => {

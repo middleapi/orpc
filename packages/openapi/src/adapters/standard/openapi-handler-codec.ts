@@ -26,7 +26,7 @@ import { OpenAPISerializer } from '../../openapi-serializer'
 import { isBodylessMethod } from '../../utils'
 import type { OpenAPIMatcherOptions } from './openapi-matcher'
 import { OpenAPIMatcher } from './openapi-matcher'
-import { serializeHeaders } from './utils'
+import { serializeBody, serializeHeaders } from './utils'
 
 export interface OpenAPIHandlerCodecCoreOptions<_T extends Context> {
   /**
@@ -135,7 +135,7 @@ export class OpenAPIHandlerCodecCore<T extends Context> {
       return {
         status: successStatus,
         headers: {},
-        body: this.serializer.serialize(output),
+        body: serializeBody(output, meta?.responseBodyHint, this.serializer),
       }
     }
 
@@ -157,7 +157,7 @@ export class OpenAPIHandlerCodecCore<T extends Context> {
       status: output.status ?? successStatus,
       headers:
         output.headers !== undefined ? serializeHeaders(output.headers, this.serializer) : {},
-      body: this.serializer.serialize(output.body),
+      body: serializeBody(output.body, meta?.responseBodyHint, this.serializer),
     }
   }
 

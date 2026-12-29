@@ -131,7 +131,7 @@ describe('openAPILinkCodec', () => {
         expect(url.searchParams.get('filters')).toBe('size,large,brand,nike')
         expect(url.searchParams.get('meta')).toBe('{"enabled":true}')
         expect(url.searchParams.get('plain[nested]')).toBe('true')
-        expect(url.searchParams.get('file')).toBe('[object File]')
+        expect(url.searchParams.has('file')).toBe(false)
       })
 
       it('rejects non-object input when dynamic path params must be resolved', async () => {
