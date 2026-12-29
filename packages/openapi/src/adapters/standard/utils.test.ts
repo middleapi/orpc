@@ -65,14 +65,6 @@ describe('serializeBody', () => {
       expect(Array.from(serializeBody(value, hint, serializer) as FormData)).toEqual(expected)
     }
   })
-
-  it('keeps FormData and URLSearchParams bodies', () => {
-    for (const hint of ['form-data', 'url-search-params'] as const) {
-      for (const body of [new FormData(), new URLSearchParams('a=1')]) {
-        expect(serializeBody(body, hint, serializer)).toBe(body)
-      }
-    }
-  })
 })
 
 describe('serializeHeaders', () => {

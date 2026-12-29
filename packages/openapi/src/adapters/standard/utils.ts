@@ -13,11 +13,7 @@ export function serializeBody(
   hint: StandardBodyHint | undefined,
   serializer: Public<OpenAPISerializer>,
 ): StandardBody {
-  if (
-    data instanceof FormData ||
-    data instanceof URLSearchParams ||
-    (hint !== 'form-data' && hint !== 'url-search-params')
-  ) {
+  if (hint !== 'form-data' && hint !== 'url-search-params') {
     return serializer.serialize(data)
   }
 
