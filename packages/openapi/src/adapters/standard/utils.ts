@@ -8,8 +8,6 @@ import type { OpenAPISerializer } from '../../openapi-serializer'
 /**
  * Serializes a body in the format its hint makes the receiver parse.
  * Only `form-data` and `url-search-params` change the format.
- *
- * @throws {TypeError} If the hint is `url-search-params` and the body contains files.
  */
 export function serializeBody(
   data: unknown,
@@ -33,24 +31,18 @@ export function serializeBody(
 
   const form = serializer.serialize(data, { asFormData: true }) as FormData
 
-  if (hint === 'form-data') {
-    return form
-  }
-
-  if (Array.from(form.values()).some((value) => value instanceof Blob)) {
-    throw new TypeError(
-      'A body with the "url-search-params" hint cannot contain files. Use the "form-data" hint instead.',
-    )
-  }
-
-  return toURLSearchParams(form)
+  return hint === 'form-data' ? form : toURLSearchParams(form)
 }
 
+/**
+ * Files are left out, since URLSearchParams can only hold strings.
+ */
 export function toURLSearchParams(form: FormData): URLSearchParams {
   const params = new URLSearchParams()
   for (const [key, value] of form) {
-    // oxlint-disable-next-line typescript/no-base-to-string
-    params.append(key, String(value))
+    if (typeof value === 'string') {
+      params.append(key, value)
+    }
   }
   return params
 }
