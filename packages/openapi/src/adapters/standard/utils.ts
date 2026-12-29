@@ -1,32 +1,20 @@
 import type { Public } from '@orpc/shared'
-import { isAsyncIteratorObject, isNonPrimitive, NullProtoObj } from '@orpc/shared'
+import { isNonPrimitive, isPlainObject, NullProtoObj } from '@orpc/shared'
 import type { StandardBody, StandardBodyHint, StandardHeaders } from '@standard-server/core'
 
 import type { OpenAPIJsonSerializer } from '../../openapi-json-serializer'
 import type { OpenAPISerializer } from '../../openapi-serializer'
 
 /**
- * Serializes a body in the format its hint makes the receiver parse.
- * Only `form-data` and `url-search-params` change the format.
+ * Serializes a body, encoding plain objects in the hinted format for `form-data` and `url-search-params`.
  */
 export function serializeBody(
   data: unknown,
   hint: StandardBodyHint | undefined,
   serializer: Public<OpenAPISerializer>,
 ): StandardBody {
-  if (hint !== 'form-data' && hint !== 'url-search-params') {
+  if (!isPlainObject(data) || (hint !== 'form-data' && hint !== 'url-search-params')) {
     return serializer.serialize(data)
-  }
-
-  // Already encoded by the user
-  if (
-    data instanceof ReadableStream ||
-    data instanceof Blob ||
-    data instanceof FormData ||
-    data instanceof URLSearchParams ||
-    isAsyncIteratorObject(data)
-  ) {
-    return serializer.serialize(data, { asFormData: false })
   }
 
   const form = serializer.serialize(data, { asFormData: true }) as FormData
