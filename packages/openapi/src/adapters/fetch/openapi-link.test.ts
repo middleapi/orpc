@@ -1,10 +1,22 @@
-import { createORPCClient } from '@orpc/client'
+import { createORPCClient, ORPCError } from '@orpc/client'
 import type { StandardLinkPlugin } from '@orpc/client/standard'
+import type { AnyProcedure } from '@orpc/server'
 import { os } from '@orpc/server'
 
 import { openapi } from '../../meta'
 import { OpenAPIHandler } from './openapi-handler'
 import { OpenAPILink } from './openapi-link'
+
+function createRoundTripClient(router: Record<string, AnyProcedure>): any {
+  const handler = new OpenAPIHandler(router)
+
+  return createORPCClient(
+    new OpenAPILink(router, {
+      origin: 'http://localhost:3000',
+      fetch: async (url, init) => (await handler.handle(new Request(url, init))).response!,
+    }),
+  )
+}
 
 describe('openapiLink', () => {
   const date = new Date('2024-01-02T03:04:05.000Z')
@@ -193,6 +205,69 @@ describe('openapiLink', () => {
         arr: ['3', date.toISOString()],
       },
       blob: expect.any(File),
+    })
+  })
+
+  describe.each(['form-data', 'url-search-params'] as const)('body hint %s', (hint) => {
+    const body = { a: 1, b: ['x'], c: { d: date } }
+    const received = { a: '1', b: ['x'], c: { d: date.toISOString() } }
+
+    it('round-trips a compact body', async () => {
+      const client = createRoundTripClient({
+        echo: os
+          .meta(openapi({ path: '/echo/{id}', requestBodyHint: hint, responseBodyHint: hint }))
+          .handler(({ input }) => input),
+      })
+
+      await expect(client.echo({ id: '1', ...body })).resolves.toEqual({ id: '1', ...received })
+    })
+
+    it('round-trips a detailed body', async () => {
+      const client = createRoundTripClient({
+        echo: os
+          .meta(
+            openapi({
+              requestBodyHint: hint,
+              responseBodyHint: hint,
+              inputStructure: 'detailed',
+              outputStructure: 'detailed',
+            }),
+          )
+          .handler(({ input }: { input: any }) => ({ body: input.body })),
+      })
+
+      await expect(client.echo({ body })).resolves.toMatchObject({ body: received })
+    })
+
+    it('sends an undefined request body as an empty object', async () => {
+      const client = createRoundTripClient({
+        ping: os.meta(openapi({ requestBodyHint: hint })).handler(({ input }) => ({ input })),
+      })
+
+      await expect(client.ping()).resolves.toEqual({ input: {} })
+    })
+
+    it('still answers an error as JSON', async () => {
+      const client = createRoundTripClient({
+        fail: os.meta(openapi({ responseBodyHint: hint })).handler(() => {
+          throw new ORPCError('CONFLICT')
+        }),
+      })
+
+      await expect(client.fail()).rejects.toMatchObject({ code: 'CONFLICT' })
+    })
+  })
+
+  it('round-trips files with the form-data hint', async () => {
+    const client = createRoundTripClient({
+      upload: os
+        .meta(openapi({ requestBodyHint: 'form-data', responseBodyHint: 'form-data' }))
+        .handler(({ input }) => input),
+    })
+
+    await expect(client.upload({ name: 'a', file: blob })).resolves.toEqual({
+      name: 'a',
+      file: expect.any(File),
     })
   })
 

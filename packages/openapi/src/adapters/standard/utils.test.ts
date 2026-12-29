@@ -1,7 +1,71 @@
 import { OpenAPISerializer } from '../../openapi-serializer'
-import { serializeHeaders } from './utils'
+import { serializeBody, serializeHeaders } from './utils'
 
 const serializer = new OpenAPISerializer()
+
+describe('serializeBody', () => {
+  const data = { a: 1, b: ['x'], date: new Date('2020-01-02T03:04:05.000Z') }
+  const entries = [
+    ['a', '1'],
+    ['b[0]', 'x'],
+    ['date', '2020-01-02T03:04:05.000Z'],
+  ]
+
+  it('encodes as FormData for the form-data hint', () => {
+    const body = serializeBody(data, 'form-data', serializer)
+
+    expect(body).toBeInstanceOf(FormData)
+    expect(Array.from(body as FormData)).toEqual(entries)
+  })
+
+  it('encodes as URLSearchParams for the url-search-params hint', () => {
+    const body = serializeBody(data, 'url-search-params', serializer)
+
+    expect(body).toBeInstanceOf(URLSearchParams)
+    expect(Array.from(body as URLSearchParams)).toEqual(entries)
+  })
+
+  it('leaves files out for the url-search-params hint', () => {
+    const body = serializeBody(
+      { a: 'x', nested: { file: new Blob(['x']) } },
+      'url-search-params',
+      serializer,
+    )
+
+    expect(Array.from(body as URLSearchParams)).toEqual([['a', 'x']])
+  })
+
+  it('ignores other hints', () => {
+    for (const hint of [
+      undefined,
+      'json',
+      'file',
+      'octet-stream',
+      'event-stream',
+      'none',
+    ] as const) {
+      expect(serializeBody(data, hint, serializer)).toEqual(serializer.serialize(data))
+    }
+  })
+
+  it.each([
+    ['a', [['', 'a']]],
+    [1, [['', '1']]],
+    [null, []],
+    [undefined, []],
+    [
+      ['x', 'y'],
+      [
+        ['0', 'x'],
+        ['1', 'y'],
+      ],
+    ],
+  ])('encodes a non-object root value: %s', (value, expected) => {
+    for (const hint of ['form-data', 'url-search-params'] as const) {
+      expect(Array.from(serializeBody(value, hint, serializer) as FormData)).toEqual(expected)
+    }
+  })
+})
 
 describe('serializeHeaders', () => {
   it('keeps string and string[] values as-is', () => {
