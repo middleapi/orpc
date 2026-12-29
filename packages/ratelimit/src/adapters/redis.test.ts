@@ -68,6 +68,23 @@ describe.concurrent(
       })
     })
 
+    it('keeps separate counters for limiters with different limits', async () => {
+      const prefix = `orpc-redis-rate-limiter-${crypto.randomUUID()}:`
+
+      for (const options of [
+        { maxRequests: 2, window: 10_000 },
+        { maxRequests: 3, window: 60_000 },
+        { maxRequests: 3, window: 10_000 },
+      ]) {
+        const limiter = await createTestingRateLimiter({ ...options, prefix })
+
+        await expect(limiter.limit('key')).resolves.toMatchObject({
+          success: true,
+          remaining: options.maxRequests - 1,
+        })
+      }
+    })
+
     it('returns a stable reset timestamp within the same window', async () => {
       const window = 2000
       const limiter = await createTestingRateLimiter({

@@ -76,15 +76,21 @@ export class ArkTypeToJsonSchemaConverter implements JsonSchemaConverter {
             ;(ctx.base as any).contentMediaType = '*/*'
           }
 
+          let result = ctx.base
+
           if (typeof options.fallback === 'function') {
-            return options.fallback(ctx)
+            result = options.fallback(ctx)
+          } else if (options.fallback?.default) {
+            result = options.fallback.default(ctx)
           }
 
-          if (options.fallback?.default) {
-            return options.fallback.default(ctx)
+          // Here `ctx.base` is the schema that receives the default, so returning it creates a cycle.
+          if (ctx.code === 'defaultValue' && result === ctx.base) {
+            // `undefined` omits a default that JSON cannot represent.
+            return (typeof ctx.value === 'bigint' ? ctx.value.toString() : undefined) as any
           }
 
-          return ctx.base
+          return result
         },
       },
     }

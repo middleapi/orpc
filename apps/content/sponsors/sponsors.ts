@@ -50,18 +50,6 @@ export default [
     "type": "User"
   },
   {
-    "name": "plancraft",
-    "login": "plancraft",
-    "avatar": "https://avatars.githubusercontent.com/u/46482287?v=4",
-    "link": "https://plancraft.com/?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
-    "rel": "sponsored",
-    "tierTitle": "Organization Sponsor",
-    "tierLevel": 3,
-    "amount": 150,
-    "createdAt": "2026-05-18T11:16:16Z",
-    "type": "Organization"
-  },
-  {
     "name": "LN Markets",
     "login": "ln-markets",
     "avatar": "https://avatars.githubusercontent.com/u/70597625?v=4",
@@ -467,18 +455,6 @@ export default [
     "tierLevel": 1,
     "amount": 5,
     "createdAt": "2026-08-30T03:12:32Z",
-    "type": "User"
-  },
-  {
-    "name": "Laduni",
-    "login": "laduni",
-    "avatar": "https://images.opencollective.com/laduni/avatar/460.png",
-    "link": "https://opencollective.com/laduni?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
-    "rel": "sponsored",
-    "tierTitle": "Backer",
-    "tierLevel": 1,
-    "amount": 5,
-    "createdAt": "2026-09-28T14:22:45.552Z",
     "type": "User"
   },
   {
@@ -962,6 +938,18 @@ export default [
     "type": "User"
   },
   {
+    "name": "plancraft",
+    "login": "plancraft",
+    "avatar": "https://avatars.githubusercontent.com/u/46482287?v=4",
+    "link": "https://plancraft.com/?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
+    "rel": "sponsored",
+    "tierTitle": "Past Sponsor",
+    "tierLevel": 0,
+    "amount": -1,
+    "createdAt": "2026-05-18T11:16:16Z",
+    "type": "Organization"
+  },
+  {
     "name": "Nicholas",
     "login": "Nic13Gamer",
     "avatar": "https://avatars.githubusercontent.com/u/54724556?u=56a7ab430ce7a80d648ab6eba051d454a818ed0b&v=4",
@@ -996,6 +984,18 @@ export default [
     "amount": -1,
     "createdAt": "2026-09-21T17:06:10Z",
     "type": "Organization"
+  },
+  {
+    "name": "Laduni",
+    "login": "laduni",
+    "avatar": "https://images.opencollective.com/laduni/avatar/460.png",
+    "link": "https://opencollective.com/laduni?ref=middleapi&utm_source=middleapi&utm_medium=sponsor",
+    "rel": "sponsored",
+    "tierTitle": "Past Sponsor",
+    "tierLevel": 0,
+    "amount": -1,
+    "createdAt": "2026-09-28T14:22:45.552Z",
+    "type": "User"
   },
   {
     "name": "Shotaro Nakamura",

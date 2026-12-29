@@ -239,5 +239,9 @@ it('prefix creates a limiter that appends the prefix and shares the client', asy
   }).prefix('tenant:')
 
   await expect(limiter.limit('key')).resolves.toMatchObject({ success: true, remaining: 0 })
-  expect(redis.eval).toHaveBeenCalledWith(expect.any(String), ['app:tenant:key'], expect.any(Array))
+  expect(redis.eval).toHaveBeenCalledWith(
+    expect.any(String),
+    ['app:tenant:key:1000:1'],
+    expect.any(Array),
+  )
 })

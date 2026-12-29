@@ -1,8 +1,39 @@
 import type { Public } from '@orpc/shared'
 import { isNonPrimitive, NullProtoObj } from '@orpc/shared'
-import type { StandardHeaders } from '@standard-server/core'
+import type { StandardBody, StandardBodyHint, StandardHeaders } from '@standard-server/core'
 
 import type { OpenAPIJsonSerializer } from '../../openapi-json-serializer'
+import type { OpenAPISerializer } from '../../openapi-serializer'
+
+/**
+ * Serializes a body, using the hinted format for `form-data` and `url-search-params`.
+ */
+export function serializeBody(
+  data: unknown,
+  hint: StandardBodyHint | undefined,
+  serializer: Public<OpenAPISerializer>,
+): StandardBody {
+  if (hint !== 'form-data' && hint !== 'url-search-params') {
+    return serializer.serialize(data)
+  }
+
+  const form = serializer.serialize(data, { asFormData: true }) as FormData
+
+  return hint === 'form-data' ? form : toURLSearchParams(form)
+}
+
+/**
+ * Files are left out, since URLSearchParams can only hold strings.
+ */
+export function toURLSearchParams(form: FormData): URLSearchParams {
+  const params = new URLSearchParams()
+  for (const [key, value] of form) {
+    if (typeof value === 'string') {
+      params.append(key, value)
+    }
+  }
+  return params
+}
 
 export function serializeHeaders(
   headers: object,

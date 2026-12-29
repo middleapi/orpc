@@ -189,6 +189,7 @@ export interface OpenAPIMeta {
 
   /**
    * Hint for how to parse the incoming request body.
+   * With `form-data` or `url-search-params`, `OpenAPILink` also encodes the request body in that format.
    *
    * Note: This option takes priority over the `standard-server` and `Content-Type` headers.
    * `form-data` and `url-search-params` are decoded using bracket notation,
@@ -201,6 +202,7 @@ export interface OpenAPIMeta {
   /**
    * Hint for how to parse a successful response body (status below 400).
    * Error response bodies are always parsed from their headers.
+   * With `form-data` or `url-search-params`, `OpenAPIHandler` also encodes the response body in that format.
    *
    * Note: This option takes priority over the `standard-server` and `Content-Type` headers.
    * `form-data` and `url-search-params` are decoded using bracket notation,

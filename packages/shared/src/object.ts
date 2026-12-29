@@ -207,10 +207,20 @@ function cloneWithVisited(value: unknown, visited: WeakMap<object, unknown>): un
     }
 
     const result: unknown[] = []
+    // Preserve length (including trailing holes) before copying own properties.
+    result.length = value.length
     visited.set(value, result)
 
-    for (const item of value) {
-      result.push(cloneWithVisited(item, visited))
+    // Copy own enumerable string and symbol properties like the plain-object
+    // branch below, so extra properties on arrays survive and holes stay holes.
+    for (const key of Object.keys(value)) {
+      setOwn(result, key, cloneWithVisited(value[key as keyof typeof value], visited))
+    }
+
+    for (const sym of Object.getOwnPropertySymbols(value)) {
+      if (Object.prototype.propertyIsEnumerable.call(value, sym)) {
+        setOwn(result, sym, cloneWithVisited(value[sym as keyof typeof value], visited))
+      }
     }
 
     return result

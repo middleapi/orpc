@@ -252,6 +252,8 @@ export function consumeAsyncIterator<T, TReturn, TError = ThrowableError>(
   })()
 
   return async () => {
-    await (await iterator)?.return?.()
+    // a failed iterator promise is already reported through onError
+    const resolvedIterator = await Promise.resolve(iterator).catch(() => undefined)
+    await resolvedIterator?.return?.()
   }
 }

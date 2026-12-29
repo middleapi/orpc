@@ -41,7 +41,7 @@ import { getOpenAPIMeta } from '../../meta'
 import { OpenAPISerializer } from '../../openapi-serializer'
 import type { DynamicPathParam } from '../../utils'
 import { fillDynamicPathParams, getDynamicPathParams, isBodylessMethod } from '../../utils'
-import { serializeHeaders } from './utils'
+import { serializeBody, serializeHeaders, toURLSearchParams } from './utils'
 
 export interface OpenAPILinkCodecOptions<T extends ClientContext> {
   /**
@@ -185,7 +185,7 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
         url,
         method,
         headers,
-        body: this.serializer.serialize(data),
+        body: serializeBody(data, meta?.requestBodyHint, this.serializer),
         signal: options.signal,
       }
     }
@@ -237,7 +237,7 @@ export class OpenAPILinkCodec<T extends ClientContext> implements StandardLinkCo
       url,
       method,
       headers,
-      body: this.serializer.serialize(input?.body),
+      body: serializeBody(input?.body, meta?.requestBodyHint, this.serializer),
       signal: options.signal,
     }
   }
@@ -558,15 +558,6 @@ function isValidDetailedInput(input: unknown): input is
  */
 function encodeURLSearchParamComponent(value: string): string {
   return new URLSearchParams({ '': value }).toString().slice(1)
-}
-
-function toURLSearchParams(form: FormData): URLSearchParams {
-  const params = new URLSearchParams()
-  for (const [key, value] of form) {
-    // oxlint-disable-next-line typescript/no-base-to-string
-    params.append(key, String(value))
-  }
-  return params
 }
 
 function encodeDelimitedArray(
