@@ -57,7 +57,7 @@
     "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "^4.1.11",
     "ajv": "^8.20.0",
-    "arktype": "^2.2.9",
+    "arktype": "^3.0.11",
     "bumpp": "^12.3.0",
     "changelogithub": "^15.0.4",
     "crossws": "^0.4.17",

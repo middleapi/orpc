@@ -293,8 +293,8 @@ importers:
         specifier: ^8.20.0
         version: 8.20.0
       arktype:
-        specifier: ^2.2.9
-        version: 2.2.9
+        specifier: ^3.0.11
+        version: 3.0.11
       bumpp:
         specifier: ^12.3.0
         version: 12.3.0
@@ -486,12 +486,9 @@ importers:
         specifier: workspace:*
         version: link:../json-schema
     devDependencies:
-      '@ark/schema':
-        specifier: ^0.56.8
-        version: 0.56.8
       arktype:
-        specifier: ^2.2.9
-        version: 2.2.9
+        specifier: ^3.0.11
+        version: 3.0.11
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -657,8 +654,8 @@ importers:
         version: 1.1.0
     devDependencies:
       arktype:
-        specifier: ^2.2.9
-        version: 2.2.9
+        specifier: ^3.0.11
+        version: 3.0.11
       valibot:
         specifier: ^1.5.0
         version: 1.5.0(typescript@7.1.2)
@@ -1022,8 +1019,8 @@ importers:
         specifier: ^8.20.0
         version: 8.20.0
       arktype:
-        specifier: ^2.2.9
-        version: 2.2.9
+        specifier: ^3.0.11
+        version: 3.0.11
       effect:
         specifier: ^4.1.2
         version: 4.1.2
@@ -1206,8 +1203,8 @@ importers:
         version: 5.10.0
     devDependencies:
       arktype:
-        specifier: ^2.2.9
-        version: 2.2.9
+        specifier: ^3.0.11
+        version: 3.0.11
       valibot:
         specifier: ^1.5.0
         version: 1.5.0(typescript@7.1.2)
@@ -1759,12 +1756,6 @@ packages:
 
   '@antfu/install-pkg@2.0.1':
     resolution: {integrity: sha512-iCKVQcIC0e3oDxEfs3SHQGW+ovhBMZmS1TE+bTk50rVyMCBmCfClv7Qi3HQKlumYwvjb/iIMeWCW2i67q6kFfQ==}
-
-  '@ark/schema@0.56.8':
-    resolution: {integrity: sha512-R05TOe85oQBGFFw2zKMuZpqkXibLKuC/aJt6VwFn5Cjc4x3NkWfhvGRpRDycNkj3ddcHnOPtIsmjVowJO9Yxdw==}
-
-  '@ark/util@0.56.8':
-    resolution: {integrity: sha512-XLiQyGfpJcws1zCtp2Cva8s1oheCdFn1Rt6JSyC4NnkDrpwCJnlaiawuuOc1Z97vMH+jEzW5vyyf0xOju5wUQA==}
 
   '@asamuzakjp/css-color@5.1.11':
     resolution: {integrity: sha512-KVw6qIiCTUQhByfTd78h2yD1/00waTmm9uy/R7Ck/ctUyAPj+AEDLkQIdJW0T8+qGgj3j5bpNKK7Q3G+LedJWg==}
@@ -7055,11 +7046,9 @@ packages:
     resolution: {integrity: sha512-COROpnaoap1E2F000S62r6A60uHZnmlvomhfyT2DlTcrY1OrBKn2UhH7qn5wTC9zMvD0AY7csdPSNwKP+7WiQw==}
     engines: {node: '>= 0.4'}
 
-  arkregex@0.0.14:
-    resolution: {integrity: sha512-G3I/uCtWE0IKQiPh0qqmmAFDdtjZKZQ5mNPR6gJBeAMZ7VqYCpoaDeXnLju2Zo6ywExtmxZJELeVFb0MPDjPyA==}
-
-  arktype@2.2.9:
-    resolution: {integrity: sha512-Cja0IMEn19rB35on9da1i1z6QMasuS7ULffXbetCry09jvCGYT8Bi1KgYiqri5FymF4nQAXkM90yksYkgSK2EA==}
+  arktype@3.0.11:
+    resolution: {integrity: sha512-mkhguHJrbhTv6QOT4uJR4u/kvrSS33kpyU5ams9ZOTIQN6Nnv8OP3OjDFNjMd1PJJHsM+UYNqII0CO6t1TEknQ==}
+    hasBin: true
 
   array-buffer-byte-length@1.0.2:
     resolution: {integrity: sha512-LHE+8BuR7RYGDKvnrmcuSq3tDcKv9OFEXQt/HpbZhY7V6h0zlUXutnAD82GiFx9rdieCMjkvtcsPqBwgUl1Iiw==}
@@ -12684,12 +12673,6 @@ snapshots:
     dependencies:
       package-manager-detector: 1.9.0
       tinyexec: 1.3.1
-
-  '@ark/schema@0.56.8':
-    dependencies:
-      '@ark/util': 0.56.8
-
-  '@ark/util@0.56.8': {}
 
   '@asamuzakjp/css-color@5.1.11':
     dependencies:
@@ -18626,15 +18609,7 @@ snapshots:
 
   aria-query@5.3.2: {}
 
-  arkregex@0.0.14:
-    dependencies:
-      '@ark/util': 0.56.8
-
-  arktype@2.2.9:
-    dependencies:
-      '@ark/schema': 0.56.8
-      '@ark/util': 0.56.8
-      arkregex: 0.0.14
+  arktype@3.0.11: {}
 
   array-buffer-byte-length@1.0.2:
     dependencies:
