@@ -33,3 +33,11 @@ allowBuilds:
   tree-sitter-json: false
   vue-demi: false
   workerd: false
+minimumReleaseAgeExclude:
+  - '@standard-server/aws-lambda@0.17.0'
+  - '@standard-server/core@0.17.0'
+  - '@standard-server/fastify@0.17.0'
+  - '@standard-server/fetch@0.17.0'
+  - '@standard-server/node@0.17.0'
+  - '@standard-server/peer@0.17.0'
+  - '@standard-server/shared@0.17.0'
