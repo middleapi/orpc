@@ -274,7 +274,7 @@ describe('arkTypeToJsonSchemaConverter', () => {
   it('calls object fallbacks as methods', () => {
     const fallback = {
       title: '__TITLE__',
-      default(ctx: { base: object }) {
+      default(ctx: { base?: object | undefined }) {
         return { ...ctx.base, title: this.title }
       },
     }

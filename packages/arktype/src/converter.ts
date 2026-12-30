@@ -1,4 +1,3 @@
-import type { JsonSchema as ArkJsonSchema, ToJsonSchema } from '@ark/schema'
 import type {
   AnySchema,
   JsonSchema,
@@ -12,9 +11,11 @@ import {
 } from '@orpc/json-schema'
 import type { Type } from 'arktype'
 
+type ToJsonSchemaOptions = NonNullable<Parameters<Type['toJsonSchema']>[0]>
+
 export interface ArkTypeToJsonSchemaConverterOptions extends Omit<
-  ToJsonSchema.Options,
-  'dialect' | 'target'
+  ToJsonSchemaOptions,
+  'dialect' | 'target' | 'io'
 > {
   /**
    * Caches conversion results in a WeakMap keyed by the ArkType schema instance,
@@ -35,7 +36,7 @@ export interface ArkTypeToJsonSchemaConverterOptions extends Omit<
  * @see {@link https://orpc.dev/docs/integrations/arktype | ArkType Integration}
  */
 export class ArkTypeToJsonSchemaConverter implements JsonSchemaConverter {
-  private readonly toJsonSchemaOptions: ToJsonSchema.Options
+  private readonly toJsonSchemaOptions: ToJsonSchemaOptions
   private readonly cache:
     | undefined
     | {
@@ -84,10 +85,14 @@ export class ArkTypeToJsonSchemaConverter implements JsonSchemaConverter {
             result = options.fallback.default(ctx)
           }
 
-          // Here `ctx.base` is the schema that receives the default, so returning it creates a cycle.
+          // In ArkType 2, `ctx.base` is the schema that receives the default, so returning it creates a cycle.
           if (ctx.code === 'defaultValue' && result === ctx.base) {
+            if (typeof ctx.value === 'bigint') {
+              return ctx.value.toString() as any
+            }
+
             // `undefined` omits a default that JSON cannot represent.
-            return (typeof ctx.value === 'bigint' ? ctx.value.toString() : undefined) as any
+            return (ctx.value instanceof Date ? ctx.value : undefined) as any
           }
 
           return result
@@ -128,10 +133,10 @@ export class ArkTypeToJsonSchemaConverter implements JsonSchemaConverter {
   ): [jsonSchema: JsonSchema, optional: boolean] {
     const jsonSchema = this.convertArkType(arkTypeSchema, direction)
 
-    return [jsonSchema as JsonSchema, isStandardSchemaOptional(arkTypeSchema, direction)]
+    return [jsonSchema, isStandardSchemaOptional(arkTypeSchema, direction)]
   }
 
-  private convertArkType(schema: Type, direction: JsonSchemaConverterDirection): ArkJsonSchema {
+  private convertArkType(schema: Type, direction: JsonSchemaConverterDirection): JsonSchema {
     // `toJsonSchema` describes the input side (and keeps `default` annotations),
     // so output conversions go through `.out` to reflect morph outputs and applied defaults.
     const jsonSchema = (direction === 'output' ? schema.out : schema).toJsonSchema(
@@ -141,6 +146,6 @@ export class ArkTypeToJsonSchemaConverter implements JsonSchemaConverter {
     // Since the default oRPC format is always draft/2020-12,
     // `$schema` can be safely omitted here.
     const { $schema: _schema, ...rest } = jsonSchema
-    return rest
+    return rest as JsonSchema
   }
 }
