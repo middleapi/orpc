@@ -6,7 +6,7 @@ import type { ComponentOverride } from "blume/core/define-components.ts";
 import { EN_UI } from "blume/core/i18n-ui.ts";
 import type { UIStrings } from "blume/core/i18n-ui.ts";
 import type { LocaleSwitchOption, Navigation } from "blume/core/types.ts";
-import { GITHUB_MARK } from "blume/components/github-mark.ts";
+import { GITHUB_MARK, GITHUB_VIEWBOX } from "blume/components/github-mark.ts";
 import Icon from "blume/components/Icon.astro";
 import LanguageSwitcher from "blume/components/layout/LanguageSwitcher.astro";
 import Logo from "blume/components/layout/Logo.astro";
@@ -309,7 +309,7 @@ const searchScript = `(()=>{const apple=/mac|iphone|ipad|ipod/iu.test(navigator.
             fill="currentColor"
             height="18"
             set:html={GITHUB_MARK}
-            viewBox="0 0 16 16"
+            viewBox={GITHUB_VIEWBOX}
             width="18"
             xmlns="http://www.w3.org/2000/svg"
           />
