@@ -32,6 +32,6 @@
     "ts-pattern": "^5.9.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "wrangler": "^4.177.0"
+    "wrangler": "~4.172.1"
   }
 }

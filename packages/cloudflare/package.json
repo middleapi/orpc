@@ -61,13 +61,13 @@
     "@standard-server/core": "~0.17.0"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/vitest-plugin": "1.11.1",
     "@modelcontextprotocol/server": "^2.6.0",
     "@orpc/mcp": "workspace:*",
     "@orpc/openapi": "workspace:*",
     "@orpc/server": "workspace:*",
     "@vitest/coverage-istanbul": "^4.1.12",
     "vitest": "^4.1.12",
-    "wrangler": "^4.177.0"
+    "wrangler": "~4.172.1"
   }
 }
