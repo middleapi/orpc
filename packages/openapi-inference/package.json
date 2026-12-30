@@ -56,7 +56,7 @@
     "@orpc/zod": "workspace:*",
     "@scalar/openapi-parser": "^0.29.38",
     "ajv": "^8.21.0",
-    "arktype": "^2.2.10",
+    "arktype": "^3.0.11",
     "effect": "^4.2.2",
     "type-fest": "^5.10.0",
     "valibot": "^1.6.0",

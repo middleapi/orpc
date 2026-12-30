@@ -63,7 +63,7 @@ describe('standardJsonSchemaConverter', () => {
     ])
 
     expect(converter.convert(arktype.type('string | undefined'), 'input')).toEqual([
-      expect.objectContaining({ anyOf: [{ type: 'string' }, {}] }),
+      expect.objectContaining({ type: 'string' }),
       true,
     ])
 

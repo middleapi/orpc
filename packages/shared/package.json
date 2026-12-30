@@ -43,7 +43,7 @@
     "type-fest": "^5.10.0"
   },
   "devDependencies": {
-    "arktype": "^2.2.10",
+    "arktype": "^3.0.11",
     "valibot": "^1.6.0",
     "zod": "^4.6.7"
   }
