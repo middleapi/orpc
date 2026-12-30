@@ -40,20 +40,18 @@ const SPONSOR_PAGES = [
       />
     </summary>
     <div class="absolute inset-x-0 bottom-full z-10 mb-1 rounded-blume border border-border bg-background p-1 shadow-xl">
-      {
-        SPONSOR_PAGES.map(page => (
-          <a
-            class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            href={page.href}
-            rel="noopener"
-            target="_blank"
-          >
-            <Icon name={page.icon} size={15} />
-            <span class="flex-1">{page.label}</span>
-            <Icon class="opacity-60" name="arrow-up-right" size={13} />
-          </a>
-        ))
-      }
+      {SPONSOR_PAGES.map((page) => (
+        <a
+          class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          href={page.href}
+          rel="noopener"
+          target="_blank"
+        >
+          <Icon name={page.icon} size={15} />
+          <span class="flex-1">{page.label}</span>
+          <Icon class="opacity-60" name="arrow-up-right" size={13} />
+        </a>
+      ))}
     </div>
   </details>
 </div>

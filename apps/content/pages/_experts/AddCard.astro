@@ -3,6 +3,7 @@
 // gets, which opens the prefilled application email. It stacks in a single
 // column and puts the preview beside the call to action when it spans more.
 import Icon from 'blume/components/Icon.astro'
+
 import { joinHref } from '../../experts/data'
 ---
 
@@ -21,7 +22,9 @@ import { joinHref } from '../../experts/data'
           <Icon name="user-round" size={20} />
         </span>
         <span class="flex-1">
-          <span class="font-display block text-base leading-snug font-semibold tracking-tight">Your name</span>
+          <span class="font-display block text-base leading-snug font-semibold tracking-tight">
+            Your name
+          </span>
           <span class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
             <Icon name="map-pin" size={12} class="flex-none" />
             City, country
@@ -34,17 +37,21 @@ import { joinHref } from '../../experts/data'
         <span>Gives X% back to oRPC</span>
       </span>
 
-      <span class="mt-3 text-sm leading-relaxed text-muted-foreground">What you do, in one line.</span>
+      <span class="mt-3 text-sm leading-relaxed text-muted-foreground">
+        What you do, in one line.
+      </span>
 
       <span class="mt-4 flex flex-wrap gap-1.5">
-        <span class="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">Your skill</span>
-        <span class="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">Another skill</span>
+        <span class="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
+          Your skill
+        </span>
+        <span class="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
+          Another skill
+        </span>
       </span>
     </span>
 
-    <span
-      class="mt-auto flex items-center justify-between gap-4 border-dashed border-border @xl:mt-0 @xl:self-stretch @xl:border-s @xl:ms-8 @xl:ps-8"
-    >
+    <span class="mt-auto flex items-center justify-between gap-4 border-dashed border-border @xl:mt-0 @xl:self-stretch @xl:border-s @xl:ms-8 @xl:ps-8">
       <span>
         <span class="block text-sm font-semibold @xl:text-base">Add your card</span>
         <span class="mt-0.5 block text-xs leading-relaxed text-pretty text-muted-foreground @xl:text-sm">

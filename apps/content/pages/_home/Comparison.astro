@@ -104,59 +104,58 @@ const numbers = [
         <thead>
           <tr>
             <th scope="col">Feature</th>
-            {columns.map(column => <th scope="col">{column}</th>)}
+            {columns.map((column) => (
+              <th scope="col">{column}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {
-            rows.map(row => (
-              <tr>
-                <th scope="row">
-                  <a href={row.href}>{row.feature}</a>
-                </th>
-                {row.support.map(level => (
-                  <td>
-                    <span aria-hidden="true">{legend[level].symbol}</span>
-                    <span class="sr-only">{legend[level].label}</span>
-                  </td>
-                ))}
-              </tr>
-            ))
-          }
+          {rows.map((row) => (
+            <tr>
+              <th scope="row">
+                <a href={row.href}>{row.feature}</a>
+              </th>
+              {row.support.map((level) => (
+                <td>
+                  <span aria-hidden="true">{legend[level].symbol}</span>
+                  <span class="sr-only">{legend[level].label}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
 
     <ul class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-      {
-        legendOrder.map(level => (
-          <li class="flex items-center gap-1.5">
-            <span aria-hidden="true">{legend[level].symbol}</span>
-            {legend[level].label}
-          </li>
-        ))
-      }
+      {legendOrder.map((level) => (
+        <li class="flex items-center gap-1.5">
+          <span aria-hidden="true">{legend[level].symbol}</span>
+          {legend[level].label}
+        </li>
+      ))}
     </ul>
 
     <ul class="mt-10 grid gap-3 sm:grid-cols-3">
-      {
-        numbers.map(number => (
-          <li class="rounded-blume border border-border p-5">
-            <p class="font-display text-2xl font-semibold tracking-[-0.03em] tabular-nums">
-              {number.value}
-            </p>
-            <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">{number.body}</p>
-          </li>
-        ))
-      }
+      {numbers.map((number) => (
+        <li class="rounded-blume border border-border p-5">
+          <p class="font-display text-2xl font-semibold tracking-[-0.03em] tabular-nums">
+            {number.value}
+          </p>
+          <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">{number.body}</p>
+        </li>
+      ))}
     </ul>
 
     <p class="mt-4 text-xs text-muted-foreground">
       All three are fast enough for production. The{' '}
       <a
         class="underline underline-offset-4 transition-colors hover:text-foreground"
-        href="/docs/comparison#performance">comparison page</a
-      > has the versions, the method, and every number these are drawn from.
+        href="/docs/comparison#performance"
+      >
+        comparison page
+      </a>{' '}
+      has the versions, the method, and every number these are drawn from.
     </p>
   </div>
 </section>

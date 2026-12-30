@@ -10,7 +10,10 @@ const tabs = [
     title: 'Typed client',
     desc: 'Define a procedure on the server, call it like a local function. No codegen, no drift.',
     panes: [
-      { file: 'router.ts', lang: 'ts', code: `
+      {
+        file: 'router.ts',
+        lang: 'ts',
+        code: `
 import { os } from '@orpc/server'
 import * as z from 'zod'
 
@@ -23,8 +26,12 @@ export const router = {
     // type flows straight to the client
   },
 }
-` },
-      { file: 'client.ts', lang: 'ts', code: `
+`,
+      },
+      {
+        file: 'client.ts',
+        lang: 'ts',
+        code: `
 import { createORPCClient } from '@orpc/client'
 import { RPCLink } from '@orpc/client/fetch'
 import type { RouterClient } from '@orpc/server'
@@ -40,7 +47,8 @@ const client: RouterClient<typeof router>
 
 const planet = await client.planet.find({ id: 1 })
 //    ^ typed from the handler's return, nothing generated
-` },
+`,
+      },
     ],
   },
   {
@@ -48,7 +56,10 @@ const planet = await client.planet.find({ id: 1 })
     title: 'Typed errors',
     desc: 'Failures are part of the API. Declare them once, and the client knows every case.',
     panes: [
-      { file: 'router.ts', lang: 'ts', code: `
+      {
+        file: 'router.ts',
+        lang: 'ts',
+        code: `
 import { os } from '@orpc/server'
 import * as z from 'zod'
 
@@ -67,8 +78,12 @@ export const findPlanet = os
 
     return planet
   })
-` },
-      { file: 'client.ts', lang: 'ts', code: `
+`,
+      },
+      {
+        file: 'client.ts',
+        lang: 'ts',
+        code: `
 import { isDefinedError, safe } from '@orpc/client'
 
 const [error, planet] = await safe(client.planet.find({ id: 1 }))
@@ -82,7 +97,8 @@ else if (error) {
 else {
   planet // only reachable when there is no error
 }
-` },
+`,
+      },
     ],
   },
   {
@@ -90,7 +106,10 @@ else {
     title: 'Contract-first',
     desc: 'Agree on the API before building it. The compiler keeps the server honest.',
     panes: [
-      { file: 'contract.ts', lang: 'ts', code: `
+      {
+        file: 'contract.ts',
+        lang: 'ts',
+        code: `
 import { oc } from '@orpc/contract'
 import * as z from 'zod'
 
@@ -101,8 +120,12 @@ export const contract = {
       .output(z.object({ id: z.number(), name: z.string() })),
   },
 }
-` },
-      { file: 'server.ts', lang: 'ts', code: `
+`,
+      },
+      {
+        file: 'server.ts',
+        lang: 'ts',
+        code: `
 import { implement } from '@orpc/server'
 import { contract } from './contract'
 
@@ -116,7 +139,8 @@ export const router = os.router({
     // return the wrong shape and this stops compiling
   },
 })
-` },
+`,
+      },
     ],
   },
   {
@@ -124,7 +148,10 @@ export const router = os.router({
     title: 'Middleware',
     desc: 'Check auth once, not in every handler. Whatever middleware injects arrives fully typed.',
     panes: [
-      { file: 'middleware.ts', lang: 'ts', code: `
+      {
+        file: 'middleware.ts',
+        lang: 'ts',
+        code: `
 import { ORPCError, os } from '@orpc/server'
 
 export const authed = os
@@ -139,8 +166,12 @@ export const authed = os
       context: { user: session.user }, // <- injected, typed
     })
   })
-` },
-      { file: 'router.ts', lang: 'ts', code: `
+`,
+      },
+      {
+        file: 'router.ts',
+        lang: 'ts',
+        code: `
 import * as z from 'zod'
 import { authed } from './middleware'
 
@@ -153,7 +184,8 @@ export const createPlanet = authed
       ownerId: context.user.id,
     })
   })
-` },
+`,
+      },
     ],
   },
   {
@@ -161,7 +193,10 @@ export const createPlanet = authed
     title: 'REST & OpenAPI',
     desc: 'Your router is also a REST API. The OpenAPI document comes free.',
     panes: [
-      { file: 'router.ts', lang: 'ts', code: `
+      {
+        file: 'router.ts',
+        lang: 'ts',
+        code: `
 import { OpenAPIGenerator, openapi } from '@orpc/openapi'
 import { os } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod'
@@ -182,8 +217,12 @@ const spec = await new OpenAPIGenerator({
 }).generate(router, {
   base: { info: { title: 'Planets', version: '1.0.0' } },
 })
-` },
-      { file: 'request.http', lang: 'http', code: `
+`,
+      },
+      {
+        file: 'request.http',
+        lang: 'http',
+        code: `
 GET /planets/1 HTTP/1.1
 Accept: application/json
 
@@ -194,7 +233,8 @@ Content-Type: application/json
 
 # the same procedure the typed client calls, served as a
 # REST endpoint and described by the generated document
-` },
+`,
+      },
     ],
   },
   {
@@ -202,7 +242,10 @@ Content-Type: application/json
     title: 'Native types',
     desc: 'Return a Date, get a Date. Send a File, get a File. The wire format is oRPC’s problem.',
     panes: [
-      { file: 'router.ts', lang: 'ts', code: `
+      {
+        file: 'router.ts',
+        lang: 'ts',
+        code: `
 import { os } from '@orpc/server'
 import * as z from 'zod'
 
@@ -217,8 +260,12 @@ export const planet = {
     .input(z.object({ image: z.file() }))
     .handler(({ input }) => resize(input.image, 128)),
 }
-` },
-      { file: 'client.ts', lang: 'ts', code: `
+`,
+      },
+      {
+        file: 'client.ts',
+        lang: 'ts',
+        code: `
 const stats = await client.planet.stats()
 
 stats.discoveredAt.getFullYear() // a real Date
@@ -232,7 +279,8 @@ const thumbnail = await client.planet.uploadAvatar({
 thumbnail.name                   // a File comes back
 
 // nothing stringified, no FormData, no base64
-` },
+`,
+      },
     ],
   },
   {
@@ -240,7 +288,10 @@ thumbnail.name                   // a File comes back
     title: 'Realtime',
     desc: 'Stream events with a plain yield. Add the Retry plugin and clients resume from the last event.',
     panes: [
-      { file: 'router.ts', lang: 'ts', code: `
+      {
+        file: 'router.ts',
+        lang: 'ts',
+        code: `
 import { os, withEventMeta } from '@orpc/server'
 
 export const liveUpdates = os
@@ -254,8 +305,12 @@ export const liveUpdates = os
       yield withEventMeta(update, { id: update.id })
     }
   })
-` },
-      { file: 'client.ts', lang: 'ts', code: `
+`,
+      },
+      {
+        file: 'client.ts',
+        lang: 'ts',
+        code: `
 import { RetryLinkPlugin } from '@orpc/client/plugins'
 
 const link = new RPCLink({
@@ -272,7 +327,8 @@ for await (const update of updates) {
 }
 // on disconnect, the plugin reconnects with lastEventId,
 // and the handler resumes the stream where it left off
-` },
+`,
+      },
     ],
   },
   {
@@ -280,13 +336,20 @@ for await (const update of updates) {
     title: 'TanStack Query',
     desc: 'Your router becomes your query layer. Keys, options, and invalidation, all derived.',
     panes: [
-      { file: 'orpc.ts', lang: 'ts', code: `
+      {
+        file: 'orpc.ts',
+        lang: 'ts',
+        code: `
 import { createTanstackQueryUtils } from '@orpc/tanstack-query'
 import { client } from './client'
 
 export const orpc = createTanstackQueryUtils(client)
-` },
-      { file: 'planet.tsx', lang: 'tsx', code: `
+`,
+      },
+      {
+        file: 'planet.tsx',
+        lang: 'tsx',
+        code: `
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { orpc } from './orpc'
 
@@ -304,7 +367,8 @@ export function Planet({ id }: { id: number }) {
 
   return <h1>{data?.name}</h1>
 }
-` },
+`,
+      },
     ],
   },
   {
@@ -312,7 +376,10 @@ export function Planet({ id }: { id: number }) {
     title: 'Server functions',
     desc: 'The same procedure, now a Next.js Server Function. Same input, same typed errors.',
     panes: [
-      { file: 'actions.ts', lang: 'ts', code: `
+      {
+        file: 'actions.ts',
+        lang: 'ts',
+        code: `
 'use server'
 
 import { createServerFunction } from '@orpc/next'
@@ -322,8 +389,12 @@ export const findPlanetAction = createServerFunction(
   findPlanet,
   { context: async () => ({ user: await auth() }) },
 )
-` },
-      { file: 'find.tsx', lang: 'tsx', code: `
+`,
+      },
+      {
+        file: 'find.tsx',
+        lang: 'tsx',
+        code: `
 'use client'
 
 import { findPlanetAction } from './actions'
@@ -340,7 +411,8 @@ export async function find(id: number) {
 
   return planet
 }
-` },
+`,
+      },
     ],
   },
   {
@@ -348,7 +420,10 @@ export async function find(id: number) {
     title: 'In-process',
     desc: 'Call your API without running a server. Built for SSR and tests.',
     panes: [
-      { file: 'page.tsx', lang: 'tsx', code: `
+      {
+        file: 'page.tsx',
+        lang: 'tsx',
+        code: `
 import { createRouterClient } from '@orpc/server'
 import { router } from './router'
 
@@ -362,8 +437,12 @@ export default async function Page() {
 
   return <h1>{planet.name}</h1>
 }
-` },
-      { file: 'find.test.ts', lang: 'ts', code: `
+`,
+      },
+      {
+        file: 'find.test.ts',
+        lang: 'ts',
+        code: `
 import { call } from '@orpc/server'
 import { findPlanet } from './router'
 
@@ -375,9 +454,10 @@ it('finds a planet', async () => {
   expect(planet.name).toBe('Earth')
 })
 // input validation and middleware still run, no server started
-` },
+`,
+      },
     ],
-  }
+  },
 ]
 ---
 
@@ -390,52 +470,43 @@ it('finds a planet', async () => {
     own tab bar rather than a row of buttons floating above it. */}
 <div class="orpc-showcase">
   <div class="orpc-tablist" role="tablist" aria-label="oRPC capabilities">
-    {
-      tabs.map((tab, index) => (
-        <button
-          type="button"
-          role="tab"
-          class="orpc-tab"
-          id={`orpc-tab-${tab.id}`}
-          data-tab={tab.id}
-          aria-controls={`orpc-panel-${tab.id}`}
-          aria-selected={index === 0 ? 'true' : 'false'}
-          tabindex={index === 0 ? 0 : -1}
-        >
-          {tab.title}
-        </button>
-      ))
-    }
+    {tabs.map((tab, index) => (
+      <button
+        type="button"
+        role="tab"
+        class="orpc-tab"
+        id={`orpc-tab-${tab.id}`}
+        data-tab={tab.id}
+        aria-controls={`orpc-panel-${tab.id}`}
+        aria-selected={index === 0 ? 'true' : 'false'}
+        tabindex={index === 0 ? 0 : -1}
+      >
+        {tab.title}
+      </button>
+    ))}
   </div>
 
   <div class="orpc-panels">
-    {
-      tabs.map((tab, index) => (
-        <div
-          class="orpc-panel"
-          role="tabpanel"
-          id={`orpc-panel-${tab.id}`}
-          aria-labelledby={`orpc-tab-${tab.id}`}
-          data-panel={tab.id}
-          data-state={index === 0 ? 'active' : 'inactive'}
-          tabindex="0"
-        >
-          <p class="orpc-panel-desc">{tab.desc}</p>
-          {/* Two panes only once each one can hold a ~65 character line; below
+    {tabs.map((tab, index) => (
+      <div
+        class="orpc-panel"
+        role="tabpanel"
+        id={`orpc-panel-${tab.id}`}
+        aria-labelledby={`orpc-tab-${tab.id}`}
+        data-panel={tab.id}
+        data-state={index === 0 ? 'active' : 'inactive'}
+        tabindex="0"
+      >
+        <p class="orpc-panel-desc">{tab.desc}</p>
+        {/* Two panes only once each one can hold a ~65 character line; below
               that they stack full-width instead of scrolling sideways. */}
-          <div class="orpc-showcase-body grid xl:grid-cols-2">
-            {tab.panes.map(pane => (
-              <CodePane
-                code={pane.code}
-                file={pane.file}
-                lang={pane.lang}
-                class="orpc-split-pane"
-              />
-            ))}
-          </div>
+        <div class="orpc-showcase-body grid xl:grid-cols-2">
+          {tab.panes.map((pane) => (
+            <CodePane code={pane.code} file={pane.file} lang={pane.lang} class="orpc-split-pane" />
+          ))}
         </div>
-      ))
-    }
+      </div>
+    ))}
   </div>
 </div>
 
@@ -518,7 +589,9 @@ it('finds a planet', async () => {
         select(tab)
         // Keeps the active pill in view when the strip scrolls on narrow screens.
         tab.scrollIntoView({
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'auto'
+            : 'smooth',
           block: 'nearest',
           inline: 'nearest',
         })
@@ -528,13 +601,14 @@ it('finds a planet', async () => {
         // Horizontal only: the strip lays out as a row at every width, so
         // ArrowUp/ArrowDown must stay with the page for scrolling.
         const offset = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
-        const next = offset !== undefined
-          ? tabs[(index + offset + tabs.length) % tabs.length]
-          : event.key === 'Home'
-            ? tabs[0]
-            : event.key === 'End'
-              ? tabs.at(-1)
-              : undefined
+        const next =
+          offset !== undefined
+            ? tabs[(index + offset + tabs.length) % tabs.length]
+            : event.key === 'Home'
+              ? tabs[0]
+              : event.key === 'End'
+                ? tabs.at(-1)
+                : undefined
 
         if (!next) {
           return

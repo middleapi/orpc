@@ -1,7 +1,7 @@
 ---
-import type { Sponsor } from '../../sponsors/data'
 import { relAttribute } from '../../sponsors/ads'
 import Avatar from '../../sponsors/Avatar.astro'
+import type { Sponsor } from '../../sponsors/data'
 
 interface Props {
   sponsors: Sponsor[]
@@ -24,26 +24,27 @@ const { sponsors } = Astro.props
     </p>
 
     <ul class="mt-6 grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
-      {
-        sponsors.map(sponsor => (
-          <li>
-            <a
-              class="flex min-h-11 items-center gap-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
-              href={sponsor.link}
-              rel={relAttribute(sponsor.rel)}
-              target="_blank"
-            >
-              <Avatar
-                class:list={['size-7', sponsor.type === 'Organization' ? 'rounded-md' : 'rounded-full']}
-                name={sponsor.name}
-                px={28}
-                src={sponsor.avatar}
-              />
-              <bdi class="line-clamp-2 leading-snug break-words">{sponsor.name}</bdi>
-            </a>
-          </li>
-        ))
-      }
+      {sponsors.map((sponsor) => (
+        <li>
+          <a
+            class="flex min-h-11 items-center gap-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            href={sponsor.link}
+            rel={relAttribute(sponsor.rel)}
+            target="_blank"
+          >
+            <Avatar
+              class:list={[
+                'size-7',
+                sponsor.type === 'Organization' ? 'rounded-md' : 'rounded-full',
+              ]}
+              name={sponsor.name}
+              px={28}
+              src={sponsor.avatar}
+            />
+            <bdi class="line-clamp-2 leading-snug break-words">{sponsor.name}</bdi>
+          </a>
+        </li>
+      ))}
     </ul>
   </div>
 </section>

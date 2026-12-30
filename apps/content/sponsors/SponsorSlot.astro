@@ -9,8 +9,8 @@
 // rather than swapped in, so the markup never changes shape: no skeleton, no
 // layout shift, and the cards still show without JS.
 import AdCard from './AdCard.astro'
-import AdvertiseCard from './AdvertiseCard.astro'
 import { adSlots, inlineAdSlots } from './ads'
+import AdvertiseCard from './AdvertiseCard.astro'
 
 interface Props {
   grid?: boolean
@@ -33,12 +33,8 @@ const cells = grid ? adSlots() : inlineAdSlots(INLINE_CELLS)
       a name and tagline still read side by side at ~340px. Below that the
       column is 592px or less, which is too tight for two. */}
   <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
-    {
-      cells.map(({ position, sponsor }) => (
-        sponsor
-          ? <AdCard sponsor={sponsor} />
-          : <AdvertiseCard position={position} />
-      ))
-    }
+    {cells.map(({ position, sponsor }) =>
+      sponsor ? <AdCard sponsor={sponsor} /> : <AdvertiseCard position={position} />,
+    )}
   </div>
 </aside>

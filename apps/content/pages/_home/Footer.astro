@@ -10,7 +10,7 @@ interface FooterLink {
   external?: boolean
 }
 
-const columns: { title: string, links: FooterLink[] }[] = [
+const columns: { title: string; links: FooterLink[] }[] = [
   {
     title: 'Documentation',
     links: [
@@ -74,38 +74,32 @@ const years = `${FIRST_YEAR}-${new Date().getFullYear()}`
       </p>
     </div>
 
-    {
-      columns.map(column => (
-        <div>
-          <h2 class="text-[0.8125rem] font-semibold tracking-tight">{column.title}</h2>
-          <ul class="mt-4 space-y-2.5">
-            {
-              column.links.map((link) => {
-                const external = link.external ?? link.href.startsWith('http')
+    {columns.map((column) => (
+      <div>
+        <h2 class="text-[0.8125rem] font-semibold tracking-tight">{column.title}</h2>
+        <ul class="mt-4 space-y-2.5">
+          {column.links.map((link) => {
+            const external = link.external ?? link.href.startsWith('http')
 
-                return (
-                  <li>
-                    <a
-                      class="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                      href={link.href}
-                      rel={external ? 'noopener' : undefined}
-                      target={external ? '_blank' : undefined}
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                )
-              })
-            }
-          </ul>
-        </div>
-      ))
-    }
+            return (
+              <li>
+                <a
+                  class="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  href={link.href}
+                  rel={external ? 'noopener' : undefined}
+                  target={external ? '_blank' : undefined}
+                >
+                  {link.label}
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    ))}
   </div>
 
-  <div
-    class="mt-14 flex flex-col gap-3 border-t border-border pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
-  >
+  <div class="mt-14 flex flex-col gap-3 border-t border-border pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
     <p>&copy; {years} oRPC contributors</p>
     <p>
       {/* The formatter breaks the line before the inline link and the compiler
@@ -115,8 +109,11 @@ const years = `${FIRST_YEAR}-${new Date().getFullYear()}`
         class="underline underline-offset-4 transition-colors hover:text-foreground"
         href="https://github.com/middleapi/orpc/blob/main/LICENSE"
         rel="noopener"
-        target="_blank">MIT License</a
-      >.
+        target="_blank"
+      >
+        MIT License
+      </a>
+      .
     </p>
   </div>
 </footer>

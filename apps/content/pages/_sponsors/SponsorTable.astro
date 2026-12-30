@@ -1,7 +1,7 @@
 ---
-import type { SponsorTier } from '../../sponsors/data'
 import { relAttribute, sponsorListingHref } from '../../sponsors/ads'
 import Avatar from '../../sponsors/Avatar.astro'
+import type { SponsorTier } from '../../sponsors/data'
 import { linkLabel, monthYear, usd, years } from './format'
 
 interface Props {
@@ -35,11 +35,15 @@ function yearsSponsored(iso: string): number {
 }
 
 // Foreground text, not accent: accent on its own tint misses AA at this size.
-const tenureBadge = 'flex-none rounded-full border border-transparent bg-accent/15 px-[0.3125rem] text-[0.625rem] leading-3 font-semibold text-foreground'
+const tenureBadge =
+  'flex-none rounded-full border border-transparent bg-accent/15 px-[0.3125rem] text-[0.625rem] leading-3 font-semibold text-foreground'
 
 const bands = tiers.map((tier, index) => ({
   ...tier,
-  sponsors: tier.sponsors.map(sponsor => ({ ...sponsor, tenure: yearsSponsored(sponsor.createdAt) })),
+  sponsors: tier.sponsors.map((sponsor) => ({
+    ...sponsor,
+    tenure: yearsSponsored(sponsor.createdAt),
+  })),
   label: tier.title.replace(/ sponsor$/iu, ''),
   share: percent.format(tier.total / total),
   swatch: `background:var(--orpc-tier-${Math.min(index + 1, 5)})`,
@@ -61,7 +65,7 @@ const bands = tiers.map((tier, index) => ({
     </p>
 
     <div aria-hidden="true" class="mt-6 flex h-2 gap-0.5 overflow-hidden rounded-full">
-      {bands.map(band => (
+      {bands.map((band) => (
         <span
           class="orpc-tier-swatch min-w-1"
           style={`${band.swatch};flex:${band.total} 1 0%`}
@@ -69,10 +73,17 @@ const bands = tiers.map((tier, index) => ({
         />
       ))}
     </div>
-    <ul aria-label="Share of this month's total by tier" class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-      {bands.map(band => (
+    <ul
+      aria-label="Share of this month's total by tier"
+      class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground"
+    >
+      {bands.map((band) => (
         <li class="flex items-center gap-1.5">
-          <span aria-hidden="true" class="orpc-tier-swatch size-1.5 flex-none rounded-full" style={band.swatch} />
+          <span
+            aria-hidden="true"
+            class="orpc-tier-swatch size-1.5 flex-none rounded-full"
+            style={band.swatch}
+          />
           {band.label}
           <span class="font-medium text-foreground tabular-nums">{band.share}</span>
         </li>
@@ -83,31 +94,46 @@ const bands = tiers.map((tier, index) => ({
         otherwise widen the page on phones. `overflow-clip`, not hidden: a
         scroll container would unstick the header row. */}
     <div class="relative mt-6 overflow-clip rounded-blume border border-border">
-      <table class="orpc-sponsors" aria-labelledby="sponsors-heading" aria-describedby="sponsors-note">
+      <table
+        class="orpc-sponsors"
+        aria-labelledby="sponsors-heading"
+        aria-describedby="sponsors-note"
+      >
         <thead>
           <tr>
             <th scope="col">Sponsor</th>
-            <th scope="col" class:list={[sinceCell, 'sm:w-36 lg:w-44']}>Since</th>
-            <th scope="col" class="orpc-num w-26 sm:w-28 lg:w-36">This month</th>
+            <th scope="col" class:list={[sinceCell, 'sm:w-36 lg:w-44']}>
+              Since
+            </th>
+            <th scope="col" class="orpc-num w-26 sm:w-28 lg:w-36">
+              This month
+            </th>
           </tr>
         </thead>
 
-        {bands.map(band => (
+        {bands.map((band) => (
           <tbody>
             <tr class="orpc-sponsors-band">
               <th scope="rowgroup">
                 <span class="flex items-center gap-2">
-                  <span aria-hidden="true" class="orpc-tier-swatch size-1.5 flex-none rounded-full" style={band.swatch} />
+                  <span
+                    aria-hidden="true"
+                    class="orpc-tier-swatch size-1.5 flex-none rounded-full"
+                    style={band.swatch}
+                  />
                   <span class="text-foreground">{band.label}</span>
                   <span class="tabular-nums">{band.sponsors.length}</span>
                   <span class="sr-only">{band.sponsors.length === 1 ? 'sponsor' : 'sponsors'}</span>
                 </span>
               </th>
               <td class={sinceCell} />
-              <td class="orpc-num"><span class="sr-only">Subtotal </span>{usd(band.total)}</td>
+              <td class="orpc-num">
+                <span class="sr-only">Subtotal </span>
+                {usd(band.total)}
+              </td>
             </tr>
 
-            {band.sponsors.map(sponsor => (
+            {band.sponsors.map((sponsor) => (
               <tr>
                 <th scope="row">
                   <a
@@ -117,7 +143,10 @@ const bands = tiers.map((tier, index) => ({
                     target="_blank"
                   >
                     <Avatar
-                      class:list={['size-8', sponsor.type === 'Organization' ? 'rounded-md' : 'rounded-full']}
+                      class:list={[
+                        'size-8',
+                        sponsor.type === 'Organization' ? 'rounded-md' : 'rounded-full',
+                      ]}
                       name={sponsor.name}
                       px={32}
                       src={sponsor.avatar}
@@ -143,11 +172,16 @@ const bands = tiers.map((tier, index) => ({
                       <span class="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground sm:hidden">
                         <span class="truncate">
                           Since{' '}
-                          <time class:list={[sponsor.tenure > 0 && 'font-medium text-foreground']} datetime={sponsor.createdAt}>
+                          <time
+                            class:list={[sponsor.tenure > 0 && 'font-medium text-foreground']}
+                            datetime={sponsor.createdAt}
+                          >
                             {monthYear(sponsor.createdAt)}
                           </time>
                         </span>
-                        {sponsor.tenure > 0 && <span class={tenureBadge}>{years(sponsor.tenure)}</span>}
+                        {sponsor.tenure > 0 && (
+                          <span class={tenureBadge}>{years(sponsor.tenure)}</span>
+                        )}
                       </span>
                       <span class="hidden truncate text-xs leading-4 text-muted-foreground sm:block">
                         {linkLabel(sponsor.link)}
@@ -157,7 +191,10 @@ const bands = tiers.map((tier, index) => ({
                 </th>
                 <td class:list={[sinceCell, 'text-muted-foreground tabular-nums']}>
                   <span class="flex items-center gap-1.5">
-                    <time class:list={[sponsor.tenure > 0 && 'font-medium text-foreground']} datetime={sponsor.createdAt}>
+                    <time
+                      class:list={[sponsor.tenure > 0 && 'font-medium text-foreground']}
+                      datetime={sponsor.createdAt}
+                    >
                       {monthYear(sponsor.createdAt)}
                     </time>
                     {sponsor.tenure > 0 && <span class={tenureBadge}>{years(sponsor.tenure)}</span>}
@@ -172,8 +209,7 @@ const bands = tiers.map((tier, index) => ({
         <tfoot>
           <tr>
             <th scope="row">
-              Total{' '}
-              <span class="ms-1 font-normal text-muted-foreground">{count} sponsors</span>
+              Total <span class="ms-1 font-normal text-muted-foreground">{count} sponsors</span>
             </th>
             <td class={sinceCell} />
             <td class="orpc-num">{usd(total)}</td>
@@ -183,12 +219,15 @@ const bands = tiers.map((tier, index) => ({
     </div>
 
     <p id="sponsors-note" class="mt-4 text-xs leading-relaxed text-muted-foreground">
-      Pledges this month in US dollars, from public GitHub Sponsors and Open Collective sponsorships,
-      updated daily. Want to change how you are listed?{' '}
+      Pledges this month in US dollars, from public GitHub Sponsors and Open Collective
+      sponsorships, updated daily. Want to change how you are listed?{' '}
       <a
         class="underline underline-offset-4 transition-colors hover:text-foreground"
-        href={sponsorListingHref()}>Get in touch</a
-      >.
+        href={sponsorListingHref()}
+      >
+        Get in touch
+      </a>
+      .
     </p>
   </div>
 </section>
