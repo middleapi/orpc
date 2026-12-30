@@ -22,16 +22,16 @@
     "@orpc/server": "beta",
     "@orpc/tanstack-query": "beta",
     "@orpc/zod": "beta",
-    "@tanstack/react-query": "^5.105.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@tanstack/react-query": "^5.107.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.2.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "ts-pattern": "^5.9.2",
     "typescript": "^7.1.2",
-    "vite": "^8.3.5",
-    "wrangler": "^4.164.0"
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
   }
 }

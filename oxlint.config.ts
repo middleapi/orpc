@@ -26,6 +26,8 @@ export default defineConfig({
     'typescript/unbound-method': 'off',
     // flags `void new Class()` run for its side effect, and `void identifier` marking a value as used
     'typescript/no-meaningless-void-operator': 'off',
+    // procedures and contracts are matched by shape on purpose, not by `instanceof`
+    'typescript/no-unsafe-class-instance-assignment': 'off',
     'no-shadow': 'off',
 
     'eqeqeq': 'error',
@@ -119,6 +121,13 @@ export default defineConfig({
         'require-yield': 'off',
         'no-unsafe-optional-chaining': 'off',
         'typescript/await-thenable': 'off',
+      },
+    },
+    {
+      // private members are only there for the types under test
+      files: ['**/*.test-d.ts', 'packages/openapi-inference/tests/fixtures/**'],
+      rules: {
+        'no-unused-private-class-members': 'off',
       },
     },
   ],

@@ -54,12 +54,12 @@
   },
   "devDependencies": {
     "@orpc/zod": "workspace:*",
-    "@scalar/openapi-parser": "^0.29.11",
-    "ajv": "^8.20.0",
-    "arktype": "^2.2.9",
-    "effect": "^4.1.2",
+    "@scalar/openapi-parser": "^0.29.38",
+    "ajv": "^8.21.0",
+    "arktype": "^2.2.10",
+    "effect": "^4.2.2",
     "type-fest": "^5.10.0",
-    "valibot": "^1.5.0",
+    "valibot": "^1.6.0",
     "zod": "^4.6.7"
   }
 }

@@ -54,6 +54,6 @@
   },
   "devDependencies": {
     "@orpc/client": "workspace:*",
-    "supertest": "^7.3.1"
+    "supertest": "^7.3.2"
   }
 }

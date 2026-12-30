@@ -246,6 +246,7 @@ describe('cloudflareTracer', () => {
 
     it('records spans without throwing', async () => {
       const tracer = new CloudflareTracer()
+      const requestSpan = (tracer.getActiveSpan() as CloudflareSpan).span
 
       const result = await tracer.startActiveSpan('active', undefined, async (span) => {
         span.setAttribute('key', 'value')
@@ -267,7 +268,7 @@ describe('cloudflareTracer', () => {
       })
 
       expect(result).toBe('out')
-      expect(tracer.getActiveSpan()).toBeUndefined()
+      expect((tracer.getActiveSpan() as CloudflareSpan).span).toBe(requestSpan)
     })
 
     it('injects nothing while the worker records no traces', async () => {

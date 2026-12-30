@@ -48,8 +48,8 @@
     "@orpc/json-schema": "workspace:*"
   },
   "devDependencies": {
-    "@ark/schema": "^0.56.8",
-    "arktype": "^2.2.9",
+    "@ark/schema": "^0.56.9",
+    "arktype": "^2.2.10",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

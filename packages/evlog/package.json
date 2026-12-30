@@ -56,7 +56,7 @@
     "@standard-server/core": "~0.17.0"
   },
   "devDependencies": {
-    "evlog": "^2.34.0"
+    "evlog": "^2.41.0"
   },
   "peerDependencies": {
     "evlog": ">=2.18.1"

@@ -135,13 +135,13 @@
     "@standard-server/fetch": "~0.17.0",
     "@standard-server/node": "~0.17.0",
     "@standard-server/peer": "~0.17.0",
-    "cookie": "^2.0.1"
+    "cookie": "^2.0.2"
   },
   "devDependencies": {
     "crossws": "^0.4.17",
-    "fastify": "^5.12.8",
-    "supertest": "^7.3.1",
-    "ws": "^8.22.1",
+    "fastify": "^5.12.10",
+    "supertest": "^7.3.2",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
