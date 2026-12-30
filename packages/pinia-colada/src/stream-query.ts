@@ -55,6 +55,8 @@ export function serializableStreamedQuery<T>(
 ): (context: UseQueryFnContext) => Promise<T[]> {
   return async (context) => {
     const { entry, queryCache, signal } = context
+    clearTimeout(entry.gcTimeout)
+
     const write = (data: T[]): T[] => {
       queryCache.setEntryState(entry, { status: 'success', data, error: null })
       entry.when = 0

@@ -14,6 +14,7 @@ export function liveQuery<T>(
 ): (context: UseQueryFnContext) => Promise<T> {
   return async (context) => {
     const { entry, queryCache, signal } = context
+    clearTimeout(entry.gcTimeout)
 
     // a fetch cut short (cancelled, superseded, or its last component left) reopens when used again
     listenAbort(signal, () => {
