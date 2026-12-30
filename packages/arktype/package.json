@@ -52,6 +52,6 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "arktype": "*"
+    "arktype": ">=3.0.0"
   }
 }

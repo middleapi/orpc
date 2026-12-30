@@ -85,14 +85,15 @@ export class ArkTypeToJsonSchemaConverter implements JsonSchemaConverter {
             result = options.fallback.default(ctx)
           }
 
-          // In ArkType 2, `ctx.base` is the schema that receives the default, so returning it creates a cycle.
-          if (ctx.code === 'defaultValue' && result === ctx.base) {
+          // Other defaults that JSON cannot represent stay `undefined`, which omits them.
+          if (ctx.code === 'defaultValue' && result === undefined) {
             if (typeof ctx.value === 'bigint') {
               return ctx.value.toString() as any
             }
 
-            // `undefined` omits a default that JSON cannot represent.
-            return (ctx.value instanceof Date ? ctx.value : undefined) as any
+            if (ctx.value instanceof Date) {
+              return ctx.value as any
+            }
           }
 
           return result
