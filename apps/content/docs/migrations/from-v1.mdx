@@ -1247,7 +1247,7 @@ orpc.streamed.streamedOptions({
 
 ### SWR and Pinia Colada
 
-`@orpc/experimental-react-swr` is now `@orpc/swr` (see [SWR Integration](/docs/integrations/swr)), and `@orpc/vue-colada` is now `@orpc/pinia-colada` with `createORPCVueColadaUtils` renamed to `createPiniaColadaUtils` (see [Pinia Colada Integration](/docs/integrations/pinia-colada)). Both switched from `path` to `prefix`, same as TanStack Query.
+`@orpc/experimental-react-swr` is now `@orpc/swr` (see [SWR Integration](/docs/integrations/swr)), and `@orpc/vue-colada` is now `@orpc/pinia-colada` with `createORPCVueColadaUtils` renamed to `createPiniaColadaUtils` (see [Pinia Colada Integration](/docs/integrations/pinia-colada)), which requires Pinia Colada v2. Both switched from `path` to `prefix`, same as TanStack Query.
 
 In SWR, `.subscriber` with `refetchMode: 'reset'` now sets the data to `[]` when the stream connects, instead of `undefined`.
 

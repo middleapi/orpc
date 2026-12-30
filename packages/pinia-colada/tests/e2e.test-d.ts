@@ -110,6 +110,20 @@ describe('.infiniteOptions', () => {
       }),
     )
   })
+
+  it('queryCache.ensure', () => {
+    const entry = useQueryCache().ensure(
+      orpc.list.infiniteOptions({
+        input: (cursor: number) => ({ cursor }),
+        initialPageParam: 0,
+        getNextPageParam: (lastPage) => lastPage.next,
+      }),
+    )
+
+    expectTypeOf(entry.state.value.data?.pages).toEqualTypeOf<
+      { items: string[]; next: number | null }[] | undefined
+    >()
+  })
 })
 
 describe('.mutationOptions', () => {
