@@ -52,10 +52,10 @@
     "@orpc/shared": "workspace:*"
   },
   "devDependencies": {
-    "@pinia/colada": "^2.0.3",
-    "@vue/test-utils": "^2.5.1",
-    "pinia": "^4.1.0",
-    "vue": "^3.5.44",
+    "@pinia/colada": "^2.0.4",
+    "@vue/test-utils": "^2.6.0",
+    "pinia": "^4.1.1",
+    "vue": "^3.5.48",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

@@ -1,6 +1,7 @@
 ---
 import PageLayout from 'blume/components/layout/PageLayout.astro'
 import data from 'blume:data'
+
 import CallToAction from './_home/CallToAction.astro'
 import Comparison from './_home/Comparison.astro'
 import Features from './_home/Features.astro'
@@ -16,9 +17,9 @@ const { config } = data
 
 // Kept under ~155 characters so search results show it whole, and in the same
 // plain words as the hero rather than jargon like "REST surface".
-const description
-  = 'Build end-to-end typesafe APIs in TypeScript. One oRPC router gives you a typed client, '
-    + 'a REST API with an OpenAPI document, and MCP tools for AI agents.'
+const description =
+  'Build end-to-end typesafe APIs in TypeScript. One oRPC router gives you a typed client, ' +
+  'a REST API with an OpenAPI document, and MCP tools for AI agents.'
 
 // PageLayout emits the page's schema.org JSON-LD: the WebSite and WebPage
 // nodes, plus the SoftwareApplication from `seo.software` in blume.config.ts.

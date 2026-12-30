@@ -107,11 +107,11 @@
   },
   "devDependencies": {
     "@orpc/tanstack-query": "workspace:*",
-    "@tanstack/query-core": "^5.105.3",
-    "@upstash/redis": "^1.41.0",
-    "@vercel/functions": "^3.9.5",
-    "cacheable": "^2.5.0",
-    "redis": "^6.3.1",
+    "@tanstack/query-core": "^5.107.2",
+    "@upstash/redis": "^1.41.1",
+    "@vercel/functions": "^3.13.0",
+    "cacheable": "^2.6.0",
+    "redis": "^6.4.0",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

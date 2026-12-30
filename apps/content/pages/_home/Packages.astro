@@ -120,94 +120,103 @@ const packages = [
           What a procedure needs in production.
         </h2>
         <p class="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
-          None of these are required. Add the ones you need, each built for oRPC rather than
-          bolted on.
+          None of these are required. Add the ones you need, each built for oRPC rather than bolted
+          on.
         </p>
       </div>
-      <a class="orpc-btn orpc-btn-ghost shrink-0 self-start sm:self-auto" href="/docs/api-reference">
+      <a
+        class="orpc-btn orpc-btn-ghost shrink-0 self-start sm:self-auto"
+        href="/docs/api-reference"
+      >
         All packages
         <Icon name="arrow-right" size={15} />
       </a>
     </div>
 
     <ul class="mt-12 grid gap-3 sm:grid-cols-2">
-      {
-        packages.map((item) => {
-          // An unreleased package has nowhere to link, so its card is a plain
-          // box: no hover, no arrow, nothing that reads as clickable.
-          const Card = item.href ? 'a' : 'div'
+      {packages.map((item) => {
+        // An unreleased package has nowhere to link, so its card is a plain
+        // box: no hover, no arrow, nothing that reads as clickable.
+        const Card = item.href ? 'a' : 'div'
 
-          return (
-            <li class="flex">
-              <Card
-                aria-labelledby={item.href ? item.id : undefined}
-                class:list={[
-                  'group flex flex-1 flex-col rounded-blume border border-border p-6',
-                  item.href && 'transition-colors hover:bg-muted/60',
-                ]}
-                href={item.href}
-              >
-                {/* Wraps so a long title does not squeeze the package name into
+        return (
+          <li class="flex">
+            <Card
+              aria-labelledby={item.href ? item.id : undefined}
+              class:list={[
+                'group flex flex-1 flex-col rounded-blume border border-border p-6',
+                item.href && 'transition-colors hover:bg-muted/60',
+              ]}
+              href={item.href}
+            >
+              {/* Wraps so a long title does not squeeze the package name into
                     the arrow on a narrow screen; the two stay one unit and drop
                     to their own line together. */}
-                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <Icon name={item.icon} size={18} class="flex-none text-muted-foreground transition-colors group-hover:text-foreground" />
-                  <h3 class="font-display text-[0.9375rem] font-semibold tracking-tight" id={item.id}>
-                    {item.title}
-                    {/* Inside the heading, so a reader skimming by heading alone
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <Icon
+                  name={item.icon}
+                  size={18}
+                  class="flex-none text-muted-foreground transition-colors group-hover:text-foreground"
+                />
+                <h3 class="font-display text-[0.9375rem] font-semibold tracking-tight" id={item.id}>
+                  {item.title}
+                  {/* Inside the heading, so a reader skimming by heading alone
                         hears that this one is unreleased and has no link. */}
-                    {item.soon && <span class="sr-only">, not released yet</span>}
-                  </h3>
-                  {item.soon && (
-                    <span
-                      aria-hidden="true"
-                      class="rounded-full border border-border px-2 py-0.5 text-[0.6875rem] text-muted-foreground"
-                    >
-                      Soon
-                    </span>
-                  )}
-                  {/* The package sits with the title rather than under the tags:
+                  {item.soon && <span class="sr-only">, not released yet</span>}
+                </h3>
+                {item.soon && (
+                  <span
+                    aria-hidden="true"
+                    class="rounded-full border border-border px-2 py-0.5 text-[0.6875rem] text-muted-foreground"
+                  >
+                    Soon
+                  </span>
+                )}
+                {/* The package sits with the title rather than under the tags:
                       what you install ranks above where it stores things, and
                       two stacked mono lines read as one muddled block. */}
-                  {(item.pkg || item.href) && (
-                    <span class="ml-auto flex items-center gap-2">
-                      {item.pkg && (
-                        <span class="font-mono text-xs text-muted-foreground">{item.pkg}</span>
-                      )}
-                      {item.href && (
-                        <Icon
-                          name="arrow-up-right"
-                          size={15}
-                          class="flex-none text-muted-foreground transition-colors group-hover:text-foreground"
-                        />
-                      )}
-                    </span>
-                  )}
-                </div>
+                {(item.pkg || item.href) && (
+                  <span class="ml-auto flex items-center gap-2">
+                    {item.pkg && (
+                      <span class="font-mono text-xs text-muted-foreground">{item.pkg}</span>
+                    )}
+                    {item.href && (
+                      <Icon
+                        name="arrow-up-right"
+                        size={15}
+                        class="flex-none text-muted-foreground transition-colors group-hover:text-foreground"
+                      />
+                    )}
+                  </span>
+                )}
+              </div>
 
-                <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+              <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
 
-                {/* mt-auto pins the tags to the bottom edge, so they line up
+              {/* mt-auto pins the tags to the bottom edge, so they line up
                     across a row however long the sentence above runs. */}
-                {item.backends && (
-                  <div class="mt-auto pt-5">
-                    <p class="sr-only" id={`${item.id}-backends`}>Backed by</p>
-                    {/* Spaced rather than separated, the same as the Runtimes
+              {item.backends && (
+                <div class="mt-auto pt-5">
+                  <p class="sr-only" id={`${item.id}-backends`}>
+                    Backed by
+                  </p>
+                  {/* Spaced rather than separated, the same as the Runtimes
                         strip: the gap does the work a slash would, and a wrapped
                         line can never open with a stray one. */}
-                    <ul
-                      aria-labelledby={`${item.id} ${item.id}-backends`}
-                      class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
-                    >
-                      {item.backends.map(backend => <li>{backend}</li>)}
-                    </ul>
-                  </div>
-                )}
-              </Card>
-            </li>
-          )
-        })
-      }
+                  <ul
+                    aria-labelledby={`${item.id} ${item.id}-backends`}
+                    class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+                  >
+                    {item.backends.map((backend) => (
+                      <li>{backend}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </Card>
+          </li>
+        )
+      })}
     </ul>
   </div>
 </section>

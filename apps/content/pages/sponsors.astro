@@ -1,6 +1,12 @@
 ---
 import Icon from 'blume/components/Icon.astro'
-import { GITHUB_SPONSORS_URL, OPEN_COLLECTIVE_URL, pastSponsors, sponsorTiers } from '../sponsors/data'
+
+import {
+  GITHUB_SPONSORS_URL,
+  OPEN_COLLECTIVE_URL,
+  pastSponsors,
+  sponsorTiers,
+} from '../sponsors/data'
 import InnerPage from './_home/InnerPage.astro'
 import PastSponsors from './_sponsors/PastSponsors.astro'
 import SponsorTable from './_sponsors/SponsorTable.astro'
@@ -24,7 +30,12 @@ const past = pastSponsors()
       <Icon name="heart" size={15} />
       Sponsor on GitHub
     </a>
-    <a class="orpc-btn orpc-btn-ghost bg-background" href={OPEN_COLLECTIVE_URL} rel="noopener" target="_blank">
+    <a
+      class="orpc-btn orpc-btn-ghost bg-background"
+      href={OPEN_COLLECTIVE_URL}
+      rel="noopener"
+      target="_blank"
+    >
       <Icon name="hand-coins" size={15} />
       Open Collective
     </a>

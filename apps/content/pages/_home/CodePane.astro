@@ -20,13 +20,11 @@ const html = await highlightCode(code.trim(), lang, { icons: false })
 ---
 
 <div class:list={['orpc-code', className]}>
-  {
-    file && (
-      <div class="orpc-code-file">
-        <span class="orpc-code-dot" />
-        {file}
-      </div>
-    )
-  }
+  {file && (
+    <div class="orpc-code-file">
+      <span class="orpc-code-dot" />
+      {file}
+    </div>
+  )}
   <Fragment set:html={html} />
 </div>

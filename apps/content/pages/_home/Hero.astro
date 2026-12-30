@@ -1,8 +1,9 @@
 ---
 import Icon from 'blume/components/Icon.astro'
+
 import Showcase from './Showcase.astro'
-import Stats from './Stats.astro'
 import { githubStars } from './stats'
+import Stats from './Stats.astro'
 
 // Shared with the stats band: one request, one formatter, so the two places the
 // star count appears can never disagree. Resolves to null if GitHub is
@@ -23,15 +24,16 @@ const install = 'npx skills add middleapi/orpc'
         target="_blank"
         class="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 py-1 pr-3 pl-1.5 text-xs font-medium text-muted-foreground backdrop-blur transition-colors hover:border-foreground/25 hover:text-foreground"
       >
-        <span class="rounded-full bg-accent px-2 py-0.5 text-[0.6875rem] text-accent-foreground">v2 beta</span>
+        <span class="rounded-full bg-accent px-2 py-0.5 text-[0.6875rem] text-accent-foreground">
+          v2 beta
+        </span>
         Follow the releases on GitHub
         <Icon name="arrow-right" size={12} />
       </a>
 
-      <h1
-        class="font-display mt-7 text-4xl leading-[1.05] font-bold tracking-[-0.045em] text-balance sm:text-6xl"
-      >
-        Typesafe APIs,<br class="hidden sm:block" /> made simple.
+      <h1 class="font-display mt-7 text-4xl leading-[1.05] font-bold tracking-[-0.045em] text-balance sm:text-6xl">
+        Typesafe APIs,
+        <br class="hidden sm:block" /> made simple.
       </h1>
 
       <p class="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-balance text-muted-foreground sm:text-lg">
@@ -57,14 +59,12 @@ const install = 'npx skills add middleapi/orpc'
         >
           <Icon name="github" size={15} />
           GitHub
-          {
-            stars && (
-              <span class="orpc-btn-count">
-                <Icon name="star" size={12} />
-                {stars}
-              </span>
-            )
-          }
+          {stars && (
+            <span class="orpc-btn-count">
+              <Icon name="star" size={12} />
+              {stars}
+            </span>
+          )}
         </a>
       </div>
 
@@ -72,7 +72,12 @@ const install = 'npx skills add middleapi/orpc'
         {/* The command itself has to be in the accessible name: an aria-label of
             just "Copy install command" would replace it, leaving screen-reader
             and speech-input users with no way to read or target the command. */}
-        <button type="button" class="orpc-install" data-copy={install} aria-label={`Copy ${install}`}>
+        <button
+          type="button"
+          class="orpc-install"
+          data-copy={install}
+          aria-label={`Copy ${install}`}
+        >
           <span class="text-muted-foreground select-none">$</span>
           <code>{install}</code>
           <span class="orpc-install-icon">
@@ -122,8 +127,7 @@ const install = 'npx skills add middleapi/orpc'
 
     try {
       await navigator.clipboard.writeText(button.dataset.copy ?? '')
-    }
-    catch {
+    } catch {
       if (status) {
         status.textContent = 'Copy failed'
       }
@@ -139,12 +143,15 @@ const install = 'npx skills add middleapi/orpc'
       status.textContent = 'Copied'
     }
 
-    resetTimers.set(button, window.setTimeout(() => {
-      button.classList.remove('is-copied')
+    resetTimers.set(
+      button,
+      window.setTimeout(() => {
+        button.classList.remove('is-copied')
 
-      if (status) {
-        status.textContent = ''
-      }
-    }, 1600))
+        if (status) {
+          status.textContent = ''
+        }
+      }, 1600),
+    )
   })
 </script>

@@ -805,9 +805,6 @@ describe('response status, headers and body should follow standard-server', () =
 
     const httpServer = app.getHttpServer()
 
-    // express and fastify append a charset to a content-type set by the response, the node adapter sends it as is
-    const charset = adapter instanceof NodeAdapter ? '' : '; charset=utf-8'
-
     it('should response with output status', async () => {
       handler.mockResolvedValueOnce({ status: 202 }).mockResolvedValueOnce({ status: 203 })
 
@@ -863,7 +860,7 @@ describe('response status, headers and body should follow standard-server', () =
         await expect(supertest(httpServer).post('/response')).resolves.toSatisfy((res) => {
           expect(res.statusCode).toEqual(200)
           expect(res.headers['standard-server']).toBeUndefined()
-          expect(res.headers['content-type']).toEqual(`application/json${charset}`)
+          expect(res.headers['content-type']).toEqual('application/json; charset=utf-8')
           expect(res.text).toEqual('"string"')
 
           return true
@@ -873,7 +870,7 @@ describe('response status, headers and body should follow standard-server', () =
         await expect(supertest(httpServer).post('/response')).resolves.toSatisfy((res) => {
           expect(res.statusCode).toEqual(200)
           expect(res.headers['standard-server']).toBeUndefined()
-          expect(res.headers['content-type']).toEqual(`application/json${charset}`)
+          expect(res.headers['content-type']).toEqual('application/json; charset=utf-8')
           expect(res.text).toEqual('null')
 
           return true
@@ -883,7 +880,7 @@ describe('response status, headers and body should follow standard-server', () =
         await expect(supertest(httpServer).post('/response')).resolves.toSatisfy((res) => {
           expect(res.statusCode).toEqual(200)
           expect(res.headers['standard-server']).toBeUndefined()
-          expect(res.headers['content-type']).toEqual(`application/json${charset}`)
+          expect(res.headers['content-type']).toEqual('application/json; charset=utf-8')
           expect(res.text).toEqual('true')
 
           // do not stringify if possible
@@ -896,7 +893,7 @@ describe('response status, headers and body should follow standard-server', () =
         await expect(supertest(httpServer).post('/response')).resolves.toSatisfy((res) => {
           expect(res.statusCode).toEqual(200)
           expect(res.headers['standard-server']).toBeUndefined()
-          expect(res.headers['content-type']).toEqual(`application/json${charset}`)
+          expect(res.headers['content-type']).toEqual('application/json; charset=utf-8')
           expect(res.text).toEqual('123')
 
           // do not stringify if possible
@@ -909,7 +906,7 @@ describe('response status, headers and body should follow standard-server', () =
         await expect(supertest(httpServer).post('/response')).resolves.toSatisfy((res) => {
           expect(res.statusCode).toEqual(200)
           expect(res.headers['standard-server']).toBeUndefined()
-          expect(res.headers['content-type']).toEqual(`application/json${charset}`)
+          expect(res.headers['content-type']).toEqual('application/json; charset=utf-8')
           expect(res.text).toEqual('[1,2,3]')
 
           // do not stringify if possible
@@ -922,7 +919,7 @@ describe('response status, headers and body should follow standard-server', () =
         await expect(supertest(httpServer).post('/response')).resolves.toSatisfy((res) => {
           expect(res.statusCode).toEqual(200)
           expect(res.headers['standard-server']).toBeUndefined()
-          expect(res.headers['content-type']).toEqual(`application/json${charset}`)
+          expect(res.headers['content-type']).toEqual('application/json; charset=utf-8')
           expect(res.text).toEqual('{"a":1,"b":2}')
 
           // do not stringify if possible
@@ -1183,7 +1180,7 @@ describe('response status, headers and body should follow standard-server', () =
           }),
           expected: {
             'standard-server': undefined,
-            'content-type': `application/json${charset}`,
+            'content-type': 'application/json; charset=utf-8',
             'content-length': '7',
           },
           text: '{"a":1}',
@@ -1347,9 +1344,6 @@ describe('error handling', () => {
 
     const httpServer = app.getHttpServer()
 
-    // express and fastify append a charset to a content-type set by the response, the node adapter sends it as is
-    const charset = adapter instanceof NodeAdapter ? '' : '; charset=utf-8'
-
     it('should throw ORPCHttpException for regular errors', async () => {
       const error = new ORPCError('NOT_FOUND', { data: 'test data' })
       handler.mockRejectedValueOnce(error)
@@ -1393,7 +1387,8 @@ describe('error handling', () => {
         headers: { 'content-type': 'application/problem+json' },
         expected: {
           'standard-server': 'json',
-          'content-type': `application/problem+json${charset}`,
+          // unlike express and fastify, the node adapter adds no charset to this type
+          'content-type': `application/problem+json${adapter instanceof NodeAdapter ? '' : '; charset=utf-8'}`,
         },
       },
     ])(
@@ -1458,7 +1453,7 @@ describe('error handling', () => {
       await expect(supertest(httpServer).post('/error')).resolves.toSatisfy((res) => {
         expect(res.statusCode).toEqual(502)
         expect(res.text).toEqual('"text"')
-        expect(res.headers['content-type']).toEqual(`application/json${charset}`)
+        expect(res.headers['content-type']).toEqual('application/json; charset=utf-8')
 
         return true
       })
@@ -2613,12 +2608,10 @@ describe('oRPCExceptionFilter', () => {
         throw new HttpException('late', 400)
       })
 
-      const res = await supertest(app.getHttpServer())
-        .post('/exception-filter')
-        .send({ value: 'test' })
-
-      expect(res.statusCode).toEqual(200)
-      expect(res.text).toEqual('partial')
+      // NestJS closes the connection, so the client doesn't take the partial response as complete
+      await expect(
+        supertest(app.getHttpServer()).post('/exception-filter').send({ value: 'test' }),
+      ).rejects.toThrow('aborted')
     })
 
     it('encodes and logs unknown exceptions', async () => {

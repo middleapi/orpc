@@ -79,15 +79,19 @@ const features = [
     </h2>
 
     <div class="mt-12 grid border-t border-l border-border sm:grid-cols-2 lg:grid-cols-3">
-      {
-        features.map(feature => (
-          <div class="group border-r border-b border-border p-7 transition-colors hover:bg-muted/60">
-            <Icon name={feature.icon} size={18} class="text-muted-foreground transition-colors group-hover:text-foreground" />
-            <h3 class="font-display mt-4 text-[0.9375rem] font-semibold tracking-tight">{feature.title}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p>
-          </div>
-        ))
-      }
+      {features.map((feature) => (
+        <div class="group border-r border-b border-border p-7 transition-colors hover:bg-muted/60">
+          <Icon
+            name={feature.icon}
+            size={18}
+            class="text-muted-foreground transition-colors group-hover:text-foreground"
+          />
+          <h3 class="font-display mt-4 text-[0.9375rem] font-semibold tracking-tight">
+            {feature.title}
+          </h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p>
+        </div>
+      ))}
     </div>
   </div>
 </section>

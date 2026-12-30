@@ -316,7 +316,6 @@ describe('ProcedureUtils', () => {
           ),
         )
 
-        // @ts-expect-error - TODO: fix TS, seem vue-query do not understand initialData
         expectTypeOf(query.data.value).toEqualTypeOf<{
           mapped: InfiniteData<UtilsOutput, number>
         }>()

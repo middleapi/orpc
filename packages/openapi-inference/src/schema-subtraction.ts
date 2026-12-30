@@ -199,12 +199,10 @@ function normalize(schema: JsonSchema): JsonSchema {
 
 function sortedUnique(values: readonly unknown[]): unknown[] {
   const byKey = new Map(values.map((value) => [stringifyJSON(value), value]))
-  return (
-    [...byKey.keys()]
-      // oxlint-disable-next-line unicorn/no-array-sort -- sorts a copy
-      .sort((a, b) => Number(a! > b!) - Number(a! < b!))
-      .map((key) => byKey.get(key))
-  )
+  return [...byKey.keys()]
+    // oxlint-disable-next-line unicorn/no-array-sort -- sorts a copy
+    .sort((a, b) => Number(a! > b!) - Number(a! < b!))
+    .map((key) => byKey.get(key))
 }
 
 /**

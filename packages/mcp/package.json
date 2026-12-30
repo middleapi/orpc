@@ -56,8 +56,8 @@
     "@standard-server/core": "~0.17.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.4.0",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@orpc/zod": "workspace:*",
     "zod": "^4.6.7"
   },

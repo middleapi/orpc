@@ -5,6 +5,7 @@ import { withBase } from 'blume/components/islands/base-path.ts'
 import PageActions from 'blume/components/layout/PageActions.astro'
 import PageLayout from 'blume/components/layout/PageLayout.astro'
 import data from 'blume:data'
+
 import TableOfContents from '../../components/blume/TableOfContents.astro'
 import SponsorSlot from '../../sponsors/SponsorSlot.astro'
 
@@ -22,29 +23,27 @@ function normalizeAuthors(raw: unknown): Author[] {
     return []
   }
   const list = Array.isArray(raw) ? raw : [raw]
-  return list.map(author =>
-    typeof author === 'string' ? { name: author } : (author as Author),
-  )
+  return list.map((author) => (typeof author === 'string' ? { name: author } : (author as Author)))
 }
 
 export async function getStaticPaths() {
   // With multiple content.sources, route ids carry a source prefix
   // ("filesystem:blog/…"), so join on entryId, which matches collection ids.
-  const routeById = new Map(
-    data.routes.map(route => [route.entryId, route]),
-  )
+  const routeById = new Map(data.routes.map((route) => [route.entryId, route]))
 
   return (await getCollection('docs'))
-    .filter(entry => entry.data.type === 'blog' && !entry.data.draft)
+    .filter((entry) => entry.data.type === 'blog' && !entry.data.draft)
     .flatMap((entry) => {
       const route = routeById.get(entry.id)
       if (!route?.path.startsWith('/blog/')) {
         return []
       }
-      return [{
-        params: { slug: route.path.slice('/blog/'.length) },
-        props: { entry, route },
-      }]
+      return [
+        {
+          params: { slug: route.path.slice('/blog/'.length) },
+          props: { entry, route },
+        },
+      ]
     })
 }
 
@@ -55,12 +54,11 @@ const { config, ui } = data
 // so BlumePage rendering the same entry below costs nothing extra.
 const { headings } = await render(entry)
 const tocHeadings = config.toc.enabled
-  ? headings.filter(h => h.depth >= config.toc.minLevel && h.depth <= config.toc.maxLevel)
+  ? headings.filter((h) => h.depth >= config.toc.minLevel && h.depth <= config.toc.maxLevel)
   : []
 // The install menu needs an absolute URL, so it only shows with a site set.
-const mcpUrl = config.mcp && config.site
-  ? new URL(withBase(config.mcp.route), config.site).href
-  : null
+const mcpUrl =
+  config.mcp && config.site ? new URL(withBase(config.mcp.route), config.site).href : null
 
 const authors = normalizeAuthors(entry.data.authors)
 const tags = entry.data.search?.tags ?? []
@@ -88,7 +86,7 @@ const postJsonLd = {
   ...(ogImage ? { image: ogImage } : {}),
   ...(authors.length > 0
     ? {
-        author: authors.map(author => ({
+        author: authors.map((author) => ({
           '@type': 'Person',
           'name': author.name,
           ...(author.url ? { url: author.url } : {}),
@@ -113,7 +111,11 @@ const postJsonLd = {
   ogImage={ogImage}
   ogImageAlt={entry.data.title}
   ogImageSize={{ width: 1200, height: 630 }}
-  page={{ title: `${entry.data.title} - ${config.title}`, description: entry.data.description, route: route.path }}
+  page={{
+    title: `${entry.data.title} - ${config.title}`,
+    description: entry.data.description,
+    route: route.path,
+  }}
   structuredDataEnabled={false}
   x={config.x}
 >
@@ -172,7 +174,7 @@ const postJsonLd = {
         </h1>
         {authors.length > 0 && (
           <div class="mt-6 flex flex-wrap items-center gap-6">
-            {authors.map(author => (
+            {authors.map((author) => (
               <span class="flex items-center gap-3">
                 {author.avatar && (
                   <img
@@ -185,18 +187,14 @@ const postJsonLd = {
                   />
                 )}
                 <span class="text-sm">
-                  {author.url
-                    ? (
-                        <a href={author.url} class="block font-medium hover:underline">
-                          {author.name}
-                        </a>
-                      )
-                    : (
-                        <span class="block font-medium">{author.name}</span>
-                      )}
-                  {author.role && (
-                    <span class="text-muted-foreground">{author.role}</span>
+                  {author.url ? (
+                    <a href={author.url} class="block font-medium hover:underline">
+                      {author.name}
+                    </a>
+                  ) : (
+                    <span class="block font-medium">{author.name}</span>
                   )}
+                  {author.role && <span class="text-muted-foreground">{author.role}</span>}
                 </span>
               </span>
             ))}

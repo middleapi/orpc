@@ -1,6 +1,7 @@
 ---
-import type { Expert } from '../../experts/data'
 import Icon from 'blume/components/Icon.astro'
+
+import type { Expert } from '../../experts/data'
 import { relAttribute } from '../../sponsors/ads'
 import Avatar from '../../sponsors/Avatar.astro'
 
@@ -14,7 +15,10 @@ const id = `expert-${expert.github.toLowerCase()}`
 const isEmail = expert.contact.startsWith('mailto:')
 ---
 
-<article aria-labelledby={id} class="flex h-full flex-col rounded-blume border border-border bg-background p-5 sm:p-6">
+<article
+  aria-labelledby={id}
+  class="flex h-full flex-col rounded-blume border border-border bg-background p-5 sm:p-6"
+>
   <div class="flex items-center gap-3">
     <Avatar
       class:list={['size-12', expert.type === 'company' ? 'rounded-blume' : 'rounded-full']}
@@ -24,11 +28,15 @@ const isEmail = expert.contact.startsWith('mailto:')
     />
     <div class="flex-1">
       <h3 id={id} class="text-base leading-snug font-semibold tracking-tight">
-        <bdi class="line-clamp-2 break-words" title={expert.name}>{expert.name}</bdi>
+        <bdi class="line-clamp-2 break-words" title={expert.name}>
+          {expert.name}
+        </bdi>
       </h3>
       <p class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
         <Icon name="map-pin" size={12} class="flex-none" />
-        <span class="truncate" title={expert.location}>{expert.location}</span>
+        <span class="truncate" title={expert.location}>
+          {expert.location}
+        </span>
       </p>
     </div>
   </div>
@@ -41,7 +49,7 @@ const isEmail = expert.contact.startsWith('mailto:')
   <p class="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{expert.headline}</p>
 
   <ul aria-label="Skills" class="mt-4 flex flex-wrap gap-1.5">
-    {expert.skills.slice(0, 4).map(skill => (
+    {expert.skills.slice(0, 4).map((skill) => (
       <li class="max-w-full truncate rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
         {skill}
       </li>

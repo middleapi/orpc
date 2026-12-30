@@ -3,6 +3,7 @@
 // should end on the same three doors they started at. Discord, Sponsor, and the
 // rest live in the footer directly below.
 import Icon from 'blume/components/Icon.astro'
+
 import { githubStars } from './stats'
 
 const stars = await githubStars()
@@ -37,14 +38,12 @@ const stars = await githubStars()
       >
         <Icon name="github" size={15} />
         GitHub
-        {
-          stars && (
-            <span class="orpc-btn-count">
-              <Icon name="star" size={12} />
-              {stars}
-            </span>
-          )
-        }
+        {stars && (
+          <span class="orpc-btn-count">
+            <Icon name="star" size={12} />
+            {stars}
+          </span>
+        )}
       </a>
     </div>
   </div>
