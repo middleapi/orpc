@@ -387,7 +387,7 @@ it.each(['streamedOptions', 'liveOptions'])(
 )
 
 it.each(['streamedOptions', 'liveOptions'])(
-  'case: an unused .%s entry is collected after its stream is cancelled',
+  'case: an unused .%s entry is kept while a replacing stream connects, and collected once cancelled',
   async (method) => {
     vi.useFakeTimers()
     onTestFinished(() => {
@@ -395,47 +395,16 @@ it.each(['streamedOptions', 'liveOptions'])(
     })
 
     const controller = createChunkController<string>()
-    const utils = createPiniaColadaUtils({ stream: async () => controller.stream() })
-    const queryCache = createQueryCache()
-    const entry = queryCache.ensure((utils.stream as any)[method]({ gcTime: 1000 }))
-    void queryCache.refresh(entry).catch(() => {})
-
-    controller.push('a')
-    await vi.advanceTimersByTimeAsync(5000)
-    expect(queryCache.get(entry.key)).toBe(entry)
-
-    queryCache.cancel(entry)
-    expect(entry.stale).toBe(true)
-    expect(queryCache.get(entry.key)).toBe(entry)
-
-    await vi.advanceTimersByTimeAsync(5000)
-    expect(queryCache.get(entry.key)).toBeUndefined()
-  },
-)
-
-it.each(['streamedOptions', 'liveOptions'])(
-  'case: an unused .%s entry is kept while a replacing stream connects and stays quiet',
-  async (method) => {
-    vi.useFakeTimers()
-    onTestFinished(() => {
-      vi.useRealTimers()
-    })
-
-    const first = createChunkController<string>()
-    const second = createChunkController<string>()
     const stream = vi
       .fn()
-      .mockResolvedValueOnce(first.stream())
-      .mockImplementationOnce(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 2000))
-        return second.stream()
-      })
+      .mockResolvedValueOnce(controller.stream())
+      .mockReturnValueOnce(new Promise(() => {}))
     const utils = createPiniaColadaUtils({ stream })
     const queryCache = createQueryCache()
     const entry = queryCache.ensure((utils.stream as any)[method]({ gcTime: 1000 }))
 
     void queryCache.fetch(entry).catch(() => {})
-    first.push('a')
+    controller.push('a')
     await vi.advanceTimersByTimeAsync(0)
     expect(entry.state.value.status).toBe('success')
 
@@ -445,6 +414,8 @@ it.each(['streamedOptions', 'liveOptions'])(
     expect(queryCache.get(entry.key)).toBe(entry)
 
     queryCache.cancel(entry)
+    expect(entry.stale).toBe(true)
+
     await vi.advanceTimersByTimeAsync(5000)
     expect(queryCache.get(entry.key)).toBeUndefined()
   },

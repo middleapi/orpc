@@ -225,7 +225,7 @@ describe('procedureUtils', () => {
       const options = utils.streamedOptions({ input: 1 } as any) as any
 
       client.mockResolvedValueOnce('__not_iterable__')
-      await expect(options.query({ signal, entry, queryCache })).rejects.toThrow(
+      await expect(options.query({ signal, entry })).rejects.toThrow(
         'streamedQuery requires an AsyncIteratorObject output',
       )
     })
@@ -237,7 +237,7 @@ describe('procedureUtils', () => {
       })
 
       const query = vi.fn().mockResolvedValue(['__custom__'])
-      const fnContext = { signal, entry, queryCache } as any
+      const fnContext = { signal, entry } as any
       const options = interceptedUtils.streamedOptions({ query } as any) as any
 
       await expect(options.query(fnContext)).resolves.toEqual(['__custom__'])
@@ -444,7 +444,7 @@ describe('procedureUtils', () => {
       const options = utils.liveOptions({ input: 1 } as any) as any
 
       client.mockResolvedValueOnce('__not_iterable__')
-      await expect(options.query({ signal, entry, queryCache })).rejects.toThrow(
+      await expect(options.query({ signal, entry })).rejects.toThrow(
         'liveQuery requires an AsyncIteratorObject output',
       )
     })
@@ -456,7 +456,7 @@ describe('procedureUtils', () => {
       })
 
       const query = vi.fn().mockResolvedValue('__custom__')
-      const fnContext = { signal, entry, queryCache } as any
+      const fnContext = { signal, entry } as any
       const options = interceptedUtils.liveOptions({ query } as any) as any
 
       await expect(options.query(fnContext)).resolves.toEqual('__custom__')
