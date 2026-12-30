@@ -103,7 +103,7 @@
     "@orpc/experimental-lock": "workspace:*",
     "@orpc/server": "workspace:*",
     "@orpc/shared": "workspace:*",
-    "@standard-server/core": "~0.16.0"
+    "@standard-server/core": "~0.17.0"
   },
   "devDependencies": {
     "@orpc/tanstack-query": "workspace:*",

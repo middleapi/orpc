@@ -251,17 +251,17 @@ importers:
         specifier: ^0.29.11
         version: 0.29.11
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/fetch':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/peer':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/shared':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@tanstack/ai':
         specifier: ^1.0.1
         version: 1.0.1(@opentelemetry/api@1.10.0)(zod@4.6.7)
@@ -521,8 +521,8 @@ importers:
         specifier: workspace:*
         version: link:../server
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@types/bun':
         specifier: ^1.3.14
         version: 1.4.4
@@ -545,8 +545,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
     devDependencies:
       '@orpc/tanstack-query':
         specifier: workspace:*
@@ -576,14 +576,14 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/fetch':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/peer':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
     devDependencies:
       '@types/ws':
         specifier: ^8.18.2
@@ -616,8 +616,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
     devDependencies:
       '@cloudflare/vitest-plugin':
         specifier: ^1.5.0
@@ -700,8 +700,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
     devDependencies:
       evlog:
         specifier: ^2.34.0
@@ -719,11 +719,11 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/peer':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
 
   packages/json-schema:
     dependencies:
@@ -787,8 +787,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
     devDependencies:
       '@modelcontextprotocol/client':
         specifier: ^2.4.0
@@ -849,11 +849,11 @@ importers:
         specifier: ^0.157.0
         version: 0.157.0
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/node':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
     devDependencies:
       '@fastify/cookie':
         specifier: ^11.1.5
@@ -920,14 +920,14 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/fetch':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/node':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       mime:
         specifier: ^4.1.2
         version: 4.1.2
@@ -966,18 +966,18 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/fetch':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
     devDependencies:
       '@scalar/api-reference':
         specifier: ^1.76.4
         version: 1.76.4(@oxc-project/types@0.155.0)(axios@1.20.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(change-case@5.4.4)(esbuild@0.28.2)(lightningcss@1.33.0)(rolldown@1.2.15)(rollup@4.63.0)(supports-color@10.2.2)(tailwindcss@4.3.3)(typescript@7.1.2)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.1)(yaml@2.9.1))(webpack@5.106.2(@swc/core@1.16.21(@swc/helpers@0.5.23))(cssnano@7.1.9(postcss@8.5.32))(csso@5.0.5)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32))(zod@4.6.7)
       '@standard-server/aws-lambda':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@types/swagger-ui':
         specifier: ^5.32.1
         version: 5.32.1
@@ -1102,8 +1102,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
     devDependencies:
       pino:
         specifier: ^10.4.0
@@ -1118,8 +1118,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
     devDependencies:
       '@upstash/redis':
         specifier: ^1.41.0
@@ -1137,8 +1137,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
     devDependencies:
       '@upstash/redis':
         specifier: ^1.41.0
@@ -1159,23 +1159,23 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@standard-server/aws-lambda':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/core':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/fastify':
-        specifier: ~0.16.0
-        version: 0.16.0(fastify@5.12.8)
+        specifier: ~0.17.0
+        version: 0.17.0(fastify@5.12.8)
       '@standard-server/fetch':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/node':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       '@standard-server/peer':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       cookie:
         specifier: ^2.0.1
         version: 2.0.1
@@ -1199,8 +1199,8 @@ importers:
   packages/shared:
     dependencies:
       '@standard-server/shared':
-        specifier: ~0.16.0
-        version: 0.16.0
+        specifier: ~0.17.0
+        version: 0.17.0
       type-fest:
         specifier: ^5.10.0
         version: 5.10.0
@@ -5368,31 +5368,31 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@standard-server/aws-lambda@0.16.0':
-    resolution: {integrity: sha512-UDrPHorUJbU3HkT35OCRnacJoX0YDtk0DYY6WegmZSZ6RP2X/En2OYymnYpDlVj6GM9jpWzDq+naarnoqj85KQ==}
+  '@standard-server/aws-lambda@0.17.0':
+    resolution: {integrity: sha512-BsgSI5pTndFw+4dwy3LEAAWns7Gyd/4QP1xTzDNLzvD2j+PrF1USkeBQyZWI4MAnDwwozHdtL+UECul13F/SQw==}
 
-  '@standard-server/core@0.16.0':
-    resolution: {integrity: sha512-5jETsZoqjSuVZh2vV5zfQzcAsl8+6qFZK4tMngk0lm/1u3o2Az36GOjxF24z5grVxrnxSjsLrF+hc9+DwxmwAg==}
+  '@standard-server/core@0.17.0':
+    resolution: {integrity: sha512-gog26BrG+rxLgsrQzy5HEvs5x3dDfA0auoLG6idMLSsxs6EwFFFJTkG1QRUHz1sqBoVIqv66y8hxyVf4C7hE4g==}
 
-  '@standard-server/fastify@0.16.0':
-    resolution: {integrity: sha512-bRzghigLkz8AqcssNHfoW8AYtzoZFiNCZfeD7cLxgclV9obj69NiyutSrekpiyHveLG3Mt+TaJK/h/NQ7PJF7Q==}
+  '@standard-server/fastify@0.17.0':
+    resolution: {integrity: sha512-3SKL5VJqNBkBPHwOGzfq62YxUehv/NqqTMfLQXSj+uJe5aGuNJPSpqg6ZbBWu8u5Cpkba6sTZfohBD88RIGcjw==}
     peerDependencies:
       fastify: '>=5.6.1'
     peerDependenciesMeta:
       fastify:
         optional: true
 
-  '@standard-server/fetch@0.16.0':
-    resolution: {integrity: sha512-oacHxCfyYsc1ooPwvaSRXSivGjm4xVuHXBN03Q1z9uVKuX583FSqmKAaRsh4VjYzIwMep8Ng8mBTZ8xQ7YusQQ==}
+  '@standard-server/fetch@0.17.0':
+    resolution: {integrity: sha512-6+LCtenmZJnw0LfA6mOzdzYlbg8QhQsKJZQ+Mzmx0CHsEknwdmvLJVEV6gqqBi61V7IuK3hOuKu1G86kYFpa6A==}
 
-  '@standard-server/node@0.16.0':
-    resolution: {integrity: sha512-ljI9z+3DZSUR3FcJx5w7aEA3rNroDsf8lFCV3MgG5I4Lh+ZfOiHz9/dxeGvxrlH2h+ZXSXv7Co69J5FHNre6SQ==}
+  '@standard-server/node@0.17.0':
+    resolution: {integrity: sha512-flti+azYXazjbpF5PXCDIoLTYKD0g9Y89EHcGvMFGKrHpE+AGJbvXRGgqGZ+XSFNWTGH1EG7Uk0hyU8K08U3Mw==}
 
-  '@standard-server/peer@0.16.0':
-    resolution: {integrity: sha512-EGUuLbTpa4XvRRqoncpuv09q1t02TMplejN8qGEAVvm+AmdjjAfZz5NqLifKcw+PCwxnoBVb/HOKKDDbOCfN1w==}
+  '@standard-server/peer@0.17.0':
+    resolution: {integrity: sha512-0Nw2JKhPtcOFChdmd1lPL+BdD6ZcL6tpiYSlnbeLu3bPDrmWV7zQdRMNf4NLZw5mXYJWlT0mqblBJ1WQ0Ekkiw==}
 
-  '@standard-server/shared@0.16.0':
-    resolution: {integrity: sha512-biBTEcL1dbAOW8ou5DorzWNPmMZyXmu9CpxHd724RbrKvqo91fpzrJrS8QoyGUIr7hbgR8xHqejL6GYM6za6Dw==}
+  '@standard-server/shared@0.17.0':
+    resolution: {integrity: sha512-26GLYCdLK7rvvJVn1D7kQblAIveD7YCYSfA7yrYBTYDpy+ZHCwNdw8JdH90un0DwgbbWptWZlNbTcFkXpfy4Uw==}
 
   '@stoplight/better-ajv-errors@1.0.3':
     resolution: {integrity: sha512-0p9uXkuB22qGdNfy3VeEhxkU5uwvp/KrBTAbrLBURv6ilxIVwanKwjMc41lQfIVgPGcOkmLbTolfFrSsueu7zA==}
@@ -16519,41 +16519,41 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@standard-server/aws-lambda@0.16.0':
+  '@standard-server/aws-lambda@0.17.0':
     dependencies:
-      '@standard-server/core': 0.16.0
-      '@standard-server/fetch': 0.16.0
-      '@standard-server/node': 0.16.0
-      '@standard-server/shared': 0.16.0
+      '@standard-server/core': 0.17.0
+      '@standard-server/fetch': 0.17.0
+      '@standard-server/node': 0.17.0
+      '@standard-server/shared': 0.17.0
 
-  '@standard-server/core@0.16.0':
+  '@standard-server/core@0.17.0':
     dependencies:
-      '@standard-server/shared': 0.16.0
+      '@standard-server/shared': 0.17.0
 
-  '@standard-server/fastify@0.16.0(fastify@5.12.8)':
+  '@standard-server/fastify@0.17.0(fastify@5.12.8)':
     dependencies:
-      '@standard-server/core': 0.16.0
-      '@standard-server/node': 0.16.0
+      '@standard-server/core': 0.17.0
+      '@standard-server/node': 0.17.0
     optionalDependencies:
       fastify: 5.12.8
 
-  '@standard-server/fetch@0.16.0':
+  '@standard-server/fetch@0.17.0':
     dependencies:
-      '@standard-server/core': 0.16.0
-      '@standard-server/shared': 0.16.0
+      '@standard-server/core': 0.17.0
+      '@standard-server/shared': 0.17.0
 
-  '@standard-server/node@0.16.0':
+  '@standard-server/node@0.17.0':
     dependencies:
-      '@standard-server/core': 0.16.0
-      '@standard-server/fetch': 0.16.0
-      '@standard-server/shared': 0.16.0
+      '@standard-server/core': 0.17.0
+      '@standard-server/fetch': 0.17.0
+      '@standard-server/shared': 0.17.0
 
-  '@standard-server/peer@0.16.0':
+  '@standard-server/peer@0.17.0':
     dependencies:
-      '@standard-server/core': 0.16.0
-      '@standard-server/shared': 0.16.0
+      '@standard-server/core': 0.17.0
+      '@standard-server/shared': 0.17.0
 
-  '@standard-server/shared@0.16.0': {}
+  '@standard-server/shared@0.17.0': {}
 
   '@stoplight/better-ajv-errors@1.0.3(ajv@8.20.0)':
     dependencies:
