@@ -1,5 +1,5 @@
 ---
-import { GITHUB_MARK } from 'blume/components/github-mark.ts'
+import { GITHUB_MARK, GITHUB_VIEWBOX } from 'blume/components/github-mark.ts'
 import Icon from 'blume/components/Icon.astro'
 import { withBase } from 'blume/components/islands/base-path.ts'
 import LanguageSwitcher from 'blume/components/layout/LanguageSwitcher.astro'
@@ -287,7 +287,7 @@ const searchScript = `(()=>{const apple=/mac|iphone|ipad|ipod/iu.test(navigator.
             fill="currentColor"
             height="18"
             set:html={GITHUB_MARK}
-            viewBox="0 0 16 16"
+            viewBox={GITHUB_VIEWBOX}
             width="18"
             xmlns="http://www.w3.org/2000/svg"
           />

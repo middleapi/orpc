@@ -9,7 +9,7 @@
     "docs:validate": "blume validate --strict"
   },
   "devDependencies": {
-    "@astrojs/cloudflare": "^14.4.4",
+    "@astrojs/cloudflare": "^14.4.11",
     "@opentelemetry/core": "^3.2.0",
     "@opentelemetry/instrumentation": "^0.303.0",
     "@opentelemetry/sdk-node": "^0.303.0",
@@ -34,7 +34,7 @@
     "@tanstack/svelte-query": "^6.4.2",
     "@tanstack/vue-query": "^5.107.2",
     "@types/node": "^26.6.12",
-    "blume": "^2.2.7",
+    "blume": "^2.3.2",
     "effect": "^4.2.2",
     "pino": "^10.4.0",
     "superjson": "^2.2.7",
