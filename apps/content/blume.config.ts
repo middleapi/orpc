@@ -14,8 +14,8 @@ export default defineConfig({
   description: 'Build end-to-end typesafe APIs and serve them over RPC, OpenAPI, and MCP',
   logo: '/logo.svg',
   banner: {
-    content: 'You are reading the v2 docs, currently in beta.',
-    link: { href: 'https://v1.orpc.dev', text: 'V1 docs' },
+    content: 'oRPC v2 is out!',
+    link: { href: '/blog/v2-announcement', text: 'Read the announcement' },
     dismissible: true,
   },
   content: {
@@ -281,7 +281,7 @@ export default defineConfig({
         '- You want to design the API as a contract first, then implement it and call it from clients that only import the contract.',
         '- The API runs on Node.js, Bun, Deno, or Cloudflare Workers, inside a framework like Next.js, Nuxt, SvelteKit, or Hono, or feeds TanStack Query.',
         '',
-        'Install the server and client with `npm install @orpc/server@beta @orpc/client@beta zod`, then follow [Getting Started](https://orpc.dev/docs/getting-started). These docs cover oRPC v2, currently in beta. The v1 docs live at https://v1.orpc.dev, and [Migrating from oRPC v1](https://orpc.dev/docs/migrations/from-v1) lists what changed.',
+        'Install the server and client with `npm install @orpc/server @orpc/client zod`, then follow [Getting Started](https://orpc.dev/docs/getting-started). These docs cover oRPC v2. The v1 docs live at https://v1.orpc.dev, and [Migrating from oRPC v1](https://orpc.dev/docs/migrations/from-v1) lists what changed.',
       ].join('\n'),
     },
     mcp: {

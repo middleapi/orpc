@@ -138,7 +138,7 @@ Contract-first workflows belong to the `orpc-contract` skill: defining the shape
 
 ## Full documentation
 
-If this skill and a fetched docs page disagree, trust the page: this skill is a summary and v2 is still moving. The docs are served at https://orpc.dev (the v1 docs stay at https://v1.orpc.dev):
+If this skill and a fetched docs page disagree, trust the page: this skill is only a summary. The docs are served at https://orpc.dev (the v1 docs stay at https://v1.orpc.dev):
 
 - https://orpc.dev/llms.txt : index of every page with descriptions
 - https://orpc.dev/llms-full.txt : the entire docs in one file (large; prefer single pages)
