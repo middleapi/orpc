@@ -1,6 +1,6 @@
 {
   "name": "@orpc/experimental-cache",
-  "version": "2.0.0-beta.55",
+  "version": "2.0.1",
   "description": "Tag-based caching and revalidation for oRPC procedures, with memory, Redis, Upstash, Vercel, and Cacheable adapters",
   "keywords": [
     "api",

@@ -1,6 +1,6 @@
 {
   "name": "@orpc/shared",
-  "version": "2.0.0-beta.55",
+  "version": "2.0.1",
   "description": "Internal utilities shared across oRPC packages",
   "keywords": [
     "orpc"
