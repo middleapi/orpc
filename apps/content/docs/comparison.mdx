@@ -80,7 +80,7 @@ Coming from tRPC? Follow the [migration guide](/docs/migrations/from-trpc), or [
 Treat these numbers as reference measurements, not a reason to switch frameworks. All three are fast enough for production. The per-request difference is tiny next to your business logic, database, and network, and results vary across environments and workloads.
 :::
 
-All numbers come from the [middleapi/orpc-benchmarks](https://github.com/middleapi/orpc-benchmarks) run of November 17, 2026, with oRPC 2.0.0-beta.51, tRPC 11.28.3, and Hono 4.13.19 on Node.js 26.13.1. Each server runs on its own dedicated CPU of a 4-vCPU cloud VM, so the results are single-core throughput. Handlers are no-ops with pass-through validation, so the results measure framework overhead only. Every response carries a `Date`, so each library's serializer runs on every request.
+All numbers come from the [middleapi/orpc-benchmarks](https://github.com/middleapi/orpc-benchmarks) run of December 31, 2026, with oRPC 2.0.1, tRPC 11.28.3, and Hono 4.13.19 on Node.js 26.13.1. Each server runs on its own dedicated CPU of a 4-vCPU cloud VM, so the results are single-core throughput. Handlers are no-ops with pass-through validation, so the results measure framework overhead only. Every response carries a `Date`, so each library's serializer runs on every request.
 
 ### Throughput
 
@@ -88,11 +88,11 @@ Median requests per second over 10 rounds, each on a fresh server after a warm-u
 
 | Scenario                            | oRPC   | tRPC   | Hono   |
 | ----------------------------------- | ------ | ------ | ------ |
-| RPC over HTTP (req/s)               | 28,118 | 6,976  | n/a    |
-| RPC over WebSocket (req/s)          | 27,448 | 21,095 | n/a    |
-| OpenAPI (RESTful) over HTTP (req/s) | 28,167 | n/a    | 25,410 |
+| RPC over HTTP (req/s)               | 25,428 | 6,968  | n/a    |
+| RPC over WebSocket (req/s)          | 24,907 | 18,113 | n/a    |
+| OpenAPI (RESTful) over HTTP (req/s) | 25,447 | n/a    | 23,193 |
 
-oRPC handles about 4.0x as many requests as tRPC over HTTP and 1.3x over WebSocket. oRPC and Hono are close on RESTful throughput: oRPC is about 11% ahead, which is within the run's noise. Throughput on a cloud VM drifts over the day: in repeated runs on the same VM type, the RPC-over-HTTP ratio ranged from 3.6x to 4.4x, so only compare numbers from the same run.
+oRPC handles about 3.6x as many requests as tRPC over HTTP and 1.4x over WebSocket. oRPC and Hono are close on RESTful throughput: oRPC is about 10% ahead, which is within the run's noise. Throughput on a cloud VM drifts over the day: in repeated runs on the same VM type, the RPC-over-HTTP ratio ranged from 3.6x to 4.4x, so only compare numbers from the same run.
 
 ### Server Cost and Latency
 
@@ -100,12 +100,12 @@ The same rounds also record server CPU time per request, peak memory, and latenc
 
 | Run                       | CPU / request | Peak RSS | Latency p50 | Latency p99 |
 | ------------------------- | ------------- | -------- | ----------- | ----------- |
-| RPC over HTTP · oRPC      | 35.0 µs       | 88 MiB   | 0.31 ms     | 0.86 ms     |
-| RPC over HTTP · tRPC      | 141.3 µs      | 318 MiB  | 1.11 ms     | 5.57 ms     |
-| RPC over WebSocket · oRPC | 35.4 µs       | 115 MiB  | 0.31 ms     | 1.01 ms     |
-| RPC over WebSocket · tRPC | 46.7 µs       | 84 MiB   | 0.40 ms     | 1.17 ms     |
-| OpenAPI over HTTP · oRPC  | 34.9 µs       | 89 MiB   | 0.31 ms     | 0.89 ms     |
-| OpenAPI over HTTP · Hono  | 38.4 µs       | 94 MiB   | 0.34 ms     | 0.94 ms     |
+| RPC over HTTP · oRPC      | 37.9 µs       | 124 MiB  | 0.33 ms     | 1.08 ms     |
+| RPC over HTTP · tRPC      | 143.1 µs      | 356 MiB  | 1.10 ms     | 6.19 ms     |
+| RPC over WebSocket · oRPC | 38.5 µs       | 149 MiB  | 0.34 ms     | 1.27 ms     |
+| RPC over WebSocket · tRPC | 54.3 µs       | 117 MiB  | 0.46 ms     | 1.53 ms     |
+| OpenAPI over HTTP · oRPC  | 38.0 µs       | 125 MiB  | 0.33 ms     | 1.08 ms     |
+| OpenAPI over HTTP · Hono  | 42.1 µs       | 127 MiB  | 0.36 ms     | 1.20 ms     |
 
 Over HTTP, oRPC needs about a quarter of tRPC's CPU time per request. oRPC and Hono are within about 10% of each other on every metric.
 
@@ -113,30 +113,30 @@ Over HTTP, oRPC needs about a quarter of tRPC's CPU time per request. oRPC and H
 
 Every server is also profiled with [Clinic.js Doctor](https://clinicjs.org/doctor/) under the same load. Each profile is a single round, so compare behavior, not throughput:
 
-| Run                       | CPU (avg) | Memory (RSS) | Event loop delay (avg) | Other detected issues | Full report                                                                                                                                             |
-| ------------------------- | --------- | ------------ | ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| RPC over HTTP · oRPC      | 98%       | 80-97 MiB    | 0.06 ms                | none                  | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/rpc-orpc/.clinic/report.clinic-doctor.html)     |
-| RPC over HTTP · tRPC      | 99%       | 76-249 MiB   | 0.86 ms                | memory: heapUsed      | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/rpc-trpc/.clinic/report.clinic-doctor.html)     |
-| RPC over WebSocket · oRPC | 97%       | 74-116 MiB   | 0.08 ms                | cpu: data             | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/ws-orpc/.clinic/report.clinic-doctor.html)      |
-| RPC over WebSocket · tRPC | 98%       | 75-93 MiB    | 0.07 ms                | none                  | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/ws-trpc/.clinic/report.clinic-doctor.html)      |
-| OpenAPI over HTTP · oRPC  | 98%       | 78-93 MiB    | 0.08 ms                | none                  | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/openapi-orpc/.clinic/report.clinic-doctor.html) |
-| OpenAPI over HTTP · Hono  | 99%       | 73-98 MiB    | 0.10 ms                | none                  | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/openapi-hono/.clinic/report.clinic-doctor.html) |
+| Run                       | CPU (avg) | Memory (RSS) | Event loop delay (avg) | Other detected issues              | Full report                                                                                                                                             |
+| ------------------------- | --------- | ------------ | ---------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RPC over HTTP · oRPC      | 96%       | 108-133 MiB  | 0.06 ms                | none                               | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/rpc-orpc/.clinic/report.clinic-doctor.html)     |
+| RPC over HTTP · tRPC      | 100%      | 110-331 MiB  | 0.93 ms                | event loop delay, memory: heapUsed | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/rpc-trpc/.clinic/report.clinic-doctor.html)     |
+| RPC over WebSocket · oRPC | 96%       | 107-151 MiB  | 0.08 ms                | none                               | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/ws-orpc/.clinic/report.clinic-doctor.html)      |
+| RPC over WebSocket · tRPC | 96%       | 105-117 MiB  | 0.08 ms                | none                               | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/ws-trpc/.clinic/report.clinic-doctor.html)      |
+| OpenAPI over HTTP · oRPC  | 96%       | 109-130 MiB  | 0.11 ms                | none                               | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/openapi-orpc/.clinic/report.clinic-doctor.html) |
+| OpenAPI over HTTP · Hono  | 96%       | 107-131 MiB  | 0.09 ms                | none                               | [view](https://htmlpreview.github.io/?https://github.com/middleapi/orpc-benchmarks/blob/main/benchmarks/openapi-hono/.clinic/report.clinic-doctor.html) |
 
-Every server is saturated, so Doctor flags event loop utilization on every run. That is expected under this load and left out of the table. The `cpu: data` flag on oRPC's WebSocket run means Doctor's CPU model could not settle on the samples, not a performance issue.
+Every server is saturated, so Doctor flags event loop utilization on every run except oRPC over WebSocket. That is expected under this load and left out of the table.
 
 ### Type-Checking Performance
 
-On a large, fully typed project with 3,000 procedures across 1,501 routers and a typed client call for every procedure, checked with TypeScript 7.0.2 (`tsc --singleThreaded`), median of 30 rounds:
+On a large, fully typed project with 3,000 procedures across 1,501 routers and a typed client call for every procedure, checked with TypeScript 7.1.2 (`tsc --singleThreaded`), median of 30 rounds:
 
 | Metric         | oRPC    | tRPC      |
 | -------------- | ------- | --------- |
-| Check time     | 1.59 s  | 1.97 s    |
-| Total time     | 1.81 s  | 2.13 s    |
-| Types          | 204,344 | 223,766   |
-| Instantiations | 775,928 | 1,043,234 |
-| Memory used    | 241 MiB | 224 MiB   |
+| Check time     | 0.90 s  | 1.42 s    |
+| Total time     | 1.07 s  | 1.54 s    |
+| Types          | 205,874 | 219,193   |
+| Instantiations | 769,987 | 1,038,770 |
+| Memory used    | 124 MiB | 133 MiB   |
 
-oRPC needs about 26% fewer type instantiations and 9% fewer types. Unlike timings, these counts are deterministic and comparable across machines. The check-time gap is within noise.
+tRPC takes about 1.6x as long to check. oRPC needs about 26% fewer type instantiations and 6% fewer types. Unlike timings, these counts are deterministic and comparable across machines.
 
 Hono has no column because its RPC types hit [known limits](https://hono.dev/docs/guides/rpc#known-issues) well before this size.
 
@@ -146,7 +146,7 @@ Bundle sizes for a minimal client and server pair, measured with the same versio
 
 | Metric          | oRPC    | tRPC    | Hono    |
 | --------------- | ------- | ------- | ------- |
-| Minified        | 49.2 kB | 79.1 kB | 48.1 kB |
-| Minified + gzip | 15.9 kB | 25.8 kB | 18.1 kB |
+| Minified        | 49.8 kB | 79.1 kB | 48.1 kB |
+| Minified + gzip | 16.0 kB | 25.8 kB | 18.1 kB |
 
-Measure yourself: [oRPC](https://bundlejs.com/?q=%40orpc%2Fclient%402.0.0-beta.51%2C%40orpc%2Fclient%402.0.0-beta.51%2Ffetch%2C%40orpc%2Fserver%402.0.0-beta.51%2C%40orpc%2Fserver%402.0.0-beta.51%2Fnode&treeshake=%5B%7B+createORPCClient+%7D%5D%2C%5B%7B+RPCLink+%7D%5D%2C%5B%7B+os+%7D%5D%2C%5B%7B+RPCHandler+%7D%5D) · [tRPC](https://bundlejs.com/?q=%40trpc%2Fclient%4011.28.3%2C%40trpc%2Fserver%4011.28.3%2C%40trpc%2Fserver%4011.28.3%2Fadapters%2Fstandalone%2Csuperjson%402.2.6&treeshake=%5B%7B+createTRPCClient%2ChttpLink%2ChttpSubscriptionLink%2CsplitLink+%7D%5D%2C%5B%7B+initTRPC+%7D%5D%2C%5B%7B+createHTTPServer+%7D%5D%2C%5B%7B+default+as+SuperJSON+%7D%5D) · [Hono](https://bundlejs.com/?q=hono%404.13.19%2Chono%404.13.19%2Fclient%2C%40hono%2Fnode-server%402.1.9&treeshake=%5B%7B+Hono+%7D%5D%2C%5B%7B+hc+%7D%5D%2C%5B%7B+serve+%7D%5D)
+Measure yourself: [oRPC](https://bundlejs.com/?q=%40orpc%2Fclient%402.0.1%2C%40orpc%2Fclient%402.0.1%2Ffetch%2C%40orpc%2Fserver%402.0.1%2C%40orpc%2Fserver%402.0.1%2Fnode&treeshake=%5B%7B+createORPCClient+%7D%5D%2C%5B%7B+RPCLink+%7D%5D%2C%5B%7B+os+%7D%5D%2C%5B%7B+RPCHandler+%7D%5D) · [tRPC](https://bundlejs.com/?q=%40trpc%2Fclient%4011.28.3%2C%40trpc%2Fserver%4011.28.3%2C%40trpc%2Fserver%4011.28.3%2Fadapters%2Fstandalone%2Csuperjson%402.2.6&treeshake=%5B%7B+createTRPCClient%2ChttpLink%2ChttpSubscriptionLink%2CsplitLink+%7D%5D%2C%5B%7B+initTRPC+%7D%5D%2C%5B%7B+createHTTPServer+%7D%5D%2C%5B%7B+default+as+SuperJSON+%7D%5D) · [Hono](https://bundlejs.com/?q=hono%404.13.19%2Chono%404.13.19%2Fclient%2C%40hono%2Fnode-server%402.1.9&treeshake=%5B%7B+Hono+%7D%5D%2C%5B%7B+hc+%7D%5D%2C%5B%7B+serve+%7D%5D)
