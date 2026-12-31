@@ -14,7 +14,7 @@ Two paths. Pick incremental when the app must keep shipping or the tRPC router i
 
 ### Incremental: wrap the existing tRPC router
 
-Install `@orpc/trpc` and convert. The result is a regular oRPC router: expose it through an RPC or OpenAPI handler, or call it with a server-side client, while the tRPC code keeps working untouched.
+Install `@orpc/trpc@latest` and convert. The result is a regular oRPC router: expose it through an RPC or OpenAPI handler, or call it with a server-side client, while the tRPC code keeps working untouched.
 
 ```ts
 import { toORPCRouter } from '@orpc/trpc'
@@ -43,7 +43,7 @@ Then rewrite leaf routers to native oRPC one at a time, mounting each next to th
 
 Steps, in order, verifying after each:
 
-1. **Packages.** Remove `@trpc/server`, `@trpc/client`, `@trpc/tanstack-react-query`; install `@orpc/server`, `@orpc/client`, `@orpc/tanstack-query`.
+1. **Packages.** Remove `@trpc/server`, `@trpc/client`, `@trpc/tanstack-react-query`; install `@orpc/server@latest`, `@orpc/client@latest`, `@orpc/tanstack-query@latest`.
 2. **Base file.** Port the context factory unchanged, then rebuild the shared procedures. In handlers and middleware, `ctx` becomes `context`:
 
    ```ts
