@@ -46,6 +46,8 @@ const getFile = os
 
 A path can have only one `{+name}`, but more segments can follow it, as in `/files/{+path}/raw`.
 
+A `{+name}` that ends the path keeps the request's trailing slash, so `/files/docs/` gives `docs/`. To drop it, end the path with a slash: `/files/{+path}/`.
+
 A param can have literal text around it in its segment, as in `/files/{name}.json`, `/apps/{id}:publish` or `/files/x{+path}.json`. A segment can have only one param, and a name only ASCII letters, digits, `_` and `-`, so `/{name}-{version}.zip` and `/{a.b}` throw when the OpenAPI handler starts or the spec is generated.
 
 :::info

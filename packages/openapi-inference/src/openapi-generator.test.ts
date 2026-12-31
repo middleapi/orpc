@@ -4595,7 +4595,7 @@ describe('openAPIGenerator', () => {
           'application/json': {
             schema:
               version === '3.0.4'
-                ? { type: 'string', enum: [null], nullable: true }
+                ? { type: 'boolean', enum: [null], nullable: true }
                 : { type: 'null' },
           },
           ...stream,
@@ -5329,7 +5329,7 @@ describe('openAPIGenerator', () => {
         expect(content('/nullOrUndefined')).toEqual({
           schema:
             version === '3.0.4'
-              ? { type: 'string', enum: [null], nullable: true }
+              ? { type: 'boolean', enum: [null], nullable: true }
               : { type: 'null' },
         })
         expect(content('/maybeNull')).toEqual({
@@ -5343,7 +5343,10 @@ describe('openAPIGenerator', () => {
         expect(content('/maybeAnyJSON')).toEqual({
           schema: { $ref: '#/components/schemas/AnyJSON' },
         })
-        expect((spec.components?.schemas as any).AnyJSON.anyOf[0]).toEqual({})
+        // in 3.0, an empty description makes client generators keep the branch
+        expect((spec.components?.schemas as any).AnyJSON.anyOf[0]).toEqual(
+          version === '3.0.4' ? { description: '' } : {},
+        )
       },
     )
   })

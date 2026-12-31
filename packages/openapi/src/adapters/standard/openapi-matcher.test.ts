@@ -65,7 +65,7 @@ describe('openAPIMatcher', () => {
       })
     })
 
-    it('decodes catch-all params, keeps their empty segments, and trims trailing slashes', async () => {
+    it('decodes catch-all params, and keeps their empty segments and trailing slashes', async () => {
       const files = os.meta(openapi({ method: 'GET', path: '/files/{+path}' })).handler(() => 'ok')
 
       const matcher = new OpenAPIMatcher({ files })
@@ -73,7 +73,7 @@ describe('openAPIMatcher', () => {
       await expect(matcher.match('GET', '/files/a/b/c%2Fd/', undefined)).resolves.toEqual({
         path: ['files'],
         procedure: files,
-        params: { path: 'a/b/c/d' },
+        params: { path: 'a/b/c/d/' },
       })
 
       await expect(
@@ -89,6 +89,20 @@ describe('openAPIMatcher', () => {
         procedure: files,
         params: { path: '/etc/hosts' },
       })
+    })
+
+    it('trims the trailing slash of a catch-all param when the path ends with one', async () => {
+      const files = os.meta(openapi({ method: 'GET', path: '/files/{+path}/' })).handler(() => 'ok')
+
+      const matcher = new OpenAPIMatcher({ files })
+
+      for (const pathname of ['/files/a/b', '/files/a/b/'] as const) {
+        await expect(matcher.match('GET', pathname, undefined)).resolves.toEqual({
+          path: ['files'],
+          procedure: files,
+          params: { path: 'a/b' },
+        })
+      }
     })
 
     it('applies OpenAPI prefixes to generated and explicit routes', async () => {
@@ -166,7 +180,7 @@ describe('openAPIMatcher', () => {
       await expect(matcher.match('GET', '/a/b/c%2Fd/', undefined)).resolves.toEqual({
         path: ['procedure'],
         procedure,
-        params: { name: 'a', rest: 'b/c/d' },
+        params: { name: 'a', rest: 'b/c/d/' },
       })
     })
 
