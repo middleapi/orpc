@@ -27,11 +27,6 @@ export function isORPCErrorJson(json: unknown): json is ORPCErrorJSON<ORPCErrorC
     return false
   }
 
-  const validKeys = ['defined', 'code', 'message', 'data']
-  if (Object.keys(json).some((k) => !validKeys.includes(k))) {
-    return false
-  }
-
   return (
     'defined' in json &&
     typeof json.defined === 'boolean' &&
@@ -47,7 +42,8 @@ export function createORPCErrorFromJson<TCode extends ORPCErrorCode, TData>(
   options: ErrorOptions = {},
 ): ORPCError<TCode, TData> {
   const error = new ORPCError(json.code, {
-    ...json,
+    message: json.message,
+    data: json.data,
     ...options,
   })
 

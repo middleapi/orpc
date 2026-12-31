@@ -102,6 +102,10 @@ describe('isORPCErrorJson', () => {
     expect(isORPCErrorJson(json)).toBe(false)
   })
 
+  it('returns false for object with invalid code type', () => {
+    expect(isORPCErrorJson({ ...error.toJSON(), code: 404 })).toBe(false)
+  })
+
   it('returns false for object with invalid message type', () => {
     const json = error.toJSON()
     // @ts-expect-error this is expected
@@ -110,12 +114,8 @@ describe('isORPCErrorJson', () => {
     expect(isORPCErrorJson(json)).toBe(false)
   })
 
-  it('returns false for object with extra keys', () => {
-    const json = error.toJSON()
-    // @ts-expect-error this is expected
-    json.extraKey = 'extra'
-
-    expect(isORPCErrorJson(json)).toBe(false)
+  it('returns true for object with extra keys', () => {
+    expect(isORPCErrorJson({ ...error.toJSON(), extraKey: 'extra' })).toBe(true)
   })
 
   it('returns false for non-object values', () => {
@@ -157,6 +157,14 @@ describe('createORPCErrorFromJson', () => {
 
     expect(createdError).toBeInstanceOf(ORPCError)
     expect(createdError.data).toBeUndefined()
+  })
+
+  it('ignores a cause in the JSON', () => {
+    const json = { ...error.toJSON(), cause: 'from the wire' }
+
+    const createdError = createORPCErrorFromJson(json)
+
+    expect(createdError).not.toHaveProperty('cause')
   })
 
   it('accepts additional error options', () => {

@@ -330,6 +330,26 @@ describe('rpcLinkCodec', () => {
       })
     })
 
+    it('ignores unknown keys in the envelope and error JSON', async () => {
+      const body = {
+        json: { defined: false, code: 'NOT_FOUND', message: 'nf', data: null, traceId: 'a' },
+        v: 1,
+      }
+
+      const result: any = await codec.decodeResponse({
+        status: 404,
+        headers: {},
+        resolveBody: () => Promise.resolve(body),
+      })
+
+      expect(result.kind).toBe('error')
+      expect(result.error).toBeInstanceOf(ORPCError)
+      expect(result.error.code).toBe('NOT_FOUND')
+      expect(result.error.message).toBe('nf')
+      expect(result.error.data).toBe(null)
+      expect(result.error.cause.response.body).toBe(body)
+    })
+
     it('throws MalformedResponseError on non-ORPCError error responses', async () => {
       const serialized = serializer.serialize({ something: 'unexpected' })
 

@@ -155,7 +155,7 @@ const data = serializer.deserializeJson({ json, meta })
 
 ## Serialization Format
 
-In most cases, serialized data includes two optional fields: `json` and `meta`. `json` contains JSON-serializable data. `meta` contains the metadata needed to deserialize values.
+In most cases, serialized data includes two optional fields: `json` and `meta`. `json` contains JSON-serializable data. `meta` contains the metadata needed to deserialize values. When `json` is present, receivers ignore unknown fields.
 
 :::info
 `meta` is stored in the format `[handler: string, ...path: (string | number)[]]`.

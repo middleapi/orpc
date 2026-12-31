@@ -271,6 +271,26 @@ describe('rpcSerializer', () => {
       await expect(iterator.next()).rejects.toBe(event)
     })
 
+    it('ignores unknown keys in events and error events', async () => {
+      const iterator = serializer.deserialize(
+        (async function* () {
+          yield { json: 1, v: 1 }
+          throw new EventStreamErrorEvent({
+            json: { ...new ORPCError('BAD_GATEWAY').toJSON(), traceId: 'a' },
+            v: 1,
+          })
+        })(),
+      ) as any
+
+      await expect(iterator.next()).resolves.toEqual({ value: 1, done: false })
+      await expect(iterator.next()).rejects.toSatisfy((e: any) => {
+        expect(e).toBeInstanceOf(ORPCError)
+        expect(e.code).toBe('BAD_GATEWAY')
+
+        return true
+      })
+    })
+
     it('deserialize an invalid ORPCError json', async () => {
       const iterator = serializer.deserialize(
         (async function* () {
@@ -354,7 +374,8 @@ describe('rpcSerializer', () => {
       ['an array', [{ json: 1 }]],
       ['null', null],
       ['a number', 1],
-      ['an unknown key', { status: 'maintenance' }],
+      ['an unknown key without json', { status: 'maintenance' }],
+      ['an unknown key with only meta', { status: 'maintenance', meta: [] }],
       ['maps', { json: 1, maps: [] }],
       ['blobs', { json: 1, blobs: [] }],
       ['a non-array meta', { json: 1, meta: 'x' }],
@@ -366,7 +387,7 @@ describe('rpcSerializer', () => {
 
     it.each([
       ['a string', 'hello'],
-      ['an unknown key', { json: 1, status: 'maintenance' }],
+      ['an unknown key without json', { status: 'maintenance', maps: [] }],
       ['blobs', { json: 1, maps: [], blobs: [] }],
       ['a non-array maps', { json: 1, maps: {} }],
     ])('rejects a form data payload that is or has %s', (_, payload) => {
@@ -421,6 +442,18 @@ describe('rpcSerializer', () => {
       expect(serializer.deserialize({} as any)).toBeUndefined()
 
       expect(serializer.deserialize(new FormData())).toBeUndefined()
+    })
+
+    it('ignores unknown keys when json is present', async () => {
+      const payload = { json: '1', meta: [['bigint']], v: 1 }
+      expect(serializer.deserialize(payload)).toBe(1n)
+
+      const form = new FormData()
+      form.set('data', JSON.stringify({ json: [null], maps: [[0]], v: 1 }))
+      form.set('0', new Blob(['x']))
+
+      const [file] = serializer.deserialize(form) as [Blob]
+      await expect(file.text()).resolves.toBe('x')
     })
 
     it('ignores inherited enumerable keys', () => {

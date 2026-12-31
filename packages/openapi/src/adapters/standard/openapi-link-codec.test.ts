@@ -1424,6 +1424,22 @@ describe('openAPILinkCodec', () => {
       })
     })
 
+    it('ignores unknown keys in ORPCError JSON', async () => {
+      const codec = new OpenAPILinkCodec({ ping: oc.meta(openapi({})) }, { serializer })
+
+      const result = await codec.decodeResponse(
+        {
+          status: 404,
+          headers: {},
+          resolveBody: async () => ({ ...new ORPCError('NOT_FOUND').toJSON(), traceId: 'a' }),
+        },
+        ['ping'],
+        { context: {} },
+      )
+
+      expectORPCErrorResult(result, 'NOT_FOUND')
+    })
+
     it('rethrows the original error when the response body cannot be read', async () => {
       const codec = new OpenAPILinkCodec(
         {

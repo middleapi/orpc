@@ -170,15 +170,19 @@ function assertEnvelope(value: unknown, allowMaps: boolean): RPCJsonSerializatio
     throw invalidFormat()
   }
 
-  for (const key of Object.keys(value)) {
-    if (key !== 'json' && key !== 'meta' && (!allowMaps || key !== 'maps')) {
-      throw invalidFormat()
-    }
+  // Unknown keys may come from a newer peer, but without `json` the body is not from oRPC.
+  if (
+    !Object.hasOwn(value, 'json') &&
+    Object.keys(value).some((key) => key !== 'meta' && key !== 'maps')
+  ) {
+    throw invalidFormat()
   }
 
+  // `maps` is only valid in form data, and `blobs` must never come from the wire.
   if (
     (value.meta !== undefined && !Array.isArray(value.meta)) ||
-    (value.maps !== undefined && !Array.isArray(value.maps))
+    (value.maps !== undefined && !(allowMaps && Array.isArray(value.maps))) ||
+    value.blobs !== undefined
   ) {
     throw invalidFormat()
   }
