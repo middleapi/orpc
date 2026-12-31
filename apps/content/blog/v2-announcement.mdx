@@ -1,0 +1,257 @@
+---
+title: 'oRPC v2 Announcement - Rewritten From the Ground Up'
+description: 'oRPC v2 is out: a complete rewrite with more readable APIs, an easier plugin system, and new integrations. Almost a year of full-time work, thanks to sponsors.'
+type: blog
+date: 2026-12-31
+search:
+  tags:
+    - Announcements
+authors:
+  name: Định Lê
+  role: Creator of oRPC
+  url: https://github.com/dinwwwh
+  avatar: https://github.com/dinwwwh.png
+ai:
+  exclude: true
+---
+
+oRPC v2 is out! After almost a year of full-time work, more than 900 commits, and 55 betas, the complete rewrite is finally stable.
+
+- **New to oRPC?** It helps you build typesafe APIs in TypeScript, with RPC and OpenAPI from the same code. Start with [Getting Started](/docs/getting-started).
+- **Coming from v1?** Follow the [migration guide](/docs/migrations/from-v1).
+
+## My Story, Continued
+
+In the [v1 announcement](/blog/v1-announcement), I said oRPC would probably take all my time until the end of 2025. I was wrong. It is now the end of 2026, and I am still here.
+
+I'm still free and fully focused on oRPC. It is much easier than in the v1 days, because now I get a lot of support. When I announced v1, I had 8 sponsors to thank. This time I have more than 60.
+
+oRPC has grown a lot too. Just before v1, `@orpc/server` had about 6,000 downloads a week. Now it has more than 3 million.
+
+## Why a Rewrite?
+
+v1 works well, but it grew fast, and some names and options became hard to read. OpenAPI was also part of every procedure through `.route`, even if you only used RPC. Fixing these things meant breaking changes, so I decided to do it once and do it properly.
+
+I started v2 in January 2026, in a separate private repo, with three goals:
+
+- **More readable APIs**: names say what they do.
+- **More reasonable APIs**: things live where you expect them. For example, HTTP status codes are now set on the handler, not inside your errors.
+- **An easier plugin system**: a [plugin](/docs/plugins#custom-plugins) takes options and returns new ones. To order plugins, you write `after: ['~batch']` instead of guessing a number like `order = 5_000_000`.
+
+It took a lot of work:
+
+- **5 months** in that repo, with almost 300 commits, before the first beta
+- **6 more months** and **55 betas** in public, with more than 600 merged pull requests
+- **+189,000 / −73,000 lines** in our packages compared to v1, and about 70% of the new lines are tests
+
+The [pull request that brought v2 into the main repo](https://github.com/middleapi/orpc/pull/1593) changed 1,649 files. Sorry to anyone who tried to review it.
+
+## What It Looks Like
+
+If you know v1, you already know most of v2:
+
+```ts
+const updatePlanet = os
+  .use(requiredAuth)
+  .meta(openapi({ method: 'PUT', path: '/planets/{id}' }))
+  .input(z.object({ id: z.string() }))
+  .use(canUpdatePlanet.adaptInput((input) => input.id))
+  .input(z.object({ name: z.string() })) // inputs now stack
+  .errors({
+    NAME_TAKEN: {
+      data: z.object({ suggestion: z.string() }),
+    },
+  })
+  .handler(async ({ input, errors, context }) => {
+    // input: { id: string } & { name: string }
+  })
+```
+
+The most important change is [metadata](/docs/metadata). In v1, you had to configure it globally first, with `.$meta` on your base `os`. In v2, you define it anywhere and use it on any procedure, with no global config:
+
+```ts
+const [roleMeta, getRoleMeta] = defineMeta('role', (role: 'user' | 'admin') => role)
+
+const deletePlanet = os.meta(roleMeta('admin')).handler(async () => {})
+
+getRoleMeta(deletePlanet) // 'user' | 'admin' | undefined
+```
+
+Any library can extend oRPC this way. OpenAPI does too: `openapi(...)` above is just metadata, so you only see it when you use it.
+
+## Highlights
+
+### MCP Support
+
+Turn your whole router into [MCP](/docs/integrations/mcp) tools, with the same schemas, middleware, and errors:
+
+```ts
+const registrar = new McpRegistrar(router)
+const server = new McpServer({ name: 'planets', version: '1.0.0' })
+
+await registrar.register(server, { context: {} })
+```
+
+### OpenAPI 3.2, 3.1, and 3.0
+
+v1 only generated OpenAPI 3.1. v2 generates [3.2 by default](/docs/openapi/specification#openapi-version), and older versions if your tools need them:
+
+```ts
+const spec = await generator.generate(router, {
+  version: '3.0.4',
+})
+```
+
+### OpenAPI From TypeScript Types
+
+You no longer need `.output` schemas to get a full spec. oRPC can [read your TypeScript types](/docs/openapi/specification#type-inference), and your JSDoc comments become the descriptions:
+
+```ts
+import { OpenAPIGenerator } from '@orpc/experimental-openapi-inference'
+
+const generator = new OpenAPIGenerator()
+
+const spec = await generator.generate(router, {
+  source: { file: './src/router.ts', export: 'router' },
+})
+```
+
+It is still experimental, so please try it and tell me what breaks.
+
+### Cache
+
+The new [cache helper](/docs/helpers/cache) caches a procedure's output, with tags to revalidate it later. It works with memory, Redis, Upstash, Vercel, Cloudflare, and more:
+
+```ts
+const listPlanets = os
+  .$context<CacheContext>()
+  .use(cache({ tags: ['planets'], ttl: 60_000 }))
+  .handler(() => db.planets.findMany())
+```
+
+Cache is still experimental, like the new [lock helper](/docs/helpers/lock), which stops the same work from running twice at the same time.
+
+### Many New Plugins
+
+- **[Timeout](/docs/plugins/timeout)**: Abort requests that take too long.
+- **[Request Compression](/docs/plugins/request-compression)**: Send large payloads with less bandwidth.
+- **[Tmp File Upload](/docs/plugins/tmp-file-upload)**: Accept [uploads bigger than your RAM](/blog/uploads-bigger-than-your-ram).
+- **[Static File](/docs/plugins/static-file)**: Serve static files next to your procedures.
+- **[Cookie Jar](/docs/plugins/cookie-jar)**: Keep cookies between requests in server-side clients.
+- **[Language Detector](/docs/plugins/language-detector)**: Read the user's language from context.
+- **[Signal Sync](/docs/plugins/signal-sync)**, **[Method Override](/docs/plugins/method-override)**, **[HEAD Method](/docs/plugins/head-method)**, and [more](/docs/plugins).
+
+### Reusable Errors
+
+Define a typesafe error once with an [error factory](/docs/error-handling#error-factory), then use it everywhere:
+
+```ts
+const RateLimitedError = error('RATE_LIMITED', {
+  data: z.object({ retryAfter: z.number() }),
+})
+
+const procedure = os.handler(async () => {
+  throw new RateLimitedError({ data: { retryAfter: 60 } })
+})
+```
+
+### Binary Streaming
+
+Return a [`ReadableStream<Uint8Array>`](/docs/binary-data#readablestreamuint8array) to stream a big file or any binary data, fully typed on the client:
+
+```ts
+const exportPlanets = os.handler(async () => {
+  const stream: ReadableStream<Uint8Array> = await createExport()
+  return stream
+})
+```
+
+### WebSockets That Reconnect
+
+[One adapter](/docs/adapters/websocket) now covers `ws`, Bun, Deno, Cloudflare, and more, and the client can reconnect by itself:
+
+```ts
+const link = new RPCLink({
+  connect: () => new WebSocket('ws://localhost:3000'),
+  reconnect: true,
+})
+```
+
+### And More
+
+- **[Stacked schemas](/docs/procedure#multiple-schemas)**: Call `.input` and `.output` many times to extend a base procedure.
+- **[Batch everything](/docs/plugins/batch)**: Batching now supports every response type, including streams and files.
+- **[Contract client factory](/docs/contract/client-factory)**: Create small clients from single contracts, so large projects stay fast and easy to split.
+- **[TanStack Query](/docs/integrations/tanstack-query)**: SSR helpers, and default options you can define in your contract.
+- **New integrations**: [Effect](/docs/integrations/effect), [MSW](/docs/integrations/msw) for mocking, and [evlog](/docs/integrations/evlog) for logging.
+- **HTTP `QUERY` method**: Supported end to end, in both RPC and OpenAPI.
+- **Fast**: About 4 times as many requests per second as tRPC over HTTP in our [benchmarks](/docs/comparison#performance). As always, treat it as a reference, not a guarantee.
+
+## Still Here, and Better
+
+The best parts of v1 were rewritten too:
+
+- **[End-to-end type safety](/docs/client/client-side)**: Typesafe inputs, outputs, errors, files, and streams.
+- **[Contract-first](/docs/contract-first)**: Define your API first and implement it later, or [generate the contract from an OpenAPI spec](/docs/contract/generate-from-openapi).
+- **[Rate limit](/docs/helpers/ratelimit)**: Memory, Redis, Upstash, Cloudflare, and more. No longer experimental.
+- **[Publisher](/docs/helpers/publisher)**: Realtime events across servers, and clients can resume missed events. No longer experimental.
+- **[Realtime streaming](/docs/async-iterator-object)**: Stream typesafe events with a simple async generator.
+- **[Server functions](/docs/integrations/next#server-functions)**: Use your procedures as Next.js server functions and form actions.
+- **[Smart coercion](/docs/plugins/smart-coercion)**: Turn `"123"` into `123` based on your schema, with any supported schema library.
+- **[Hibernation](/docs/integrations/hibernation)**: Keep WebSockets open on Cloudflare while your server sleeps.
+- **Client plugins**: [Retry](/docs/plugins/retry), [dedupe](/docs/plugins/dedupe), and [batch](/docs/plugins/batch) requests.
+- **Data fetching**: TanStack Query, [SWR](/docs/integrations/swr), and [Pinia Colada](/docs/integrations/pinia-colada).
+- **Observability**: [OpenTelemetry](/docs/integrations/opentelemetry) and [Pino](/docs/integrations/pino).
+- **More integrations**: [NestJS](/docs/integrations/nest), [AI SDK](/docs/integrations/ai-sdk), [Better Auth](/docs/integrations/better-auth), and [tRPC](/docs/integrations/trpc).
+- **[Every runtime](/docs/adapters)**: Node.js, Bun, Deno, Cloudflare Workers, AWS Lambda, browsers, and more.
+
+## Upgrading From v1
+
+```package-install
+npm install @orpc/server@latest @orpc/client@latest
+```
+
+Many v1 names still work as deprecated aliases, so your editor will guide you. The [migration guide](/docs/migrations/from-v1) shows every change side by side.
+
+Using an AI agent? Our skills include one for migrating from v1:
+
+```bash
+npx skills add middleapi/orpc
+```
+
+:::warning
+v1 clients cannot talk to a v2 server, except OpenAPI Link 1.16.0+. Upgrade and deploy your server and clients together.
+:::
+
+Not ready yet? The v1 docs stay at [v1.orpc.dev](https://v1.orpc.dev).
+
+## Sponsors
+
+I could not have spent a year on a rewrite without these people and companies. Thank you!
+
+Everyone here supported me while I was building v2, ordered by total support during that time:
+
+- [ScreenshotOne.com](https://screenshotone.com)
+- [Yuzu](https://yuzu.health/careers)
+- [MisskeyHQ](https://misskey.io)
+- [Zuplo](https://zuplo.com)
+- [Guillermo Rauch](https://twitter.com/rauchg)
+- [Databricks Neon](https://neon.com/programs/open-source)
+- [christ12938](https://github.com/christ12938)
+- [LN Markets](https://lnmarkets.com)
+- [Valerii Petryniak](https://valerii15298.github.io)
+- [Reece McDonald](https://github.com/hrmcdonald)
+- [plancraft](https://plancraft.com)
+- [Nexa](https://github.com/nexa-ca)
+
+[Kyle Mistele](https://blacklight.sh), [Ryan Soderberg](https://ryan.so), [supastarter](https://supastarter.dev), [nk](https://github.com/nicognaW), [herrfugbaum](https://github.com/herrfugbaum), [Ryota Murakami](https://laststance.io), [David Cramer](https://cra.mr), [Valerii Strilets](https://letstri.dev), [Ibrahim Saberi](https://ibrahimsaberi.com), [David Walsh](https://github.com/rhinodavid), [あわわわとーにゅ](https://soymilk.party), [Dexter Miguel](https://github.com/divmgl), [shota](https://github.com/itigoore01), [Aidan Sunbury](https://github.com/aidansunbury), [Tom Ballinger](http://ballingt.com), [Christopher Kapic](https://github.com/christopher-kapic), [Ryan Vogel](https://ryan.ceo), [Andrew Peters](https://github.com/andrewpeters9), [Peter Adam](https://github.com/peter-adam-dy), [Igor Makowski](https://mnigos.io), [Ellis Driscoll](https://ellisdriscoll.com), [Robbe Vaes](https://robbevaes.be), [soonoo](https://github.com/soonoo), [Kevin Porten](https://kevinporten.dev), [Denis](https://github.com/pumpkinlink), [Titoine](https://github.com/Titoine), [Hoang Nguyen](https://github.com/hoangbn), [Orestis Ioannou](https://opencollective.com/guest-ac41de3b), [Sam](https://lee-sam.com), [hanayashiki](https://github.com/hanayashiki), [Chen, Zhi-Yuan](https://github.com/yukimotochern), [Sefa Eyeoglu](https://scrumplex.net), [Stefan Smiljkovic](https://automatio.ai), [Lev Dubinets](https://dubinets.io), [Kelly Peilin Chan](https://kellychan.im), [happyboy](https://github.com/happyboy2022), [Anees Iqbal](https://aneesiqbal.ai), [Guy Ariely](https://guyariely.com), [IPv4Addr](https://github.com/IPv4Addr), [PaulSenon](https://paulsenon.com), [Nicholas](https://github.com/Nic13Gamer), [Alex](https://piscis.dev), [Yu-Sabo](https://github.com/YuSabo90002), [Illarion Koperski](https://illarionvk.com), [Shotaro Nakamura](https://nakasyou.how), [UsageRail](https://usagerail.com), [Adam Tkaczyk](https://tkaczyk.dev), [Andrey Gubanov](https://gubanov.ae), [Laduni](https://opencollective.com/laduni), [natt](https://natt.so)
+
+And thank you to everyone who sponsored privately, and to all the sponsors who supported v1.
+
+If you want to help me keep going, you can sponsor oRPC on [GitHub Sponsors](https://github.com/sponsors/dinwwwh) or [Open Collective](https://opencollective.com/middleapi).
+
+## Thank You
+
+Thank you to the more than 30 people who [contributed](https://github.com/middleapi/orpc/graphs/contributors) this year, and to everyone who tried the betas and reported bugs.
+
+Now go build something, and [tell me](https://github.com/middleapi/orpc/issues) when it breaks. ❤️
