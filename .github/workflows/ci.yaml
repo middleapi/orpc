@@ -45,11 +45,10 @@ jobs:
       - uses: pnpm/action-setup@v6
 
       - run: pnpm runtime set node ${{ matrix.node-version }}
-      - run: pnpm runtime set bun 1
 
       - run: pnpm i
 
-      - run: pnpm run test:coverage
+      - run: pnpm exec vitest run --coverage
         env:
           REDIS_URL: redis://localhost:6379
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
@@ -59,6 +58,36 @@ jobs:
         # Upstash tests are skipped in node 26 - so we prefer node 24
         # TODO: use node 26
         if: matrix.node-version == 24
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  # Bun and Cloudflare tests don't run on Node.js, so they stay out of the node matrix
+  test_runtimes:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - run: pnpm runtime set bun 1
+
+      - run: pnpm i
+
+      - run: pnpm run -r test:coverage
+        env:
+          REDIS_URL: redis://localhost:6379
+
+      - uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
