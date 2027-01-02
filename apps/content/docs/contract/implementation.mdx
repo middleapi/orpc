@@ -129,6 +129,53 @@ const ratelimit = implementer.middleware(async ({ next, errors }) => {
 You do not have to create middleware from the implementer. Any type-compatible middleware can be used.
 :::
 
+### Sharing a Typed Error Across Procedures
+
+Authentication middleware can simply throw `new ORPCError('UNAUTHORIZED')` using `ORPCError` from `@orpc/server`. If clients need to distinguish why a request failed, you can define a [typed error](/docs/error-handling#typesafe-errors) with a specific reason.
+
+Here, anyone can check the health of the API, but only signed-in users can read their account. Both account procedures declare `UNAUTHORIZED` through the same builder. Creating the middleware on `api.account` lets you use `errors.UNAUTHORIZED` without an `in` check.
+
+```ts twoslash
+import { oc } from '@orpc/contract'
+import { implement } from '@orpc/server'
+import { z } from 'zod'
+
+const account = oc.errors({
+  UNAUTHORIZED: { data: z.object({ reason: z.literal('SIGN_IN_REQUIRED') }) },
+})
+
+const contract = {
+  health: oc.output(z.boolean()),
+  account: {
+    id: account.output(z.string()),
+    name: account.output(z.string()),
+  },
+}
+
+type User = { id: string; name: string }
+const api = implement(contract).$context<{ user: User | null }>()
+
+const requireUser = api.account.middleware(({ context, errors, next }) => {
+  if (!context.user) {
+    throw errors.UNAUTHORIZED({ data: { reason: 'SIGN_IN_REQUIRED' } })
+  }
+
+  return next({ context: { user: context.user } })
+})
+
+const protectedAccount = api.account.use(requireUser)
+
+export const router = api.router({
+  health: api.health.handler(() => true),
+  account: {
+    id: protectedAccount.id.handler(({ context }) => context.user.id),
+    name: protectedAccount.name.handler(({ context }) => context.user.name),
+  },
+})
+```
+
+Pass the verified user or `null` in the [initial context](/docs/context). Both account handlers receive a non-null user. The public health check never runs this middleware.
+
 ## Reusability
 
 Each implementer call creates a new instance, which avoids reference issues and makes contracts easy to reuse and extend.
