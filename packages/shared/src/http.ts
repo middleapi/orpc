@@ -160,7 +160,8 @@ export function estimateCompressibleFormDataSize(
   return size
 }
 
-const ACCEPT_ENCODING_QUALITY_REGEX = /^\s*q=([\d.]+)\s*$/i
+// RFC 9110 §12.4.2: qvalue = ( "0" [ "." 0*3DIGIT ] ) / ( "1" [ "." 0*3("0") ] )
+const ACCEPT_ENCODING_QUALITY_REGEX = /^\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)\s*$/i
 
 /**
  * Parse Accept-Encoding into each coding's q-value, where `0` means the coding is explicitly
@@ -211,7 +212,14 @@ export function varyByAcceptEncoding(vary: string | undefined): string {
     return 'accept-encoding'
   }
 
-  const fields = vary.split(',').map((field) => field.trim().toLowerCase())
+  const fields = vary
+    .split(',')
+    .map((field) => field.trim().toLowerCase())
+    .filter((field) => field !== '')
+
+  if (fields.length === 0) {
+    return 'accept-encoding'
+  }
 
   // `*` already forbids reuse across requests, so narrowing it would be a downgrade
   return fields.includes('accept-encoding') || fields.includes('*')
