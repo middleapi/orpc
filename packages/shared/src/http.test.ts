@@ -249,6 +249,33 @@ describe('parseAcceptEncodingQualities', () => {
     )
   })
 
+  it('ignores malformed or out-of-range q-values instead of producing NaN', () => {
+    expect(
+      parseAcceptEncodingQualities(
+        'gzip;q=1.2.3, br;q=., deflate;q=2, zstd;q=1.5, identity;q=0.1234',
+      ),
+    ).toEqual(
+      new Map([
+        ['gzip', 1],
+        ['br', 1],
+        ['deflate', 1],
+        ['zstd', 1],
+        ['identity', 1],
+      ]),
+    )
+
+    expect(
+      parseAcceptEncodingQualities('gzip;q=1.000, br;q=0.123, deflate;q=0., zstd;q=1.'),
+    ).toEqual(
+      new Map([
+        ['gzip', 1],
+        ['br', 0.123],
+        ['deflate', 0],
+        ['zstd', 1],
+      ]),
+    )
+  })
+
   it('skips empty list elements', () => {
     expect(parseAcceptEncodingQualities('gzip,, , br')).toEqual(
       new Map([
@@ -311,6 +338,8 @@ describe('isAcceptableEncoding', () => {
     ['gzip;q=0, *', 'gzip', false],
     ['gzip;q=0, *', 'deflate', true],
     ['gzip, *;q=0', 'gzip', true],
+    ['gzip;q=1.2.3', 'gzip', true],
+    ['gzip;q=.', 'gzip', true],
     [undefined, 'gzip', false],
   ] as const)('given %s, %s is acceptable: %s', (header, coding, expected) => {
     expect(isAcceptableEncoding(parseAcceptEncodingQualities(header), coding)).toBe(expected)
@@ -320,6 +349,12 @@ describe('isAcceptableEncoding', () => {
 describe('varyByAcceptEncoding', () => {
   it('adds the field when the header is missing', () => {
     expect(varyByAcceptEncoding(undefined)).toBe('accept-encoding')
+  })
+
+  it('returns accept-encoding when the header is empty or only contains empty list elements', () => {
+    expect(varyByAcceptEncoding('')).toBe('accept-encoding')
+    expect(varyByAcceptEncoding('   ')).toBe('accept-encoding')
+    expect(varyByAcceptEncoding(', ,')).toBe('accept-encoding')
   })
 
   it('appends to an existing header', () => {
