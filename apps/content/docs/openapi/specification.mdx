@@ -179,6 +179,59 @@ const spec = await generator.generate(router, {
 
 `base` provides the OpenAPI 3.2 document fields to start from, such as `info`, `servers`, or `components`. The `openapi` field comes from `version`.
 
+### Protecting Routes with a Dynamic Prefix
+
+Suppose `GET /health` is public and `GET /workspaces/{workspaceId}/current` requires a bearer token and membership in the requested workspace. Define the scheme in `base.components.securitySchemes`. Reference it in the workspace builder's operation metadata so the public endpoint stays public in the generated document.
+
+Validate the token before passing the verified user or `null` in [context](/docs/context). The middleware below enforces access. It checks membership against the required [path parameter in the prefix](/docs/openapi/routing#path-parameters-in-prefixes).
+
+```ts
+import { openapi, OpenAPIGenerator } from '@orpc/openapi'
+import { os } from '@orpc/server'
+import { ZodToJsonSchemaConverter } from '@orpc/zod'
+import { z } from 'zod'
+
+const workspace = os
+  .$context<{ user: { workspaceIds: string[] } | null }>()
+  .meta(
+    openapi({
+      prefix: '/workspaces/{workspaceId}',
+      spec: (operation) => ({ ...operation, security: [{ bearerAuth: [] }] }),
+    }),
+  )
+  .input(z.object({ workspaceId: z.string() }))
+  .errors({ UNAUTHORIZED: {}, FORBIDDEN: {} })
+  .use(({ context, errors, next }, { workspaceId }) => {
+    if (!context.user) throw errors.UNAUTHORIZED()
+    if (!context.user.workspaceIds.includes(workspaceId)) throw errors.FORBIDDEN()
+    return next()
+  })
+
+export const router = {
+  health: os
+    .meta(openapi({ method: 'GET', path: '/health' }))
+    .output(z.boolean())
+    .handler(() => true),
+  current: workspace
+    .meta(openapi({ method: 'GET', path: '/current' }))
+    .output(z.object({ id: z.string() }))
+    .handler(({ input }) => ({ id: input.workspaceId })),
+}
+
+const generator = new OpenAPIGenerator({ converters: [new ZodToJsonSchemaConverter()] })
+
+export const spec = await generator.generate(router, {
+  base: {
+    info: { title: 'Workspaces', version: '1.0.0' },
+    components: {
+      securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } },
+    },
+  },
+})
+```
+
+The generated workspace operation lists `workspaceId` as a required path parameter and `bearerAuth` as its security requirement. At runtime an anonymous request receives `401`, a signed-in user outside the workspace receives `403`, and a member receives the workspace ID. The OpenAPI declaration alone does not perform either check.
+
 ### OpenAPI Version
 
 `version` selects the OpenAPI version, `3.2.0` by default. Any `3.0.x`, `3.1.x`, or `3.2.x` value works.
